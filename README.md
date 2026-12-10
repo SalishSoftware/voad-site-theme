@@ -13,7 +13,9 @@ Code only: no state's content lives in this repository.
 |---|---|
 | `astro.config.mjs` | `site` (the address) and `voad({ repo, worker, name, ... })` (options below) |
 | `src/content.config.ts` | One line: `export { collections } from '@voad/site-theme/collections';` |
-| `src/content/pages/*.md`, `own/*.md`, `src/content/updates/*.md` | Pages (Fixed and Your own) and FYSA updates |
+| `src/content/pages/*.md`, `own/*.md` | Pages: Fixed (the file name is the address, or `path`) and Your own. The editor lists the Fixed ones from these files, in menu order |
+| `src/content/updates/*.md` | FYSA updates (optional) |
+| `src/content/posts/*.md` | News posts (optional): each is a page at `/<file name>/`; a page with `show: news` lists them, and `home.md` can show the newest (`news_count`) |
 | `src/data/*.json` | Site Settings (`site`, `menus`, `mailchimp`) and lists (`members`, `leadership`, `minutes`, `downloads`); any can be left out. `site.languages` (optional) picks the language menu's languages |
 | `src/data/flair.json` | Optional state touches for Site tools (motto, facts, bird, flower, map data); pictures in `public/admin/flair/` |
 | `src/assets/logo.*`, `logo-footer.*` | Header and footer logos (optional; the site name shows instead) |
@@ -24,11 +26,12 @@ Code only: no state's content lives in this repository.
 
 ## What the theme does
 
-- **Routes:** `/` (home page parts from `home.md`), every page, `/404`, `/robots.txt`; sitemap.
+- **Routes:** `/` (home page parts from `home.md`), every page and news post, `/404`, `/search/`, `/robots.txt`; sitemap.
 - **Public files** (`public/`): Site tools and the editor under `/admin/`, the guides, `_headers`
   (CSP), page scripts, the web manifest. `%%REPO%%`, `%%WORKER%%`, `%%DASH%%`, `%%SITE_NAME%%`,
   `%%BASE_URL%%`, `%%HOST%%`, `%%FORM_HOSTS%%` and the `%%ROBOTS_HEADER%%` line are filled in from
-  `voad({...})`. Served by a dev-server middleware in `astro dev`, written into `dist/` after a build.
+  `voad({...})`; `%%FIXED_PAGES%%` and `%%RESERVED%%` (the editor's page list and the addresses a new
+  page may not take) come from the site's page files. Served by a dev-server middleware in `astro dev`, written into `dist/` after a build.
 - **Editor:** Sveltia from `@sveltia/cms` (script and chunks copied into `dist/admin/`); its settings
   are checked against `src/collections.ts` before every build and dev start.
 - **Preview:** `noindex` (meta tag and `X-Robots-Tag`) until `voad({ preview: false })` or `PREVIEW=0`.
@@ -42,7 +45,9 @@ Code only: no state's content lives in this repository.
   (PDF text cached in the site's `.cache/`; git-ignore it). Search button and language menu in the header.
 - **After each build:** state touches on Site tools (from `flair.json`), the editor demo (`editor: 'demo'`),
   and a check that every local link lands on a page, file or redirect.
-- **Leadership:** optional phone and contact buttons that show the number or address on hover or focus.
+- **Leadership:** optional photo (round, above the name), a short bio behind "About …", and phone and
+  contact buttons that show the number or address on hover or focus.
+- **Wide pages:** `wide: true` on a page (editor: "Full width") lets big tables use the whole width.
 - **Tools:** `npx voad-check-links`, `npx voad-make-icons`.
 
 ## Developing
@@ -112,7 +117,7 @@ theme, delete the site's `node_modules/@voad/site-theme` and run `npm install` a
 
 ## Not in yet
 
-Emailed-code sign-in for editors, saving through a GitHub App, forms, an events feed, member sign-in,
+Forms, an events feed, member sign-in,
 shared National pages, rebuild records (missing files, sources).
 
 ## License

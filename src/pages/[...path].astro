@@ -1,14 +1,27 @@
 ---
 import { getCollection, type CollectionEntry } from 'astro:content';
 import PageView from '../components/PageView.astro';
+import PostView from '../components/PostView.astro';
 
-// Every page except "home", which is the front page (src/pages/index.astro).
+// Every page except "home", which is the front page (src/pages/index.astro), then every news post.
 // Fixed pages: the file name is the address (or path, for file-repository/downloads). Your own pages: path.
+// News posts: the file name is the address, as on the old WordPress site.
 export async function getStaticPaths() {
   const pages = (await getCollection('pages')).filter((p) => (p.data.path ?? p.id) !== 'home');
-  return pages.map((page) => ({ params: { path: (page.data.path ?? page.id.replace(/^own\//, '')).replace(/^\/+|\/+$/g, '') }, props: { page } }));
+  const taken = new Set<string>();
+  const out: { params: { path: string }; props: { page?: CollectionEntry<'pages'>; post?: CollectionEntry<'posts'> } }[] = [];
+  for (const page of pages) {
+    const path = (page.data.path ?? page.id.replace(/^own\//, '')).replace(/^\/+|\/+$/g, '');
+    taken.add(path);
+    out.push({ params: { path }, props: { page } });
+  }
+  for (const post of await getCollection('posts')) {
+    if (taken.has(post.id)) throw new Error(`News post "${post.id}" has the same address as a page; rename one of them`);
+    out.push({ params: { path: post.id }, props: { post } });
+  }
+  return out;
 }
 
-const { page } = Astro.props as { page: CollectionEntry<'pages'> };
+const { page, post } = Astro.props as { page?: CollectionEntry<'pages'>; post?: CollectionEntry<'posts'> };
 ---
-<PageView page={page} />
+{page ? <PageView page={page} /> : <PostView post={post!} />}

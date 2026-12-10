@@ -64,7 +64,7 @@ p, ul, ol, dl { margin: 0 0 1.1em; }
   .site-nav { display: block; position: static; box-shadow: none; border: 0; background: none; }
   .site-nav > ul { display: flex; gap: .2rem; padding: 0; }
   .site-nav > ul > li { position: relative; }
-  .site-nav > ul > li > a { padding: .6rem .7rem; border-radius: 6px; font-size: .95rem; }
+  .site-nav > ul > li > a { padding: .6rem .7rem; border-radius: 6px; font-size: .95rem; white-space: nowrap; }
   .site-nav > ul > li.active > a { color: var(--blue); box-shadow: inset 0 -3px 0 var(--orange); border-radius: 0; }
   .site-nav .has-sub > a::after { content: ""; display: inline-block; margin-left: .35rem; border: 4px solid transparent; border-top-color: currentColor; transform: translateY(2px); }
   .site-nav li ul { display: none; position: absolute; left: 0; top: 100%; min-width: 210px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: .4rem 0; box-shadow: 0 12px 24px rgba(20, 30, 70, .12); }
@@ -233,6 +233,7 @@ p, ul, ol, dl { margin: 0 0 1.1em; }
 .lang-status { margin: .5rem 0 0; color: var(--navy); font-weight: 600; }
 .lang-note { margin: .5rem 0 0; color: var(--muted); font-size: .85rem; line-height: 1.4; }
 @media (min-width: 1100px) { .site-nav { order: 1; margin-left: auto; } .header-tools { order: 2; margin-left: 0; } }
+@media (min-width: 1100px) { .brand { flex: 0 1 230px; min-width: 180px; } .brand img { max-width: 100%; height: auto; } }
 @media print { .header-tools { display: none; } }
 
 /* Search page (/js/search.js; index built by Pagefind) */
@@ -266,3 +267,29 @@ p, ul, ol, dl { margin: 0 0 1.1em; }
 .people .reveal:hover span, .people .reveal:focus-visible span { max-width: 20rem; white-space: normal; }
 @media (hover: none) { .people .reveal { gap: .4rem; } .people .reveal span { max-width: none; white-space: normal; } }
 @media (prefers-reduced-motion: reduce) { .people .reveal, .people .reveal span { transition: none; } }
+
+/* News posts list (pages set to show news, and the home page) */
+.news-list { list-style: none; padding: 0; margin: 1.5rem 0; }
+.news-list li { border-top: 1px solid var(--line); padding: 1.1rem 0; }
+.news-list li:first-child { border-top: 0; padding-top: 0; }
+.news-list h2, .news-list h3 { margin: 0 0 .35rem; font-size: 1.25rem; }
+.news-list h2 a, .news-list h3 a { text-decoration: none; }
+.news-list h2 a:hover, .news-list h3 a:hover { text-decoration: underline; }
+.news-list p { margin: 0 0 .3rem; }
+
+/* Leadership with photos and bios */
+.people.with-photos { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.people .photo { display: block; width: 100%; max-width: 160px; aspect-ratio: 1; object-fit: cover; border-radius: 50%; margin: 0 auto .8rem; background: var(--line); }
+.people.with-photos li { text-align: center; align-items: center; }
+.people .bio { margin-top: .6rem; text-align: left; align-self: stretch; }
+.people .bio summary { cursor: pointer; font-weight: 700; color: var(--blue); text-align: center; }
+.people .bio p { font-size: .95rem; margin: .5rem 0 0; }
+
+/* Tables in page text (LTRG contacts, volunteer sites, committees) */
+main .prose table, main .wide-text table { border-collapse: collapse; width: 100%; margin: 1.2rem 0; font-size: .95rem; }
+main .prose th, main .prose td, main .wide-text th, main .wide-text td { border: 1px solid var(--line); padding: .45rem .65rem; vertical-align: top; text-align: left; }
+main .prose tr:has(> td:only-child) td, main .wide-text tr:has(> td:only-child) td { background: #f3f5fa; }
+main table a[href^="tel:"] { white-space: nowrap; }
+main .wide-text { padding-top: 2rem; padding-bottom: 1rem; }
+main .wide-text > :first-child { margin-top: 0; }
+@media (max-width: 760px) { main .prose table, main .wide-text table { display: block; overflow-x: auto; } }

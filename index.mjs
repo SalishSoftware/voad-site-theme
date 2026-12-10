@@ -17,6 +17,7 @@ import { buildSearch } from './tools/search.mjs';
 import { applyFlair } from './tools/flair.mjs';
 import { checkLocalLinks } from './tools/local-links.mjs';
 import { writeEditorDemo } from './tools/editor-demo.mjs';
+import { fixedPages } from './tools/fixed-pages.mjs';
 
 const THEME = dirname(fileURLToPath(import.meta.url));
 const THEME_PUBLIC = join(THEME, 'public');
@@ -54,7 +55,7 @@ function listFiles(dir, base = dir) {
 export default function voad(o) {
   for (const k of ['repo', 'worker', 'name']) if (!o?.[k]) throw new Error(`voad(): "${k}" is required`);
   const preview = o.preview ?? process.env.PREVIEW !== '0';
-  let root, site;
+  let root, site, pages = {};
 
   const values = () => ({
     REPO: o.repo,
@@ -69,13 +70,15 @@ export default function voad(o) {
     PAPERS_SECTION: o.papers?.length
       ? `  <section>\n  <h3>Project papers</h3>\n  <ul>\n${o.papers.map((p) => `    <li><a href="${esc(p.path)}"><b>${esc(p.title)}</b><span>${esc(p.blurb ?? '')}</span></a></li>`).join('\n')}\n  </ul>\n  </section>`
       : '',
+    // The editor's page list, from the site's own page files (tools/fixed-pages.mjs).
+    ...pages,
     PAPERS_NAV: (o.papers ?? []).filter((p) => p.nav).map((p) => JSON.stringify([p.path, p.nav, p.blurb ?? p.title]) + ',').join('\n    '),
   });
   // %%NAME%% in a theme file becomes the site's value.
   const fill = (text) => text
     // The noindex header line, only while the site is a preview.
     .replace(/^[ \t]*%%ROBOTS_HEADER%%\r?\n/m, preview ? '  X-Robots-Tag: noindex, nofollow\n' : '')
-    .replace(/%%([A-Z_]+)%%/g, (m, k) => values()[k] ?? m);
+    .replace(/%%([A-Z0-9_]+)%%/g, (m, k) => values()[k] ?? m);
 
   /** Theme file contents as served for this site, or undefined when the site has its own copy. */
   const themeFile = (rel) => {
@@ -96,6 +99,7 @@ export default function voad(o) {
         root = fileURLToPath(config.root);
         site = config.site?.replace(/\/$/, '');
         if (!site) throw new Error('astro.config.mjs needs site (the preview or live address)');
+        pages = fixedPages(root, o.redirects ?? []);
         const page = (p) => join(THEME, 'src/pages', p);
         injectRoute({ pattern: '/', entrypoint: page('index.astro') });
         injectRoute({ pattern: '/[...path]', entrypoint: page('[...path].astro') });
@@ -136,6 +140,7 @@ export default function voad(o) {
 
       'astro:build:done': async ({ dir, logger }) => {
         const out = fileURLToPath(dir);
+        pages = fixedPages(root, o.redirects ?? []);
         // Theme public files, unless the site has its own copy (Astro already copied the site's).
         let copied = 0;
         for (const rel of listFiles(THEME_PUBLIC)) {

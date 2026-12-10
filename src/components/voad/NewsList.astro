@@ -1,0 +1,21 @@
+---
+// News posts, newest first: date, heading (linked to the post) and a short summary.
+import { getPosts } from '../../lib/news';
+
+interface Props { count?: number | null; level?: 'h2' | 'h3' }
+const { count, level = 'h2' } = Astro.props;
+const all = await getPosts();
+const posts = count ? all.slice(0, count) : all;
+const H = level;
+---
+{posts.length ? (
+  <ul class="news-list">
+    {posts.map((p) => (
+      <li>
+        {p.dateLabel && <p class="update-date"><time datetime={p.date}>{p.dateLabel}</time></p>}
+        <H><a href={p.href}>{p.title}</a></H>
+        {p.excerpt && <p>{p.excerpt}</p>}
+      </li>
+    ))}
+  </ul>
+) : <p>There is no news yet.</p>}

@@ -1,0 +1,19 @@
+---
+// One news post: its heading, date and text, then a link back to the news list.
+import type { CollectionEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { finishHtml } from '../lib/content';
+import { longDate, newsPage } from '../lib/news';
+
+interface Props { post: CollectionEntry<'posts'> }
+const { post } = Astro.props;
+const body = await finishHtml(post.rendered?.html ?? '');
+const all = await newsPage();
+const description = post.data.excerpt ?? undefined;
+---
+<Base title={post.data.title} lede={longDate(post.data.date)} description={description}>
+  <div class="container prose">
+    <Fragment set:html={body} />
+    <p class="after-grid"><a href={all}>← All news</a></p>
+  </div>
+</Base>

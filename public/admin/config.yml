@@ -119,62 +119,11 @@ collections:
               - { name: heading, label: Heading, widget: string, required: false }
               - { name: text, label: Text, widget: text, required: false }
               - { name: buttons, label: Buttons, label_singular: button, widget: list, required: false, summary: "{{fields.label}}  →  {{fields.link}}", fields: *button_fields }
-      - name: about-us
-        label: "About Us (/about-us/)"
-        file: src/content/pages/about-us.md
-        fields: &page_fields
-          - { name: title, label: Page name, widget: string, hint: "Shown in the browser tab, and as the heading unless a heading is set below." }
-          - { name: heading, label: Heading, widget: string, required: false, hint: "Leave empty to use the page name." }
-          - { name: lede, label: Line under the heading, widget: string, required: false }
-          - { name: description, label: Search-engine description, widget: text, required: false, hint: "One or two sentences Google may show under the page's name." }
-          - { name: body, label: Page text, widget: markdown, required: false, hint: "A quote block (the \" button) shows as a highlighted box." }
-          - name: show
-            label: Show after the text
-            widget: select
-            required: false
-            hint: "The lists are edited under Lists; FYSA updates under FYSA updates."
-            options:
-              - { label: Member list, value: members }
-              - { label: Leadership, value: leadership }
-              - { label: Meeting minutes, value: minutes }
-              - { label: Downloads, value: downloads }
-              - { label: Calendar, value: calendar }
-              - { label: FYSA updates, value: updates }
-              - { label: Contact form, value: contact_form }
-              - { label: Membership form, value: membership_form }
-          - name: cards
-            label: Boxes
-            label_singular: box
-            widget: list
-            required: false
-            summary: "{{fields.heading}}"
-            fields: *card_fields
-          - { name: after, label: Text at the end, widget: markdown, required: false }
-          - { name: links, label: Link boxes at the bottom, label_singular: link, widget: list, required: false, summary: "{{fields.label}}  →  {{fields.link}}", fields: *button_fields }
-      - { name: current-members, label: "Current Members (/current-members/)", file: src/content/pages/current-members.md, fields: *page_fields }
-      - { name: leadership, label: "Leadership (/leadership/)", file: src/content/pages/leadership.md, fields: *page_fields }
-      - { name: national-voad, label: "National VOAD (/national-voad/)", file: src/content/pages/national-voad.md, fields: *page_fields }
-      - { name: coads, label: "COADs (/coads/)", file: src/content/pages/coads.md, fields: *page_fields }
-      - { name: how-to-help, label: "How to Help (/how-to-help/)", file: src/content/pages/how-to-help.md, fields: *page_fields }
-      - { name: volunteer, label: "Volunteer (/volunteer/)", file: src/content/pages/volunteer.md, fields: *page_fields }
-      - { name: donate, label: "Donate (/donate/)", file: src/content/pages/donate.md, fields: *page_fields }
-      - { name: situational-awareness, label: "FYSA page (/situational-awareness/)", file: src/content/pages/situational-awareness.md, fields: *page_fields }
-      - { name: calendar, label: "Calendar (/calendar/)", file: src/content/pages/calendar.md, fields: *page_fields }
-      - { name: file-repository, label: "Meetings & Minutes (/file-repository/)", file: src/content/pages/file-repository.md, fields: *page_fields }
-      - name: downloads
-        label: "Downloads (/file-repository/downloads/)"
-        file: src/content/pages/downloads.md
-        fields:
-          - { name: path, label: Web address, widget: hidden, default: file-repository/downloads }
-          - { name: title, label: Page name, widget: string }
-          - { name: heading, label: Heading, widget: string, required: false }
-          - { name: lede, label: Line under the heading, widget: string, required: false }
-          - { name: description, label: Search-engine description, widget: text, required: false }
-          - { name: body, label: Page text, widget: markdown, required: false }
-          - { name: show, label: Show after the text, widget: hidden, default: downloads }
-          - { name: after, label: Text at the end, widget: markdown, required: false }
-      - { name: membership, label: "Membership (/membership/)", file: src/content/pages/membership.md, fields: *page_fields }
-      - { name: contact-us, label: "Contact Us (/contact-us/)", file: src/content/pages/contact-us.md, fields: *page_fields }
+          - { name: news_heading, label: News heading, widget: string, required: false, hint: "Heading over the newest news posts, for example: News updates" }
+          - { name: news_count, label: How many news posts to show, widget: number, value_type: int, min: 0, max: 12, required: false, hint: "0 or empty: no news on the home page." }
+      # The other pages are listed from the site's own src/content/pages files, in menu order, each with
+      # its fields written out (tools/fixed-pages.mjs): YAML aliases are capped at 100 per file.
+%%FIXED_PAGES%%
 
   - name: pages
     label: Your own pages
@@ -192,12 +141,13 @@ collections:
       - name: path
         label: Web address
         widget: string
-        pattern: ['^(?!(404|about-us|admin|api|assets|calendar|coads|contact-us|current-members|donate|file-repository|home|how-to-help|index|js|leadership|membership|national-voad|situational-awareness|volunteer|wp-content|wp-admin|events)(/|$))[a-z0-9][a-z0-9/-]*$', "Lower-case letters, numbers and dashes only, and not an address the site already uses"]
+        pattern: ['^(?!(%%RESERVED%%)(/|$))[a-z0-9][a-z0-9/-]*$', "Lower-case letters, numbers and dashes only, and not an address the site already uses"]
         hint: "The end of the page's address: needs gives %%HOST%%/needs/. Then add a link to it under Site Settings > Menus."
       - { name: heading, label: Heading, widget: string, required: false, hint: "Leave empty to use the page name." }
       - { name: lede, label: Line under the heading, widget: string, required: false }
       - { name: description, label: Search-engine description, widget: text, required: false }
       - { name: body, label: Page text, widget: markdown, required: false, hint: "A quote block (the \" button) shows as a highlighted box." }
+      - { name: wide, label: Full width, widget: boolean, required: false, default: false, hint: "For pages with big tables: the text uses the whole width of the page." }
       - name: show
         label: Show after the text
         widget: select
@@ -209,6 +159,7 @@ collections:
           - { label: Downloads, value: downloads }
           - { label: Calendar, value: calendar }
           - { label: FYSA updates, value: updates }
+          - { label: News posts, value: news }
           - { label: Contact form, value: contact_form }
           - { label: Membership form, value: membership_form }
       - { name: cards, label: Boxes, label_singular: box, widget: list, required: false, summary: "{{fields.heading}}", fields: *card_fields }
@@ -234,13 +185,32 @@ collections:
       - { name: hidden, label: Hidden, widget: boolean, required: false, default: false }
       - { name: body, label: Text, widget: markdown }
 
+  - name: posts
+    label: News posts
+    label_singular: post
+    description: "News and announcements. Each post has its own page (the address is made from the heading when you create it); a page set to show News posts lists them, newest first."
+    folder: src/content/posts
+    extension: md
+    format: frontmatter
+    create: true
+    delete: true
+    slug: "{{slug}}"
+    summary: "{{date}}  ·  {{title}}"
+    sortable_fields: { fields: [date, title], default: { field: date, direction: descending } }
+    fields:
+      - { name: title, label: Heading, widget: string }
+      - { name: date, label: Date, widget: datetime, time_format: false, format: YYYY-MM-DD, hint: "Puts the posts in order, newest first." }
+      - { name: excerpt, label: Summary, widget: text, required: false, hint: "One or two sentences for the news list. Leave empty to use the start of the text." }
+      - { name: hidden, label: Hidden, widget: boolean, required: false, default: false, hint: "Takes the post off the site without deleting it." }
+      - { name: body, label: Text, widget: markdown }
+
   - name: lists
     label: Lists
     description: "Members, leadership, meeting minutes and downloads. Each shows on its page."
     editor: { preview: false }
     files:
       - name: members
-        label: Members (/current-members/)
+        label: Members
         file: src/data/members.json
         format: json
         fields:
@@ -263,7 +233,7 @@ collections:
                   - { name: link, label: Website, widget: string, required: false, pattern: ['^(https?://\S+)?$', "A full web address starting with https://"] }
                   - { name: logo, label: Logo, widget: image, required: false, media_folder: /src/assets/members, public_folder: /src/assets/members, hint: "Optional. Shown small beside the name." }
       - name: leadership
-        label: Leadership (/leadership/)
+        label: Leadership
         file: src/data/leadership.json
         format: json
         fields:
@@ -278,8 +248,10 @@ collections:
               - { name: org, label: Organization, widget: string, required: false }
               - { name: phone, label: Phone, widget: string, required: false, hint: "Optional. Shows as a phone button; the number appears when someone points at it." }
               - { name: contact, label: Email or contact page, widget: string, required: false, hint: "Optional. An email address, or a page such as /contact-us/. Shows as a mail button." }
+              - { name: photo, label: Photo, widget: image, required: false, media_folder: /src/assets/leadership, public_folder: /src/assets/leadership, hint: "Optional. Shown round, above the name." }
+              - { name: bio, label: About this person, widget: markdown, required: false, hint: "Optional. Opens when a visitor clicks “About …” on the card." }
       - name: minutes
-        label: Meeting minutes (/file-repository/)
+        label: Meeting minutes
         file: src/data/minutes.json
         format: json
         fields:
@@ -295,7 +267,7 @@ collections:
               - { name: note, label: Note, widget: string, required: false, hint: "Optional, shown in brackets, for example: restated" }
               - { name: file, label: Minutes file (PDF), widget: file, required: false, media_folder: /public/files/minutes, public_folder: /files/minutes }
       - name: downloads
-        label: Downloads (/file-repository/downloads/)
+        label: Downloads
         file: src/data/downloads.json
         format: json
         fields:

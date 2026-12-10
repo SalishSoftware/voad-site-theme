@@ -15,7 +15,7 @@ const after = await markdown(data.after);
 const wide = ['members', 'leadership', 'calendar'].includes(data.show ?? '');
 ---
 <Base title={fill(data.title)} heading={data.heading ? fill(data.heading) : undefined} lede={data.lede ? fill(data.lede) : undefined} description={data.description}>
-  {body.trim() && <div class="container prose" set:html={body} />}
+  {body.trim() && <div class:list={['container', { prose: !data.wide, 'wide-text': data.wide }]} set:html={body} />}
   {data.show && (
     <div class:list={['container', { prose: !wide }]}>
       <Lists show={data.show} />

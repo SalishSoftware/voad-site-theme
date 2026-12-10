@@ -5,11 +5,14 @@ import type { CollectionEntry } from 'astro:content';
 import { getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Cards from './Cards.astro';
+import NewsList from './voad/NewsList.astro';
+import { newsPage } from '../lib/news';
 import { findImage, markdown, finishHtml, tabAttrs } from '../lib/content';
 
 interface Props { page: CollectionEntry<'pages'> }
 const { page } = Astro.props;
-const { hero, intro, principles, band, cards, cards_eyebrow, cards_heading, description } = page.data;
+const { hero, intro, principles, band, cards, cards_eyebrow, cards_heading, description, news_heading, news_count } = page.data;
+const allNews = news_count ? await newsPage() : '';
 
 const picture = async (path: string | null | undefined, widths: number[], sizes: string) => {
   const source = findImage(path);
@@ -68,6 +71,16 @@ const bandButtonClass = (i: number) => (i === 0 ? 'btn btn-primary' : 'btn btn-g
         {cards_eyebrow && <p class="eyebrow center">{cards_eyebrow}</p>}
         {cards_heading && <h2 class="center">{cards_heading}</h2>}
         <Cards cards={cards} />
+      </div>
+    </section>
+  ) : null}
+
+  {news_count ? (
+    <section class="section home-news">
+      <div class="container prose">
+        <h2>{news_heading || 'News'}</h2>
+        <NewsList count={news_count} level="h3" />
+        <p><a class="btn btn-primary" href={allNews}>All news</a></p>
       </div>
     </section>
   ) : null}

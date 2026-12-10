@@ -35,7 +35,7 @@ const principles = z.object({ heading: text, items: z.array(z.object({ heading: 
 const band = z.object({ heading: text, text, buttons }).nullish();
 
 // What a page shows after its text: one of the site's lists, or a form.
-export const SHOWS = ['members', 'leadership', 'minutes', 'downloads', 'calendar', 'updates', 'contact_form', 'membership_form'] as const;
+export const SHOWS = ['members', 'leadership', 'minutes', 'downloads', 'calendar', 'updates', 'news', 'contact_form', 'membership_form'] as const;
 
 const pages = defineCollection({
   loader: glob({ pattern: ['*.md', 'own/*.md'], base: './src/content/pages' }),
@@ -47,6 +47,8 @@ const pages = defineCollection({
     lede: text,
     description: text,
     show: choice(SHOWS),
+    // Big tables: the page text uses the full width instead of the reading column.
+    wide: z.boolean().nullish(),
     after: text,
     cards_eyebrow: text,
     cards_heading: text,
@@ -56,6 +58,9 @@ const pages = defineCollection({
     intro,
     principles,
     band,
+    // Home page: how many of the newest news posts to show (0 or empty: none), under this heading.
+    news_heading: text,
+    news_count: z.number().int().nullish(),
   }),
 });
 
@@ -70,4 +75,16 @@ const updates = defineCollection({
   }),
 });
 
-export const collections = { pages, updates };
+// News posts: each has its own page at /<file name>/ (the old WordPress post address), listed newest first
+// on any page set to show "news".
+const posts = defineCollection({
+  loader: glob({ pattern: '*.md', base: './src/content/posts' }),
+  schema: z.object({
+    title: z.string(),
+    date: looseText,
+    excerpt: text,
+    hidden: z.boolean().nullish(),
+  }),
+});
+
+export const collections = { pages, updates, posts };
