@@ -32,7 +32,8 @@ const STATUS_MEMO_MS = 12_000;
 let statusMemo = null;
 
 async function adminGate(request, env) {
-  if (await sessionLogin(request, env)) {
+  const viaAccess = Boolean(env.ACCESS_AUD);
+  if (viaAccess ? await accessLogin(request, env) : await sessionLogin(request, env)) {
     if (new URL(request.url).pathname === '/admin/status.json') {
       // The editor page asks every 15 seconds while a change publishes; reuse one answer that long.
       if (!statusMemo || Date.now() - statusMemo.at > STATUS_MEMO_MS) statusMemo = { at: Date.now(), status: siteStatus(env) };
@@ -45,9 +46,39 @@ async function adminGate(request, env) {
     page.headers.set('X-Robots-Tag', 'noindex, nofollow');
     return page;
   }
+  if (viaAccess) return reply(request, 403, 'This page is only for people who look after the site. Ask Vashon Software (voad@VashonSoftware.com) if you need access.');
   const { pathname } = new URL(request.url);
   const next = encodeURIComponent(pathname);
   return lockDown(new Response(null, { status: 302, headers: { Location: `/api/login?next=${next}` } }));
+}
+
+// Cloudflare Access in front of /admin (vars ACCESS_TEAM, e.g. "team.cloudflareaccess.com", and ACCESS_AUD,
+// the Access application's audience tag; several may be given, comma-separated): its signed token, checked
+// here against the team's published keys, is the sign-in. Used until the emailed-code sign-in is on.
+const b64url = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), (c) => c.charCodeAt(0));
+let accessKeys = null;
+async function accessLogin(request, env) {
+  const jwt = request.headers.get('Cf-Access-Jwt-Assertion');
+  if (!jwt || !env.ACCESS_TEAM) return false;
+  try {
+    const [h, p, s] = jwt.split('.');
+    const header = JSON.parse(new TextDecoder().decode(b64url(h)));
+    const claims = JSON.parse(new TextDecoder().decode(b64url(p)));
+    const auds = String(env.ACCESS_AUD).split(',').map((a) => a.trim());
+    if (claims.iss !== `https://${env.ACCESS_TEAM}` || !claims.exp || claims.exp * 1000 < Date.now()) return false;
+    if (![].concat(claims.aud).some((a) => auds.includes(a))) return false;
+    if (!accessKeys || Date.now() - accessKeys.at > 3600_000 || !accessKeys.keys.some((k) => k.kid === header.kid)) {
+      const res = await fetch(`https://${env.ACCESS_TEAM}/cdn-cgi/access/certs`);
+      accessKeys = { at: Date.now(), keys: (await res.json()).keys ?? [] };
+    }
+    const jwk = accessKeys.keys.find((k) => k.kid === header.kid);
+    if (!jwk) return false;
+    const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64url(s), new TextEncoder().encode(`${h}.${p}`));
+  } catch (e) {
+    console.warn('Access token check failed:', e);
+    return false;
+  }
 }
 
 // Sign out of /admin: delete the session cookie and go to the home page. Only a POST
