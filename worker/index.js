@@ -1,7 +1,7 @@
 // Serves the static site, and handles the one thing that needs a server: sign-in for the /admin
 // editor. (The forms post to Mailchimp for now; a form handler of our own comes later.)
 
-import { emailRoutes, cookieSession } from './email-signin.js';
+import { emailRoutes, cookieSession, statusToken } from './email-signin.js';
 
 export default {
   async fetch(request, env, ctx) {
@@ -107,19 +107,20 @@ const adminPath = (path) => (/^\/admin(\/[A-Za-z0-9._-]+)*\/?$/.test(path ?? '')
 
 
 // Data for the tools page. GitHub parts need GITHUB_STATUS_TOKEN (fine-grained, this repo only,
-// read-only Contents + Issues + Actions);
-// without it they come back null and the page says so.
+// read-only Contents + Issues + Actions) or, with emailed-code sign-in, the GitHub App (a read-only
+// installation token); without either they come back null and the page says so.
 const FAILED_LABEL = 'build-failed';
 
 async function siteStatus(env) {
-  const status = { published: null, build: null, changes: null, downloads: null, health: null, githubConnected: Boolean(env.GITHUB_STATUS_TOKEN) };
+  const ghToken = env.GITHUB_STATUS_TOKEN || await statusToken(env, EDITOR_REPO);
+  const status = { published: null, build: null, changes: null, downloads: null, health: null, githubConnected: Boolean(ghToken) };
   const meta = env.CF_VERSION_METADATA;
   if (meta?.timestamp) status.published = { time: meta.timestamp, version: meta.id };
 
   const gh = (path) => fetch(`https://api.github.com/repos/${EDITOR_REPO}${path}`, {
     headers: {
       Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${env.GITHUB_STATUS_TOKEN}`,
+      Authorization: `Bearer ${ghToken}`,
       'User-Agent': 'voad-site-theme',
       'X-GitHub-Api-Version': '2022-11-28',
     },
@@ -127,14 +128,15 @@ async function siteStatus(env) {
   }).then((r) => {
     // Fine-grained tokens report their own expiry date on every reply, e.g. "2027-11-10 08:00:00 -0800".
     const expires = r.headers.get('github-authentication-token-expiration');
-    if (expires) tokenExpires = expires;
+    // Only for the fine-grained token: App tokens last an hour and renew themselves.
+    if (expires && env.GITHUB_STATUS_TOKEN) tokenExpires = expires;
     return r.ok ? r.json() : null;
   }).catch(() => null);
 
   const jobs = [];
   let failedIssue = null;
   let tokenExpires = null;
-  if (env.GITHUB_STATUS_TOKEN) {
+  if (ghToken) {
     jobs.push(gh('/commits?sha=main&per_page=30').then((list) => {
       if (!Array.isArray(list)) return;
       status.changes = list.map((c) => ({

@@ -238,27 +238,40 @@ export async function appJwt(appId, pem) {
 const gh = (path, init = {}) => fetch(`https://api.github.com${path}`, {
   ...init, headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'voad-site-theme', 'X-GitHub-Api-Version': '2022-11-28', ...init.headers },
 });
-let installToken = null;
-async function installationToken(env, repo) {
-  if (installToken && installToken.repo === repo && installToken.expires - Date.now() > 5 * 60_000) return installToken.token;
+// One cached token per repo and kind: 'write' for the editor (contents only), 'read' for the tools page.
+const installTokens = new Map();
+let installation = null;
+async function installationToken(env, repo, kind = 'write') {
+  const key = `${repo} ${kind}`;
+  const cached = installTokens.get(key);
+  if (cached && cached.expires - Date.now() > 5 * 60_000) return cached.token;
   if (!env.GITHUB_APP_ID || !env.GITHUB_APP_PRIVATE_KEY) throw new Error('Saving is not connected yet (the GitHub App settings are missing).');
   const jwt = await appJwt(env.GITHUB_APP_ID, env.GITHUB_APP_PRIVATE_KEY);
   const auth = { Authorization: `Bearer ${jwt}` };
-  let id = env.GITHUB_APP_INSTALLATION_ID;
-  if (!id) {
+  if (!installation || installation.repo !== repo) {
     const res = await gh(`/repos/${repo}/installation`, { headers: auth });
     if (!res.ok) throw new Error(`The GitHub App is not installed on ${repo} (${res.status}).`);
-    id = (await res.json()).id;
+    const data = await res.json();
+    installation = { repo, id: env.GITHUB_APP_INSTALLATION_ID || data.id, permissions: data.permissions || {} };
   }
-  // Only this site's repo, and only what the editor needs.
-  const res = await gh(`/app/installations/${id}/access_tokens`, {
+  // Only this site's repo, and only what each use needs. Reading asks for read access to whatever
+  // the App was granted (contents always; issues and actions once they are added to the App).
+  const permissions = kind === 'write'
+    ? { contents: 'write', metadata: 'read' }
+    : Object.fromEntries(['contents', 'issues', 'actions', 'metadata'].filter((p) => installation.permissions[p]).map((p) => [p, 'read']));
+  const res = await gh(`/app/installations/${installation.id}/access_tokens`, {
     method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ repositories: [repo.split('/')[1]], permissions: { contents: 'write', metadata: 'read' } }),
+    body: JSON.stringify({ repositories: [repo.split('/')[1]], permissions }),
   });
   if (!res.ok) throw new Error(`GitHub refused an installation token (${res.status}).`);
   const data = await res.json();
-  installToken = { repo, token: data.token, expires: Date.parse(data.expires_at) };
+  installTokens.set(key, { token: data.token, expires: Date.parse(data.expires_at) });
   return data.token;
+}
+// For the tools page (status.json): a read-only token, or null when the App isn't set up.
+export async function statusToken(env, repo) {
+  if (!env.GITHUB_APP_ID || !env.GITHUB_APP_PRIVATE_KEY) return null;
+  try { return await installationToken(env, repo, 'read'); } catch { return null; }
 }
 
 // ---- the editor's GitHub API, through this Worker ----------------------------------------------------
