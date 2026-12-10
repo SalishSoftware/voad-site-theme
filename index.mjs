@@ -15,6 +15,8 @@ import { redirectRules } from './tools/redirects.mjs';
 import { checkEditor } from './tools/check-editor.mjs';
 import { buildSearch } from './tools/search.mjs';
 import { applyFlair } from './tools/flair.mjs';
+import { checkLocalLinks } from './tools/local-links.mjs';
+import { writeEditorDemo } from './tools/editor-demo.mjs';
 
 const THEME = dirname(fileURLToPath(import.meta.url));
 const THEME_PUBLIC = join(THEME, 'public');
@@ -45,6 +47,7 @@ function listFiles(dir, base = dir) {
  * @param {[string,string,number][]} [o.redirects] Old addresses: [from, to, status]
  * @param {{path: string, title: string, blurb?: string, nav?: string}[]} [o.papers] The site's own papers in public/admin/docs/
  *   (check-ins, agreement, vision...), listed on Site tools; those with nav also go in its menu bar
+ * @param {'github'|'demo'} [o.editor] 'demo': the editor runs on a test backend seeded with the site's content, saving off
  * @param {string} [o.analytics] Cloudflare Web Analytics token (cookieless); none means no analytics script
  */
 export default function voad(o) {
@@ -146,9 +149,13 @@ export default function voad(o) {
         const rules = redirectRules(join(root, 'src/data/site.json'), o.redirects ?? [], (m) => logger.warn(m));
         writeFileSync(join(out, '_redirects'), rules.map((r) => r.join(' ')).join('\n') + '\n');
         logger.info(`${copied} theme files, the editor and ${rules.length} redirects written`);
+        if (o.editor === 'demo') logger.info(`Editor demo (saving off), seeded with ${writeEditorDemo({ root, out, name: o.name })} content files`);
         const flair = applyFlair({ root, out, siteName: o.name });
         if (flair) logger.info(`State touches (${flair.state}) on ${flair.pages} Site tools pages and the map page`);
         const found = await buildSearch({ root, out });
+        const broken = checkLocalLinks(out);
+        for (const b of broken) logger.warn(`Broken link to ${b.href} on ${b.pages.slice(0, 3).join(', ')}${b.pages.length > 3 ? ` and ${b.pages.length - 3} more` : ''}`);
+        if (!broken.length) logger.info('Local links: all land on a page, file or redirect');
         logger.info(`Search: ${found.pages} pages and ${found.pdfs} PDFs indexed${found.noText ? `; ${found.noText} scanned PDFs have no text to search` : ''}`);
       },
     },

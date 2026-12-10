@@ -11,10 +11,11 @@ Code only: no state's content lives in this repository.
 
 | Path | What |
 |---|---|
-| `astro.config.mjs` | `site` (the address) and `voad({ repo, worker, name, account, formHosts, redirects, preview })` |
+| `astro.config.mjs` | `site` (the address) and `voad({ repo, worker, name, ... })` (options below) |
 | `src/content.config.ts` | One line: `export { collections } from '@voad/site-theme/collections';` |
 | `src/content/pages/*.md`, `own/*.md`, `src/content/updates/*.md` | Pages (Fixed and Your own) and FYSA updates |
-| `src/data/*.json` | Site Settings (`site`, `menus`, `mailchimp`) and lists (`members`, `leadership`, `minutes`, `downloads`); any can be left out |
+| `src/data/*.json` | Site Settings (`site`, `menus`, `mailchimp`) and lists (`members`, `leadership`, `minutes`, `downloads`); any can be left out. `site.languages` (optional) picks the language menu's languages |
+| `src/data/flair.json` | Optional state touches for Site tools (motto, facts, bird, flower, map data); pictures in `public/admin/flair/` |
 | `src/assets/logo.*`, `logo-footer.*` | Header and footer logos (optional; the site name shows instead) |
 | `src/assets/**` | Pictures used in pages (found by file name) |
 | `src/custom.css` | Optional: the state's colors (`--navy`, `--blue`, `--orange` ...) and small fixes |
@@ -36,6 +37,11 @@ Code only: no state's content lives in this repository.
 - **Worker** (`worker/index.js`): GitHub sign-in for the editor (`/api/auth`, `/api/callback`), the
   `/admin` gate (repo editors only), `/admin/status.json`. Secrets per site: `GITHUB_CLIENT_ID`,
   `GITHUB_CLIENT_SECRET`, `GITHUB_STATUS_TOKEN`.
+- **Search:** `/search/`, a Pagefind index of every page and the text of every PDF, built after each build
+  (PDF text cached in the site's `.cache/`; git-ignore it). Search button and language menu in the header.
+- **After each build:** state touches on Site tools (from `flair.json`), the editor demo (`editor: 'demo'`),
+  and a check that every local link lands on a page, file or redirect.
+- **Leadership:** optional phone and contact buttons that show the number or address on hover or focus.
 - **Tools:** `npx voad-check-links`, `npx voad-make-icons`.
 
 ## Developing
@@ -45,6 +51,19 @@ in its `.npmrc` (a copy, not a link, so the theme's imports resolve from the sit
 After changing the theme, run `npm install` in the site again (or copy the changed folders into its
 `node_modules/@voad/site-theme`). Once the theme is on GitHub, sites switch to a tagged git dependency.
 
+
+## `voad({...})` options
+
+| Option | What |
+|---|---|
+| `repo`, `worker`, `name` | Required: GitHub repo the editor saves to, Cloudflare Worker name, short site name |
+| `account` | Cloudflare account ID, for dashboard links on Site tools |
+| `editor` | `'demo'`: the editor runs on a test backend seeded with the site's content; saving is off |
+| `preview` | Keep search engines out (default `true`; `PREVIEW=0` turns it off) |
+| `formHosts` | Extra form-action hosts for the CSP (e.g. a Mailchimp list host) |
+| `redirects` | Old addresses: `[from, to, status]` |
+| `papers` | The site's own papers in `public/admin/docs/`, listed on Site tools: `{ path, title, blurb, nav }` |
+| `analytics` | Cloudflare Web Analytics token (cookieless) |
 
 ## Using it
 
@@ -70,9 +89,8 @@ theme, delete the site's `node_modules/@voad/site-theme` and run `npm install` a
 
 ## Not in yet
 
-Pagefind search, the language menu, state flair (flag, bird, maps), the webmaster guides, the editor
-demo bar, admin tools (link check, missing files, sources), emailed-code sign-in, forms, events, member
-sign-in.
+Emailed-code sign-in for editors, saving through a GitHub App, forms, an events feed, member sign-in,
+shared National pages, rebuild records (missing files, sources).
 
 ## License
 

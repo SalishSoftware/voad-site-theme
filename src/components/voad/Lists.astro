@@ -39,6 +39,12 @@ const updates = show === 'updates'
       .map(async (u) => ({ id: u.id, ...u.data, html: await finishHtml(u.rendered?.html ?? '') })))
   : [];
 const updatesEmpty = await markdown('There are no current updates.');
+
+// Leadership: optional phone and contact buttons that show the number or address on hover or keyboard focus.
+type Person = { name: string; role?: string; org?: string; phone?: string; contact?: string };
+const telHref = (phone: string) => `tel:+1${phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '')}`;
+const contactHref = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` : c);
+const contactLabel = (c: string) => (c.startsWith('mailto:') ? c.slice(7) : c.includes('@') ? c : 'Contact form');
 ---
 {show === 'members' && groups.map((g) => (
   <>
@@ -56,8 +62,15 @@ const updatesEmpty = await markdown('There are no current updates.');
 
 {show === 'leadership' && (
   <ul class="people">
-    {((leadership.people ?? []) as { name: string; role?: string; org?: string }[]).map((p) => (
-      <li><strong>{p.name}</strong>{p.role && <span class="role">{p.role}</span>}{p.org && <span class="org">{p.org}</span>}</li>
+    {((leadership.people ?? []) as Person[]).map((p) => (
+      <li><strong>{p.name}</strong>{p.role && <span class="role">{p.role}</span>}{p.org && <span class="org">{p.org}</span>}
+        {(p.phone || p.contact) && (
+          <span class="reach">
+            {p.phone && <a class="reveal" href={telHref(p.phone)}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg><span>{p.phone}</span></a>}
+            {p.contact && <a class="reveal" href={contactHref(p.contact)}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg><span>{contactLabel(p.contact)}</span></a>}
+          </span>
+        )}
+      </li>
     ))}
   </ul>
 )}

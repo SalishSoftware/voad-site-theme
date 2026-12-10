@@ -275,6 +275,8 @@ collections:
               - { name: name, label: Name, widget: string }
               - { name: role, label: Role, widget: string, required: false, hint: "For example: President, 2026–2027" }
               - { name: org, label: Organization, widget: string, required: false }
+              - { name: phone, label: Phone, widget: string, required: false, hint: "Optional. Shows as a phone button; the number appears when someone points at it." }
+              - { name: contact, label: Email or contact page, widget: string, required: false, hint: "Optional. An email address, or a page such as /contact-us/. Shows as a mail button." }
       - name: minutes
         label: Meeting minutes (/file-repository/)
         file: src/data/minutes.json
