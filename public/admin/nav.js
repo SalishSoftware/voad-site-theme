@@ -63,7 +63,7 @@
     li.brand a { position: relative; z-index: 1; padding: 6px 8px 6px 0; display: flex; align-items: center; height: 100%; box-sizing: border-box; border-bottom: 0; }
     /* Hover: the site logo turns, grows to 10.5 times its size (252 px, breathing between 126 and 378 px;
        the logo is an SVG, so it stays sharp), glows gold and follows the mouse for
-       5 seconds, then bursts (script below). Separate translate/rotate/scale properties, so the breathing
+       1.5 seconds, then bursts for 1 second (script below). Separate translate/rotate/scale properties, so the breathing
        (set every frame, no transition) doesn't fight the smoothed movement. It never leaves the window. */
     li.brand img { display: block; width: 24px; height: 24px; transform-origin: 50% 50%;
       translate: var(--dx, 0px) var(--dy, 0px); rotate: var(--turn, 0deg); scale: var(--grow, 1);
@@ -72,7 +72,7 @@
     li.brand img.big { pointer-events: none; transition: translate .25s ease-out, rotate .25s ease-out, filter .4s ease;
       /* The glow is drawn at the 24 px size and scaled with it, so these small blurs end up 10-35 px. */
       filter: drop-shadow(0 0 .7px rgba(255, 220, 90, 1)) drop-shadow(0 0 2.2px rgba(255, 170, 40, .85)); }
-    /* After 5 seconds it bursts into fireworks (a canvas over the window), then fades back in at home. */
+    /* After 1.5 seconds it bursts into fireworks (a canvas over the window), then fades back in at home. */
     li.brand img.gone { opacity: 0; transition: none; }
     li.flag a { padding: 9px 10px 6px 0; border-bottom: 0; }
     li.flag img { display: block; width: 36px; height: 24px; object-fit: cover; border: 1px solid var(--line); transition: transform .3s ease; transform-origin: 0 0; }
@@ -109,9 +109,9 @@
   root.querySelector('form').addEventListener('submit', signOutHere);
 
   // Logo hover: grow to 10.5x, breathe between half and one and a half times that, glow and follow the
-  // mouse for 5 seconds, turning as it travels, then explode into fireworks and reappear at home.
+  // mouse for 1.5 seconds, turning as it travels, then explode into fireworks for 1 second and reappear at home.
   const brand = root.querySelector('li.brand a'), rose = brand.querySelector('img');
-  const GROW = 10.5, BREATHE = .5, BREATH_MS = 1400, FOLLOW_MS = 5000;
+  const GROW = 10.5, BREATHE = .5, BREATH_MS = 1400, FOLLOW_MS = 1500, BLAST_MS = 1000; // 2.5 s in all
   const fireworks = (x, y, radius) => {
     const canvas = document.createElement('canvas'), dpr = devicePixelRatio || 1;
     canvas.className = 'fireworks';
@@ -215,7 +215,9 @@
         ctx.lineTo(s.x - s.vx * 3, s.y - s.vy * 3);
         ctx.stroke();
       }
-      if (alive) requestAnimationFrame(frame); else canvas.remove();
+      // The whole show ends at BLAST_MS: the last 300 ms fade the canvas out, whatever is still flying.
+      canvas.style.opacity = String(Math.min(1, Math.max(0, (BLAST_MS - t) / 300)));
+      if (alive && t < BLAST_MS) requestAnimationFrame(frame); else canvas.remove();
     };
     requestAnimationFrame(frame);
   };
@@ -257,7 +259,7 @@
       const r = rose.getBoundingClientRect();
       fireworks(r.left + r.width / 2, r.top + r.height / 2, r.width / 2);
       rose.classList.add('gone');
-      setTimeout(() => rose.classList.remove('gone'), 1400);
+      setTimeout(() => rose.classList.remove('gone'), BLAST_MS);
     }
     rose.classList.remove('big');
     for (const p of ['--dx', '--dy', '--turn', '--grow']) rose.style.removeProperty(p);

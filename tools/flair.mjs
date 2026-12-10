@@ -170,7 +170,8 @@ ${mapPageBody(flair)}
     if (!html.includes("</head>") || html.includes('name="voad-flag"')) continue;
     html = html.replace("</head>", head);
     if (f === join(out, "admin", "index.html")) {
-      html = html.replace(/  <p class="sub">([\s\S]*?)<\/p>/, (m) => `  <div class="top-row">\n${m}\n  ${flairSymbols(flair)}\n  </div>`);
+      // Title and intro on the left, bird and flower beside them on the right (wraps below on narrow screens).
+      html = html.replace(/  <header class="sf-head">[\s\S]*?<\/header>\s*<p class="sub">[\s\S]*?<\/p>/, (m) => `  <div class="top-row">\n  <div class="top-text">\n${m}\n  </div>\n  ${flairSymbols(flair)}\n  </div>`);
       html = html.replace(/\n  <footer>/, `\n${flairBand(flair)}\n  <footer>`);
     }
     // The page footer (two-space indent), not the motto quote's own <footer> in the band.
