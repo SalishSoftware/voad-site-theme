@@ -1,0 +1,18 @@
+---
+// Site search. Pagefind builds the index into /pagefind/ after each build (pages and the text of PDFs);
+// /js/search.js queries it in the browser, so nothing is sent to another service.
+import Base from '../layouts/Base.astro';
+import site from '../lib/site';
+---
+<Base title="Search" description={`Search the ${site.title} website.`} search={false}>
+  <div class="container prose">
+    <form class="search-form" action="/search/" method="get" role="search">
+      <label for="q">Search {site.title}'s pages and documents</label>
+      <div class="search-row"><input id="q" name="q" type="search" autocomplete="off" spellcheck="false" /><button class="btn btn-primary" type="submit">Search</button></div>
+    </form>
+    <p class="search-status" role="status" aria-live="polite"></p>
+    <ol class="search-results"></ol>
+    <noscript><p>Search needs JavaScript. The menu at the top lists every page.</p></noscript>
+  </div>
+  <script is:inline src="/js/search.js" type="module"></script>
+</Base>

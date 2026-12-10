@@ -5,7 +5,7 @@ import site from '../lib/site';
 // The menu's top-level pages, so a visitor can carry on from here.
 const links = (site.nav as { label: string; href: string }[]).filter((i) => i.href?.startsWith('/'));
 ---
-<Base title="Page not found" description="That page isn't on this site.">
+<Base title="Page not found" description="That page isn't on this site." search={false}>
   <div class="container prose">
     <p>That page isn't here. It may have moved when the site was rebuilt.</p>
     <ul>

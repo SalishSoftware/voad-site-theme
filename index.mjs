@@ -13,6 +13,7 @@ import { satteri } from '@astrojs/markdown-satteri';
 import { editorRules } from './src/lib/markdown-rules.mjs';
 import { redirectRules } from './tools/redirects.mjs';
 import { checkEditor } from './tools/check-editor.mjs';
+import { buildSearch } from './tools/search.mjs';
 
 const THEME = dirname(fileURLToPath(import.meta.url));
 const THEME_PUBLIC = join(THEME, 'public');
@@ -39,6 +40,7 @@ function listFiles(dir, base = dir) {
  * @param {boolean} [o.preview] Keep search engines out (noindex). Default true until a state goes live.
  * @param {string[]} [o.formHosts] Extra form-action hosts for the CSP (e.g. the Mailchimp list host)
  * @param {[string,string,number][]} [o.redirects] Old addresses: [from, to, status]
+ * @param {string} [o.analytics] Cloudflare Web Analytics token (cookieless); none means no analytics script
  */
 export default function voad(o) {
   for (const k of ['repo', 'worker', 'name']) if (!o?.[k]) throw new Error(`voad(): "${k}" is required`);
@@ -83,6 +85,7 @@ export default function voad(o) {
         injectRoute({ pattern: '/', entrypoint: page('index.astro') });
         injectRoute({ pattern: '/[...path]', entrypoint: page('[...path].astro') });
         injectRoute({ pattern: '/404', entrypoint: page('404.astro') });
+        injectRoute({ pattern: '/search', entrypoint: page('search.astro') });
         injectRoute({ pattern: '/robots.txt', entrypoint: page('robots.txt.ts') });
         updateConfig({
           output: 'static',
@@ -96,7 +99,7 @@ export default function voad(o) {
             // Keep scripts in files so the Content-Security-Policy can stay script-src 'self'.
             build: { assetsInlineLimit: 0 },
             ssr: { noExternal: ['@voad/site-theme'] },
-            define: { __VOAD_PREVIEW__: JSON.stringify(preview) },
+            define: { __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? '') },
           },
         });
         const problems = checkEditor(root, (rel) => themeFile(rel)?.toString() ?? readFileSync(join(root, 'public', rel), 'utf8'));
@@ -116,7 +119,7 @@ export default function voad(o) {
         });
       },
 
-      'astro:build:done': ({ dir, logger }) => {
+      'astro:build:done': async ({ dir, logger }) => {
         const out = fileURLToPath(dir);
         // Theme public files, unless the site has its own copy (Astro already copied the site's).
         let copied = 0;
@@ -134,6 +137,8 @@ export default function voad(o) {
         const rules = redirectRules(join(root, 'src/data/site.json'), o.redirects ?? [], (m) => logger.warn(m));
         writeFileSync(join(out, '_redirects'), rules.map((r) => r.join(' ')).join('\n') + '\n');
         logger.info(`${copied} theme files, the editor and ${rules.length} redirects written`);
+        const found = await buildSearch({ root, out });
+        logger.info(`Search: ${found.pages} pages and ${found.pdfs} PDFs indexed${found.noText ? `; ${found.noText} scanned PDFs have no text to search` : ''}`);
       },
     },
   };

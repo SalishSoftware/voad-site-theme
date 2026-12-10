@@ -15,8 +15,10 @@ interface Props {
   lede?: string | null;
   image?: string;
   home?: boolean;
+  /** In the site search (default true; off for 404 and the search page). */
+  search?: boolean;
 }
-const { title, description, heading, lede, image, home = false } = Astro.props;
+const { title, description, heading, lede, image, home = false, search = true } = Astro.props;
 const fullTitle = title ? `${title} | ${site.title}` : site.title;
 const summary = description || site.description;
 const here = Astro.url.pathname;
@@ -33,6 +35,14 @@ const inline = async (text?: string | null) => (await markdown(text)).replace(/^
 const alert = await inline(site.alert);
 const footerAbout = await inline(site.footer_about);
 const mc = site.mailchimp;
+
+// Language menu (/js/translate.js): in-place translation on the device where the browser can, else Google
+// Translate. The most spoken languages at home in the US after English; Site Settings > languages can change the list.
+const LANGUAGES: Record<string, string> = { es: 'Español', zh: '中文 (Chinese)', vi: 'Tiếng Việt', tl: 'Tagalog', ar: 'العربية (Arabic)', fr: 'Français',
+  ko: '한국어 (Korean)', ru: 'Русский', ht: 'Kreyòl ayisyen', pt: 'Português', uk: 'Українська', so: 'Soomaali', hmn: 'Hmoob (Hmong)',
+  de: 'Deutsch', ja: '日本語', hi: 'हिन्दी', fa: 'فارسی', am: 'አማርኛ', ne: 'नेपाली', my: 'မြန်မာ', sm: 'Gagana Samoa', ch: 'Chamoru' };
+const langCodes: string[] = (site.languages?.length ? site.languages : ['es', 'zh', 'vi', 'tl', 'ar', 'fr', 'ko', 'ru', 'ht', 'pt', 'uk']).filter((c: string) => LANGUAGES[c]);
+const translateUrl = (c: string) => `https://translate.google.com/translate?sl=en&tl=${c}&hl=${c}&u=${encodeURIComponent(canonical)}`;
 ---
 <!doctype html>
 <html lang="en">
@@ -56,6 +66,8 @@ const mc = site.mailchimp;
     <link rel="preload" href={manrope} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={montserrat} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={wave.src} as="image" fetchpriority="high" />
+    <script is:inline src="/js/translate.js" defer></script>
+    {__VOAD_ANALYTICS__ && <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: __VOAD_ANALYTICS__ })}></script>}
   </head>
   <body class={home ? 'home' : 'inner'}>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -82,14 +94,29 @@ const mc = site.mailchimp;
             ))}
           </ul>
         </nav>
+        <div class="header-tools">
+          <a class="tool-btn" href="/search/" title="Search this site"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="visually-hidden">Search</span></a>
+          <details class="lang-menu" translate="no">
+            <summary class="tool-btn" title="Translate this page"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span class="visually-hidden">Language</span></summary>
+            <div class="lang-panel">
+              <p class="lang-head">Translate this page</p>
+              <ul>
+                {langCodes.map((c) => <li><a href={translateUrl(c)} data-lang={c} lang={c} hreflang={c}>{LANGUAGES[c]}</a></li>)}
+                <li class="lang-original" hidden><button type="button" data-lang="en">English (original)</button></li>
+              </ul>
+              <p class="lang-status" role="status" aria-live="polite"></p>
+              <p class="lang-note">Machine translation. It can be wrong: check anything important in English.</p>
+            </div>
+          </details>
+        </div>
       </div>
     </header>
 
-    <main id="main">
+    <main id="main" data-pagefind-body={search ? '' : undefined}>
       {!home && (
         <div class="page-header">
           <div class="container">
-            <h1>{heading || title}</h1>
+            <h1 data-pagefind-meta="title">{heading || title}</h1>
             {lede && <p class="lede">{lede}</p>}
           </div>
         </div>
