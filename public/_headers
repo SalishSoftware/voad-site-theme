@@ -1,0 +1,41 @@
+# Filled in per site by @voad/site-theme: the noindex line appears while voad({ preview }) is on.
+# Every script is a file (no inline scripts), so script-src can stay 'self'.
+# Web Analytics (cloudflareinsights.com) is allowed. Forms post to Mailchimp (form-action), and the
+# Calendar page embeds Google Calendar (frame-src).
+/*
+%%ROBOTS_HEADER%%
+  Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src https://calendar.google.com; object-src 'none'; base-uri 'self'; form-action 'self'%%FORM_HOSTS%%; frame-ancestors 'none'
+  Cross-Origin-Opener-Policy: same-origin
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Archived WordPress files, at their original addresses.
+/wp-content/uploads/*
+  Cache-Control: public, max-age=604800
+
+# Tier B/C only (delete for tier A). The editor talks to GitHub and uses a sign-in popup:
+# never same-origin COOP here, or sign-in reports "Authentication aborted".
+/admin/*
+  ! Content-Security-Policy
+  ! Cross-Origin-Opener-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' blob: data: https://*.githubusercontent.com; media-src 'self' blob: data:; frame-src 'self' blob:; connect-src 'self' blob: data: https://api.github.com https://www.githubstatus.com https://www.cloudflarestatus.com https://*.githubusercontent.com https://unpkg.com; manifest-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Cache-Control: no-cache
+
+# Project papers (plan, agreement, check-ins, guide): own script files only; never in search
+# engines, even after cutover. Must come after the /admin/* rule.
+/admin/docs/*
+  ! Content-Security-Policy
+  ! X-Robots-Tag
+  X-Robots-Tag: noindex, nofollow
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+
+# Site check results, read by the editor page and the build-alert workflow.
+/build-checks.json
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex

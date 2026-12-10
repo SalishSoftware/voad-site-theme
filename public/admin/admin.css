@@ -1,0 +1,75 @@
+@import url("https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Sans+Mono:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap");
+/* One look for every /admin page (Site tools, the papers under /admin/docs/, the nav bar), taken from
+   the editor's own default theme so they all feel like one place, and unlike the public site.
+   The editor (Sveltia) can't be restyled, so the other pages follow it.
+   Values copied from Sveltia 0.262's light and dark themes (its base hue 210).
+
+   Load it AFTER a page's own <style>: it re-points that page's color and font variables at these.
+   Colors that carry meaning are left alone: the public-site mock-ups in the plan and check-ins
+   (--m-*), the diagram stages in "How it goes live" (--edit, --git, --cf, --visit), warnings. */
+:root {
+  --a-bg: hsl(210 5% 98%); --a-panel: hsl(210 5% 100%); --a-panel-2: hsl(210 5% 95%);
+  --a-strong: hsl(210 5% 5%); --a-fg: hsl(210 5% 25%); --a-muted: hsl(210 5% 45%);
+  --a-line: hsl(210 5% 80%); --a-line-strong: hsl(210 5% 72%);
+  --a-accent: hsl(210 80% 40%); --a-accent-text: hsl(210 80% 40%); --a-accent-fg: #fff; --a-accent-soft: hsl(210 70% 95%);
+  --a-font: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --a-mono: "Noto Sans Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --a-bg: hsl(210 10% 10%); --a-panel: hsl(210 10% 13%); --a-panel-2: hsl(210 10% 16%);
+  --a-strong: hsl(210 10% 95%); --a-fg: hsl(210 10% 80%); --a-muted: hsl(210 10% 62%);
+  --a-line: hsl(210 10% 22%); --a-line-strong: hsl(210 10% 32%);
+  --a-accent: hsl(210 100% 40%); --a-accent-text: hsl(210 100% 65%); --a-accent-fg: #fff; --a-accent-soft: hsl(210 40% 18%);
+} }
+:root[data-theme="dark"] {
+  --a-bg: hsl(210 10% 10%); --a-panel: hsl(210 10% 13%); --a-panel-2: hsl(210 10% 16%);
+  --a-strong: hsl(210 10% 95%); --a-fg: hsl(210 10% 80%); --a-muted: hsl(210 10% 62%);
+  --a-line: hsl(210 10% 22%); --a-line-strong: hsl(210 10% 32%);
+  --a-accent: hsl(210 100% 40%); --a-accent-text: hsl(210 100% 65%); --a-accent-fg: #fff; --a-accent-soft: hsl(210 40% 18%);
+}
+
+/* ":not(#_)" only raises priority, so these win over each page's own :root and dark-mode rules. */
+:root:not(#_) {
+  /* The papers: plan, agreement, check-ins, editing guide. */
+  --paper: var(--a-bg); --sheet: var(--a-panel); --tint: var(--a-accent-soft);
+  --ink: var(--a-strong); --soft: var(--a-muted); --rule: var(--a-line); --sea: var(--a-accent-text);
+  --display: var(--a-font); --body: var(--a-font);
+  /* --mono stays each page's own: the diagram's labels are sized for its font. */
+  /* Site tools, "How it goes live" and the links report. */
+  --bg: var(--a-bg); --panel: var(--a-panel); --fg: var(--a-fg); --muted: var(--a-muted); --dim: var(--a-muted);
+  --line: var(--a-line); --link: var(--a-accent-text);
+  --accent: var(--a-accent-text); --accent-fg: var(--a-accent-fg); --accent-soft: var(--a-accent-soft);
+}
+body { font-family: var(--a-font); }
+
+/* Page heading: a small uppercase line naming the site and the page, a large title, and a short rule
+   in the site's logo color. <header class="sf-head"><p class="coord">…</p><h1>…</h1>
+   <div class="scale" role="presentation"></div></header>. Used by Site tools, "How it goes live" and the links report. */
+.sf-head { display: grid; gap: 10px; margin: 8px 0 24px; }
+.sf-head .coord { margin: 0; font: 500 .76rem/1.4 "IBM Plex Mono", var(--a-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--a-muted); }
+.sf-head h1 { margin: 0; font: 500 clamp(2.3rem, 6vw, 3.6rem)/1.15 var(--a-font); font-variation-settings: normal; letter-spacing: normal; color: var(--a-strong); text-wrap: balance; }
+.sf-head .scale { height: 5px; width: 72px; border-radius: 3px; background: #0d6e74; }
+@media print { .sf-head .scale { display: none; } }
+
+/* "On this page" column (built by /admin/page-toc.js on the papers): wide screens only. */
+.sf-toc { display: none; }
+@media (min-width: 1200px) {
+  /* --sf-content: the page's content width, set by page-toc.js. */
+  .sf-toc-layout { display: grid; grid-template-columns: minmax(0, var(--sf-content, 1fr)) 230px; gap: 48px;
+    justify-content: center; align-items: start; }
+  /* The side list replaces the paper's own contents list at the top. */
+  .sf-toc-layout .toc { display: none; }
+  /* --sf-nav-height and --sf-notice-height: the pinned nav bar (nav.js) and publishing notices (edit/status-toast.js), so they do not cover the list. */
+  .sf-toc { display: block; position: sticky; top: calc(24px + var(--sf-nav-height, 0px) + var(--sf-notice-height, 0px));
+    max-height: calc(100vh - 48px - var(--sf-nav-height, 0px) - var(--sf-notice-height, 0px)); overflow-y: auto;
+    font: 14px/1.35 var(--a-font); }
+  .sf-toc p { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--a-muted); }
+  .sf-toc ul { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--a-line); }
+  .sf-toc a { display: block; padding: 5px 0 5px 12px; margin-left: -2px; border-left: 2px solid transparent;
+    color: var(--a-muted); text-decoration: none; }
+  .sf-toc a:hover { color: var(--a-strong); }
+  .sf-toc a[aria-current] { color: var(--a-accent-text); border-left-color: var(--a-accent-text); font-weight: 600; }
+  .sf-toc a:focus-visible { outline: 2px solid var(--a-accent-text); outline-offset: -2px; }
+}
+@media print { .sf-toc { display: none !important; } .sf-toc-layout { display: block !important; } }
+

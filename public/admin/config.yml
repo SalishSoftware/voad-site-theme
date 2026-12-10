@@ -1,0 +1,382 @@
+# Editor settings (Sveltia CMS), filled in per site by @voad/site-theme: repo, and base_url = the site address.
+# A site can replace the whole file with its own public/admin/config.yml.
+# Collections: Fixed pages (the menu pages), Your own pages, FYSA updates, Lists (members, leadership,
+# minutes, downloads: the shared VOAD parts) and Site Settings.
+backend:
+  name: github
+  repo: %%REPO%%
+  branch: main
+  base_url: %%BASE_URL%%
+  auth_endpoint: api/auth
+
+logo:
+  src: /favicon.svg
+  show_in_header: false
+
+media_folder: src/assets/images
+public_folder: /src/assets/images
+
+media_libraries:
+  default:
+    config:
+      max_file_size: 26214400
+      # Photos are shrunk in the browser before upload: phone or camera photos become about 300 KB.
+      transformations:
+        raster_image:
+          format: webp
+          quality: 85
+          width: 2000
+          height: 2000
+
+collections:
+  - name: fixed_pages
+    label: Fixed pages
+    description: "The pages the menus link to. Edit their text here; they can't be added, removed or moved."
+    format: frontmatter
+    files:
+      - name: home
+        label: "Home page (address /)"
+        file: src/content/pages/home.md
+        fields:
+          - { name: title, label: Name in the editor, widget: hidden, default: Home }
+          - { name: description, label: Search-engine description, widget: text, required: false, hint: "One or two sentences Google may show under the site's name." }
+          - name: hero
+            label: Top banner
+            widget: object
+            collapsed: true
+            fields:
+              - { name: eyebrow, label: Small line above the heading, widget: string, required: false }
+              - { name: heading, label: Heading, widget: string }
+              - { name: text, label: Text under the heading, widget: text, required: false }
+              - { name: image, label: Picture, widget: image, required: false }
+              - { name: image_alt, label: What the picture shows, widget: string, required: false, hint: "Read aloud to blind visitors." }
+              - name: buttons
+                label: Buttons
+                label_singular: button
+                widget: list
+                required: false
+                summary: "{{fields.label}}  →  {{fields.link}}"
+                fields: &button_fields
+                  - { name: label, label: Button text, widget: string }
+                  - { name: link, label: Link, widget: string, pattern: ['^(/|#|https?://|mailto:)', "Start with / for a page on this site, or https:// for another site."], hint: "For example /about-us/" }
+          - name: intro
+            label: "\"What is a VOAD?\" section"
+            widget: object
+            collapsed: true
+            fields:
+              - { name: eyebrow, label: Small line above the heading, widget: string, required: false }
+              - { name: heading, label: Heading, widget: string, required: false }
+              - { name: text, label: Text, widget: markdown, required: false }
+              - { name: image, label: Picture, widget: image, required: false }
+              - { name: image_alt, label: What the picture shows, widget: string, required: false }
+              - { name: button_label, label: Button text, widget: string, required: false }
+              - { name: button_link, label: Button link, widget: string, required: false }
+          - name: principles
+            label: The 4 Cs
+            widget: object
+            collapsed: true
+            fields:
+              - { name: heading, label: Heading, widget: string, required: false }
+              - name: items
+                label: Boxes
+                label_singular: box
+                widget: list
+                required: false
+                summary: "{{fields.heading}}"
+                fields:
+                  - { name: heading, label: Heading, widget: string }
+                  - { name: text, label: Text, widget: text, required: false }
+          - { name: cards_eyebrow, label: "Help boxes: small line above the heading", widget: string, required: false }
+          - { name: cards_heading, label: "Help boxes: heading", widget: string, required: false }
+          - name: cards
+            label: Help boxes
+            label_singular: box
+            widget: list
+            required: false
+            summary: "{{fields.heading}}"
+            fields: &card_fields
+              - { name: heading, label: Heading, widget: string }
+              - { name: text, label: Text, widget: text, required: false }
+              - name: icon
+                label: Icon
+                widget: select
+                required: false
+                options:
+                  - { label: Handshake (partnership), value: partnership }
+                  - { label: People (diversity), value: diversity }
+                  - { label: Dove (peace), value: peace }
+              - { name: image, label: Photo (instead of an icon), widget: image, required: false }
+              - { name: image_alt, label: What the photo shows, widget: string, required: false }
+              - { name: link_label, label: Link text, widget: string, required: false }
+              - { name: link, label: Link, widget: string, required: false, hint: "For example /membership/" }
+          - { name: body, label: Extra text (optional), widget: markdown, required: false, hint: "Shown after the help boxes. Usually empty." }
+          - name: band
+            label: Resources band (bottom)
+            widget: object
+            collapsed: true
+            fields:
+              - { name: heading, label: Heading, widget: string, required: false }
+              - { name: text, label: Text, widget: text, required: false }
+              - { name: buttons, label: Buttons, label_singular: button, widget: list, required: false, summary: "{{fields.label}}  →  {{fields.link}}", fields: *button_fields }
+      - name: about-us
+        label: "About Us (/about-us/)"
+        file: src/content/pages/about-us.md
+        fields: &page_fields
+          - { name: title, label: Page name, widget: string, hint: "Shown in the browser tab, and as the heading unless a heading is set below." }
+          - { name: heading, label: Heading, widget: string, required: false, hint: "Leave empty to use the page name." }
+          - { name: lede, label: Line under the heading, widget: string, required: false }
+          - { name: description, label: Search-engine description, widget: text, required: false, hint: "One or two sentences Google may show under the page's name." }
+          - { name: body, label: Page text, widget: markdown, required: false, hint: "A quote block (the \" button) shows as a highlighted box." }
+          - name: show
+            label: Show after the text
+            widget: select
+            required: false
+            hint: "The lists are edited under Lists; FYSA updates under FYSA updates."
+            options:
+              - { label: Member list, value: members }
+              - { label: Leadership, value: leadership }
+              - { label: Meeting minutes, value: minutes }
+              - { label: Downloads, value: downloads }
+              - { label: Calendar, value: calendar }
+              - { label: FYSA updates, value: updates }
+              - { label: Contact form, value: contact_form }
+              - { label: Membership form, value: membership_form }
+          - name: cards
+            label: Boxes
+            label_singular: box
+            widget: list
+            required: false
+            summary: "{{fields.heading}}"
+            fields: *card_fields
+          - { name: after, label: Text at the end, widget: markdown, required: false }
+          - { name: links, label: Link boxes at the bottom, label_singular: link, widget: list, required: false, summary: "{{fields.label}}  →  {{fields.link}}", fields: *button_fields }
+      - { name: current-members, label: "Current Members (/current-members/)", file: src/content/pages/current-members.md, fields: *page_fields }
+      - { name: leadership, label: "Leadership (/leadership/)", file: src/content/pages/leadership.md, fields: *page_fields }
+      - { name: national-voad, label: "National VOAD (/national-voad/)", file: src/content/pages/national-voad.md, fields: *page_fields }
+      - { name: coads, label: "COADs (/coads/)", file: src/content/pages/coads.md, fields: *page_fields }
+      - { name: how-to-help, label: "How to Help (/how-to-help/)", file: src/content/pages/how-to-help.md, fields: *page_fields }
+      - { name: volunteer, label: "Volunteer (/volunteer/)", file: src/content/pages/volunteer.md, fields: *page_fields }
+      - { name: donate, label: "Donate (/donate/)", file: src/content/pages/donate.md, fields: *page_fields }
+      - { name: situational-awareness, label: "FYSA page (/situational-awareness/)", file: src/content/pages/situational-awareness.md, fields: *page_fields }
+      - { name: calendar, label: "Calendar (/calendar/)", file: src/content/pages/calendar.md, fields: *page_fields }
+      - { name: file-repository, label: "Meetings & Minutes (/file-repository/)", file: src/content/pages/file-repository.md, fields: *page_fields }
+      - name: downloads
+        label: "Downloads (/file-repository/downloads/)"
+        file: src/content/pages/downloads.md
+        fields:
+          - { name: path, label: Web address, widget: hidden, default: file-repository/downloads }
+          - { name: title, label: Page name, widget: string }
+          - { name: heading, label: Heading, widget: string, required: false }
+          - { name: lede, label: Line under the heading, widget: string, required: false }
+          - { name: description, label: Search-engine description, widget: text, required: false }
+          - { name: body, label: Page text, widget: markdown, required: false }
+          - { name: show, label: Show after the text, widget: hidden, default: downloads }
+          - { name: after, label: Text at the end, widget: markdown, required: false }
+      - { name: membership, label: "Membership (/membership/)", file: src/content/pages/membership.md, fields: *page_fields }
+      - { name: contact-us, label: "Contact Us (/contact-us/)", file: src/content/pages/contact-us.md, fields: *page_fields }
+
+  - name: pages
+    label: Your own pages
+    label_singular: page
+    description: "Extra pages you add. A new page isn't in any menu until you add a link to it under Site Settings > Menus."
+    folder: src/content/pages/own
+    extension: md
+    format: frontmatter
+    create: true
+    delete: true
+    slug: "{{fields.path}}"
+    summary: "{{title}}  ·  /{{path}}/"
+    fields:
+      - { name: title, label: Page name, widget: string }
+      - name: path
+        label: Web address
+        widget: string
+        pattern: ['^(?!(404|about-us|admin|api|assets|calendar|coads|contact-us|current-members|donate|file-repository|home|how-to-help|index|js|leadership|membership|national-voad|situational-awareness|volunteer|wp-content|wp-admin|events)(/|$))[a-z0-9][a-z0-9/-]*$', "Lower-case letters, numbers and dashes only, and not an address the site already uses"]
+        hint: "The end of the page's address: needs gives %%HOST%%/needs/. Then add a link to it under Site Settings > Menus."
+      - { name: heading, label: Heading, widget: string, required: false, hint: "Leave empty to use the page name." }
+      - { name: lede, label: Line under the heading, widget: string, required: false }
+      - { name: description, label: Search-engine description, widget: text, required: false }
+      - { name: body, label: Page text, widget: markdown, required: false, hint: "A quote block (the \" button) shows as a highlighted box." }
+      - name: show
+        label: Show after the text
+        widget: select
+        required: false
+        options:
+          - { label: Member list, value: members }
+          - { label: Leadership, value: leadership }
+          - { label: Meeting minutes, value: minutes }
+          - { label: Downloads, value: downloads }
+          - { label: Calendar, value: calendar }
+          - { label: FYSA updates, value: updates }
+          - { label: Contact form, value: contact_form }
+          - { label: Membership form, value: membership_form }
+      - { name: cards, label: Boxes, label_singular: box, widget: list, required: false, summary: "{{fields.heading}}", fields: *card_fields }
+      - { name: after, label: Text at the end, widget: markdown, required: false }
+      - { name: links, label: Link boxes at the bottom, label_singular: link, widget: list, required: false, summary: "{{fields.label}}  →  {{fields.link}}", fields: *button_fields }
+
+  - name: updates
+    label: FYSA updates
+    label_singular: update
+    description: "News on the For Your Situational Awareness page, newest first. Tick Hidden to take an old update off the page without deleting it."
+    folder: src/content/updates
+    extension: md
+    format: frontmatter
+    create: true
+    delete: true
+    slug: "{{year}}-{{month}}-{{slug}}"
+    summary: "{{date}}  ·  {{title}}"
+    sortable_fields: { fields: [date, title], default: { field: date, direction: descending } }
+    fields:
+      - { name: title, label: Heading, widget: string }
+      - { name: date, label: Date, widget: datetime, time_format: false, format: YYYY-MM-DD, hint: "Puts the updates in order, newest first." }
+      - { name: date_label, label: Date as shown, widget: string, required: false, hint: "For example: January 2026. Leave empty to show the date above." }
+      - { name: hidden, label: Hidden, widget: boolean, required: false, default: false }
+      - { name: body, label: Text, widget: markdown }
+
+  - name: lists
+    label: Lists
+    description: "Members, leadership, meeting minutes and downloads. Each shows on its page."
+    editor: { preview: false }
+    files:
+      - name: members
+        label: Members (/current-members/)
+        file: src/data/members.json
+        format: json
+        fields:
+          - name: groups
+            label: Groups
+            label_singular: group
+            widget: list
+            summary: "{{fields.heading}}"
+            hint: "Each group has a heading, then its members. Drag to change the order."
+            fields:
+              - { name: heading, label: Heading, widget: string }
+              - name: members
+                label: Members
+                label_singular: member
+                widget: list
+                collapsed: true
+                summary: "{{fields.name}}"
+                fields:
+                  - { name: name, label: Name, widget: string }
+                  - { name: link, label: Website, widget: string, required: false, pattern: ['^(https?://\S+)?$', "A full web address starting with https://"] }
+                  - { name: logo, label: Logo, widget: image, required: false, media_folder: /src/assets/members, public_folder: /src/assets/members, hint: "Optional. Shown small beside the name." }
+      - name: leadership
+        label: Leadership (/leadership/)
+        file: src/data/leadership.json
+        format: json
+        fields:
+          - name: people
+            label: People
+            label_singular: person
+            widget: list
+            summary: "{{fields.name}}  ·  {{fields.role}}"
+            fields:
+              - { name: name, label: Name, widget: string }
+              - { name: role, label: Role, widget: string, required: false, hint: "For example: President, 2026–2027" }
+              - { name: org, label: Organization, widget: string, required: false }
+      - name: minutes
+        label: Meeting minutes (/file-repository/)
+        file: src/data/minutes.json
+        format: json
+        fields:
+          - name: meetings
+            label: Meetings
+            label_singular: meeting
+            widget: list
+            add_to_top: true
+            summary: "{{fields.month}} {{fields.note}}"
+            hint: "Any order: the page sorts them by month and groups them by year. A meeting without a file shows as \"Copy not yet recovered\"."
+            fields:
+              - { name: month, label: Month, widget: string, pattern: ['^\d{4}-\d{2}$', "Year and month, for example 2026-02"], hint: "Year and month, for example 2026-02 for February 2026." }
+              - { name: note, label: Note, widget: string, required: false, hint: "Optional, shown in brackets, for example: restated" }
+              - { name: file, label: Minutes file (PDF), widget: file, required: false, media_folder: /public/files/minutes, public_folder: /files/minutes }
+      - name: downloads
+        label: Downloads (/file-repository/downloads/)
+        file: src/data/downloads.json
+        format: json
+        fields:
+          - name: files
+            label: Files
+            label_singular: file
+            widget: list
+            summary: "{{fields.label}}"
+            hint: "Shown in this order. Drag to change it."
+            fields:
+              - { name: label, label: Title, widget: string }
+              - { name: file, label: File, widget: file, required: false, media_folder: /public/files/downloads, public_folder: /files/downloads, hint: "A PDF or Word file. Or type a full https:// address for a file on another site." }
+              - { name: note, label: Note, widget: string, required: false }
+
+  - name: settings
+    label: Site Settings
+    editor: { preview: false }
+    files:
+      - name: site
+        label: General, contact details and redirects
+        file: src/data/site.json
+        format: json
+        fields:
+          - { name: title, label: Site name (short), widget: string }
+          - { name: full_name, label: Full name, widget: string }
+          - { name: description, label: Search-engine description, widget: text }
+          - { name: email, label: Email, widget: string, hint: "Shown on the site hidden from spam robots." }
+          - { name: facebook, label: Facebook link, widget: string, required: false }
+          - { name: alert, label: Bar across the top, widget: markdown, required: false, hint: "One short line on every page. Leave empty to hide the bar." }
+          - { name: footer_about, label: Footer text, widget: markdown, required: false }
+          - { name: footer_motto, label: Footer bottom line, widget: string, required: false }
+          - { name: meeting_schedule, label: Meeting schedule, widget: string, required: false, hint: "Typing {{meeting_schedule}} in any page text shows this." }
+          - { name: calendar_embed, label: Google Calendar embed address, widget: string, required: false, hint: "From Google Calendar > Settings > Integrate calendar > Embed code (the src address only).", pattern: ['^(https://calendar\.google\.com/\S+)?$', "An address starting with https://calendar.google.com/"] }
+          - { name: hosts, label: This site's own addresses, widget: list, hint: "Links to these open in the same tab. Vashon Software looks after this." }
+          - name: redirects
+            label: Redirects
+            label_singular: redirect
+            widget: list
+            collapsed: true
+            minimize_collapsed: true
+            summary: "{{fields.from}}  →  {{fields.to}}"
+            required: false
+            fields:
+              - { name: from, label: Old address, widget: string }
+              - { name: to, label: New address, widget: string }
+              - { name: permanent, label: Permanent, widget: boolean, default: true }
+      - name: menus
+        label: Menus
+        file: src/data/menus.json
+        format: json
+        fields:
+          - name: nav
+            label: Main menu
+            label_singular: link
+            widget: list
+            collapsed: true
+            summary: "{{fields.label}}  →  {{fields.href}}"
+            hint: "The footer lists the same links."
+            fields:
+              - { name: label, label: Label, widget: string }
+              - { name: href, label: Link, widget: string, pattern: ['^(?!/home/?$)(/|#|https?://|mailto:)', "Start with / for a page on this site (the home page is just /), or https:// for another site."], hint: "For example /contact-us/" }
+              - name: children
+                label: Drop-down links
+                label_singular: link
+                widget: list
+                required: false
+                collapsed: true
+                summary: "{{fields.label}}  →  {{fields.href}}"
+                fields:
+                  - { name: label, label: Label, widget: string }
+                  - { name: href, label: Link, widget: string, pattern: ['^(?!/home/?$)(/|#|https?://|mailto:)', "Start with / for a page on this site, or https:// for another site."] }
+      - name: mailchimp
+        label: Mailchimp (sign-up and forms)
+        file: src/data/mailchimp.json
+        format: json
+        fields:
+          - { name: signup_heading, label: Sign-up heading, widget: string }
+          - { name: signup_text, label: Sign-up text, widget: text }
+          - { name: form_note, label: Note on the contact and membership forms, widget: text }
+          - { name: action, label: Mailchimp form address, widget: string, hint: "Vashon Software looks after this. From Mailchimp > Audience > Signup forms > Embedded forms." }
+          - { name: honeypot, label: Mailchimp spam-trap field name, widget: string, hint: "Vashon Software looks after this." }
+
+# Sveltia 0.266+ gives inserted pictures a Caption box that saves raw HTML (<figure>), which skips the
+# site's picture resizing. Kept off until the site handles it.
+field_defaults:
+  richtext:
+    captioned_images: false

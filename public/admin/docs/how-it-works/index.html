@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>:root{box-sizing:border-box}*,*::before,*::after{box-sizing:inherit}body{margin:0}img{max-width:100%}</style>
+<script src="/admin/nav.js" defer></script>
+<script src="/admin/edit/status-toast.js" defer></script>
+<script src="/admin/page-toc.js" defer></script>
+<title>How a change goes live · %%SITE_NAME%%</title>
+<style>
+/* Audience: %%SITE_NAME%% editors new to the site; plain words. Keep true to how %%HOST%% publishes.
+   Layout: one wide flow diagram, then the numbered steps that match its arrows, then short answers. */
+:root {
+  --bg: #f6f8f7; --panel: #ffffff; --fg: #1d2a2c; --muted: #5a6a6c; --line: #c9d4d2;
+  --edit: #2f6f9f; --git: #4b4f58; --cf: #d9771e; --visit: #3d7d52;
+  --edit-bg: #e7f0f7; --git-bg: #eceef1; --cf-bg: #fbefe3; --visit-bg: #e6f2ea;
+  --display: "Source Serif 4", Georgia, serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141a1c; --panel: #1c2427; --fg: #e3eaea; --muted: #9aabad; --line: #34413f;
+  --edit: #7fb4dd; --git: #b7bcc6; --cf: #f0a35c; --visit: #7cc293;
+  --edit-bg: #1b2b38; --git-bg: #262a30; --cf-bg: #33261a; --visit-bg: #1a2e22; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #141a1c; --panel: #1c2427; --fg: #e3eaea; --muted: #9aabad; --line: #34413f;
+  --edit: #7fb4dd; --git: #b7bcc6; --cf: #f0a35c; --visit: #7cc293;
+  --edit-bg: #1b2b38; --git-bg: #262a30; --cf-bg: #33261a; --visit-bg: #1a2e22; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.55; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 32px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-family: var(--display); font-size: 2rem; margin: 0 0 4px; text-wrap: balance; }
+h2 { font-family: var(--display); font-size: 1.3rem; margin: 0 0 12px; }
+.lede { color: var(--muted); margin: 0 0 24px; max-width: 65ch; }
+.diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; padding: 12px; }
+.diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+svg text { font-family: var(--body); fill: var(--fg); }
+svg .t { font-weight: 700; font-size: 17px; }
+svg .s { font-size: 13.5px; fill: var(--muted); }
+svg .m { font-family: var(--mono); font-size: 12px; fill: var(--muted); }
+svg .lbl { font-size: 13px; font-weight: 600; }
+svg .num { font-size: 13px; font-weight: 700; fill: var(--panel); }
+.cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; margin-top: 32px; }
+.cols > * { min-width: 0; }
+ol.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+ol.steps li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; }
+.badge { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: var(--panel); }
+.b-edit { background: var(--edit); } .b-git { background: var(--git); } .b-cf { background: var(--cf); } .b-visit { background: var(--visit); }
+ol.steps strong { display: block; }
+ol.steps p { margin: 2px 0 0; color: var(--muted); }
+dl { margin: 0; display: grid; gap: 14px; }
+dt { font-weight: 700; }
+dd { margin: 2px 0 0; color: var(--muted); }
+code { font-family: var(--mono); font-size: 0.85em; }
+@media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+</style>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<div class="wrap">
+  <p><a href="/admin/">← Site tools</a> · <a href="/admin/docs/editing-guide/">How to edit</a></p>
+  <header class="sf-head">
+    <p class="coord">%%SITE_NAME%% &nbsp;·&nbsp; How it works &nbsp;·&nbsp; From Save to live</p>
+    <h1>How a change goes live</h1>
+    <div class="scale" role="presentation"></div>
+  </header>
+  <p class="lede">From your Save button to a visitor's screen. Blue happens in your browser, gray at GitHub (where the site's files are kept), orange at Cloudflare (the network that serves the site). A save is usually live in a minute or two.</p>
+
+  <div class="diagram">
+  <svg viewBox="0 0 1000 560" role="img" aria-labelledby="dtitle">
+    <title id="dtitle">Editing flow: browser editor saves to GitHub, GitHub triggers a Cloudflare build, Cloudflare deploys and serves the site.</title>
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+
+    <!-- Your browser -->
+    <rect x="30" y="40" width="260" height="180" rx="10" fill="var(--edit-bg)" stroke="var(--edit)" stroke-width="2"/>
+    <text x="50" y="72" class="t">Your browser</text>
+    <text x="50" y="98" class="s">Sveltia editor at /admin/edit</text>
+    <text x="50" y="122" class="s">Forms for pages, updates,</text>
+    <text x="50" y="140" class="s">lists; PDF and photo uploads</text>
+    <text x="50" y="170" class="s">Runs here, on your computer.</text>
+    <text x="50" y="188" class="s">No server of its own.</text>
+
+    <!-- GitHub -->
+    <rect x="370" y="40" width="260" height="180" rx="10" fill="var(--git-bg)" stroke="var(--git)" stroke-width="2"/>
+    <text x="390" y="72" class="t">GitHub (the master copy)</text>
+    <text x="390" y="96" class="m">%%REPO%%</text>
+    <text x="390" y="122" class="s">Astro site code and design</text>
+    <text x="390" y="140" class="s">Page and update text</text>
+    <text x="390" y="158" class="s">All PDFs and pictures</text>
+    <text x="390" y="188" class="s">Every save is a commit: full history.</text>
+
+    <!-- Workers Builds -->
+    <rect x="710" y="40" width="260" height="180" rx="10" fill="var(--cf-bg)" stroke="var(--cf)" stroke-width="2"/>
+    <text x="730" y="72" class="t">Cloudflare Workers Builds</text>
+    <text x="730" y="96" class="m">npm run build</text>
+    <text x="730" y="122" class="s">Astro turns the text into</text>
+    <text x="730" y="140" class="s">finished web pages and</text>
+    <text x="730" y="158" class="s">sizes the pictures</text>
+    <text x="730" y="188" class="s">Then publishes the result.</text>
+
+    <!-- Cloudflare edge -->
+    <rect x="370" y="380" width="600" height="150" rx="10" fill="var(--cf-bg)" stroke="var(--cf)" stroke-width="2"/>
+    <text x="390" y="412" class="t">Cloudflare network (Worker "%%WORKER%%")</text>
+    <text x="390" y="440" class="s">Holds the finished site: pages, PDFs, pictures, and the editor's own files.</text>
+    <text x="390" y="460" class="s">Served from the data center nearest each visitor.</text>
+    <text x="390" y="490" class="s">A little code for editor sign-in and the publishing status only.</text>
+    <text x="390" y="510" class="m">%%HOST%%</text>
+
+    <!-- Visitors -->
+    <rect x="30" y="380" width="260" height="150" rx="10" fill="var(--visit-bg)" stroke="var(--visit)" stroke-width="2"/>
+    <text x="50" y="412" class="t">Visitors</text>
+    <text x="50" y="440" class="s">Read pages, open</text>
+    <text x="50" y="458" class="s">documents and minutes,</text>
+    <text x="50" y="476" class="s">find their local VOAD</text>
+
+    <!-- 1: editor loads and signs in (edge -> browser) -->
+    <path d="M420,378 L420,300 L160,300 L160,224" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+    <circle cx="200" cy="300" r="12" fill="var(--edit)"/><text x="200" y="305" text-anchor="middle" class="num">1</text>
+    <text x="220" y="292" class="lbl">Editor loads; sign in</text>
+    <text x="220" y="322" class="s">with GitHub</text>
+
+    <!-- 2: save (browser -> GitHub) -->
+    <line x1="292" y1="130" x2="366" y2="130" stroke="var(--muted)" stroke-width="2" marker-end="url(#ah)"/>
+    <circle cx="329" cy="104" r="12" fill="var(--edit)"/><text x="329" y="109" text-anchor="middle" class="num">2</text>
+    <text x="329" y="155" text-anchor="middle" class="lbl">Save</text>
+
+    <!-- 3: commit triggers build (GitHub -> Builds) -->
+    <line x1="632" y1="130" x2="706" y2="130" stroke="var(--muted)" stroke-width="2" marker-end="url(#ah)"/>
+    <circle cx="669" cy="104" r="12" fill="var(--git)"/><text x="669" y="109" text-anchor="middle" class="num">3</text>
+    <text x="669" y="155" text-anchor="middle" class="lbl">Triggers</text>
+
+    <!-- 4: deploy (Builds -> edge) -->
+    <line x1="760" y1="222" x2="760" y2="376" stroke="var(--muted)" stroke-width="2" marker-end="url(#ah)"/>
+    <circle cx="760" cy="290" r="12" fill="var(--cf)"/><text x="760" y="295" text-anchor="middle" class="num">4</text>
+    <text x="690" y="340" class="lbl" text-anchor="middle">Deploy</text>
+    <text x="690" y="358" class="s" text-anchor="middle">1–2 minutes</text>
+
+    <!-- 5: serve (edge -> visitors) -->
+    <line x1="368" y1="455" x2="294" y2="455" stroke="var(--muted)" stroke-width="2" marker-end="url(#ah)"/>
+    <circle cx="331" cy="430" r="12" fill="var(--visit)"/><text x="331" y="435" text-anchor="middle" class="num">5</text>
+    <text x="331" y="480" text-anchor="middle" class="lbl">Serve</text>
+  </svg>
+  </div>
+
+  <div class="cols">
+    <section>
+      <h2>The steps</h2>
+      <ol class="steps">
+        <li><span class="badge b-edit">1</span><div><strong>Open the editor</strong><p>Go to <code>/admin</code> and press <b>Open the editor</b>. The editor (a free program called Sveltia) loads into your browser and runs there. You sign in with your GitHub account.</p></div></li>
+        <li><span class="badge b-edit">2</span><div><strong>Save</strong><p>When you press Save, the editor sends your change straight to GitHub, the site's master copy: the edited words, plus any PDF or picture you added. GitHub keeps every version, with who changed it and when, so any change can be undone.</p></div></li>
+        <li><span class="badge b-git">3</span><div><strong>GitHub tells Cloudflare</strong><p>Every saved change starts a fresh build at Cloudflare. If a build fails, Vashon Software is alerted and the live site keeps its last good version.</p></div></li>
+        <li><span class="badge b-cf">4</span><div><strong>Build and publish</strong><p>Cloudflare turns the page text into finished web pages, sizes the pictures, checks the site's own links, and then swaps the new version in all at once.</p></div></li>
+        <li><span class="badge b-visit">5</span><div><strong>Visitors get the new version</strong><p>Pages, PDFs and pictures come from the Cloudflare data center nearest each visitor, as ready-made files. There's no database or server to slow down, break or patch.</p></div></li>
+      </ol>
+    </section>
+    <section>
+      <h2>Common questions</h2>
+      <dl>
+        <dt>Do I need to install anything?</dt>
+        <dd>No. The editor runs in your web browser. You only need a free GitHub account that Vashon Software has added to the site.</dd>
+        <dt>Where is the master copy?</dt>
+        <dd>At GitHub, in a private project, with every version ever saved. Cloudflare holds a finished copy made from it.</dd>
+        <dt>How do I know my change is live?</dt>
+        <dd>A notice across the top of the editor says "Saved, publishing", then "Your change is live". Red means the publish failed; the old version stays up and Vashon Software is alerted.</dd>
+        <dt>Can I break the site?</dt>
+        <dd>Not for long. Any change can be undone, and a build that fails never replaces the live site.</dd>
+      </dl>
+    </section>
+  </div>
+</div>
+</body>
+</html>

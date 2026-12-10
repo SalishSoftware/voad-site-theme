@@ -1,0 +1,14 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import PageView from '../components/PageView.astro';
+
+// Every page except "home", which is the front page (src/pages/index.astro).
+// Fixed pages: the file name is the address (or path, for file-repository/downloads). Your own pages: path.
+export async function getStaticPaths() {
+  const pages = (await getCollection('pages')).filter((p) => (p.data.path ?? p.id) !== 'home');
+  return pages.map((page) => ({ params: { path: (page.data.path ?? page.id.replace(/^own\//, '')).replace(/^\/+|\/+$/g, '') }, props: { page } }));
+}
+
+const { page } = Astro.props as { page: CollectionEntry<'pages'> };
+---
+<PageView page={page} />

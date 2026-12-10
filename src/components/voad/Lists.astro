@@ -1,0 +1,94 @@
+---
+// The shared VOAD lists a page can show after its text (the page's "Show after the text" setting).
+// Each reads one file in src/data/ or the updates collection, so a new state VOAD only edits data.
+import { getCollection } from 'astro:content';
+import { getImage } from 'astro:assets';
+import DocList from './DocList.astro';
+import MailchimpForm from '../MailchimpForm.astro';
+import site from '../../lib/site';
+import { findImage, markdown, finishHtml, opensNewTab } from '../../lib/content';
+import { doc, meetingsByYear } from '../../lib/voad';
+import { data } from '../../lib/data';
+
+const members = data('members'), leadership = data('leadership'), minutes = data('minutes'), downloads = data('downloads');
+
+interface Props { show: string }
+const { show } = Astro.props;
+const tab = (href?: string | null) => (opensNewTab(href) ? { target: '_blank', rel: 'noopener' } : {});
+
+// Members: optional logos (uploaded under src/assets/members), shown small beside the name.
+type Member = { name: string; link?: string | null; logo?: string | null };
+const groups = show === 'members'
+  ? await Promise.all(((members.groups ?? []) as { heading: string; members: Member[] }[]).map(async (g) => ({
+      heading: g.heading,
+      members: await Promise.all((g.members ?? []).map(async (m) => {
+        const source = findImage(m.logo);
+        const logo = source ? await getImage({ src: source, width: 96, format: 'webp' }) : undefined;
+        return { ...m, logo };
+      })),
+    })))
+  : [];
+
+const years = show === 'minutes' ? meetingsByYear(minutes.meetings ?? []) : [];
+const files = show === 'downloads' ? ((downloads.files ?? []) as { label: string; file?: string; note?: string }[]).map((f) => doc(f.label, f.file, f.note)) : [];
+
+const updates = show === 'updates'
+  ? await Promise.all((await getCollection('updates'))
+      .filter((u) => !u.data.hidden)
+      .sort((a, b) => String(b.data.date ?? '').localeCompare(String(a.data.date ?? '')))
+      .map(async (u) => ({ id: u.id, ...u.data, html: await finishHtml(u.rendered?.html ?? '') })))
+  : [];
+const updatesEmpty = await markdown('There are no current updates.');
+---
+{show === 'members' && groups.map((g) => (
+  <>
+    <h2>{g.heading}</h2>
+    <ul class="member-grid">
+      {g.members.map((m) => (
+        <li>
+          {m.logo && <img class="logo" src={m.logo.src} alt="" width="48" height="48" loading="lazy" />}
+          {m.link ? <a href={m.link} {...tab(m.link)}>{m.name}{opensNewTab(m.link) && <span class="visually-hidden"> (opens in a new tab)</span>}</a> : m.name}
+        </li>
+      ))}
+    </ul>
+  </>
+))}
+
+{show === 'leadership' && (
+  <ul class="people">
+    {((leadership.people ?? []) as { name: string; role?: string; org?: string }[]).map((p) => (
+      <li><strong>{p.name}</strong>{p.role && <span class="role">{p.role}</span>}{p.org && <span class="org">{p.org}</span>}</li>
+    ))}
+  </ul>
+)}
+
+{show === 'minutes' && (
+  <>
+    <p class="year-links">{years.map((y) => <a href={`#y${y.year}`}>{y.year}</a>)}</p>
+    {years.map((y) => (
+      <section class="year" id={`y${y.year}`}>
+        <h2>{y.year} minutes</h2>
+        <DocList docs={y.items} />
+      </section>
+    ))}
+  </>
+)}
+
+{show === 'downloads' && <DocList docs={files} />}
+
+{show === 'updates' && (updates.length ? updates.map((u) => (
+  <article class="update" id={u.id}>
+    {(u.date_label || u.date) && <p class="update-date">{u.date_label || u.date}</p>}
+    <h2>{u.title}</h2>
+    <Fragment set:html={u.html} />
+  </article>
+)) : <Fragment set:html={updatesEmpty} />)}
+
+{show === 'calendar' && site.calendar_embed && (
+  <div class="calendar-frame">
+    <iframe title={`${site.title} calendar`} src={site.calendar_embed} loading="lazy"></iframe>
+  </div>
+)}
+
+{show === 'contact_form' && <MailchimpForm source="contact" />}
+{show === 'membership_form' && <MailchimpForm source="membership" />}

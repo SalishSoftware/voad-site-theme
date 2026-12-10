@@ -1,0 +1,46 @@
+---
+// A row of cards: text only, with an icon (home page), or with a photo (How to Help).
+import { getImage } from 'astro:assets';
+import { findImage, tabAttrs } from '../lib/content';
+import partnership from '../assets/site/icon-partnership.svg';
+import diversity from '../assets/site/icon-diversity.svg';
+import peace from '../assets/site/icon-peace.svg';
+
+type Card = {
+  heading: string; text?: string | null; icon?: string | null; image?: string | null; image_alt?: string | null;
+  link_label?: string | null; link?: string | null;
+};
+interface Props { cards: Card[] }
+const { cards } = Astro.props;
+const ICONS: Record<string, { src: string }> = { partnership, diversity, peace };
+const count = cards.length;
+const grid = count >= 4 ? 'four' : count === 3 ? 'three' : 'two';
+
+const items = await Promise.all(cards.map(async (c) => {
+  const source = findImage(c.image);
+  const photo = source
+    ? await getImage({ src: source, widths: [400, 600, 800].filter((w) => w <= source.width).concat(source.width < 400 ? [source.width] : []), sizes: '(min-width: 640px) 50vw, 100vw', format: 'webp' })
+    : undefined;
+  return { ...c, photo, icon: c.icon ? ICONS[c.icon] : undefined };
+}));
+const photoCards = items.some((c) => c.photo);
+---
+<ul class:list={['card-grid', grid]}>
+  {items.map((c) => photoCards ? (
+    <li class="card photo-card">
+      {c.photo && <img src={c.photo.src} srcset={c.photo.srcSet.attribute} sizes={c.photo.attributes.sizes} alt={c.image_alt ?? ''} width={c.photo.attributes.width} height={c.photo.attributes.height} loading="lazy" decoding="async" />}
+      <div>
+        <h2>{c.heading}</h2>
+        {c.text && <p>{c.text}</p>}
+        {c.link && <a class="btn btn-primary" href={c.link} {...tabAttrs(c.link)}>{c.link_label || 'More'}</a>}
+      </div>
+    </li>
+  ) : (
+    <li class:list={['card', { 'icon-card': c.icon }]}>
+      {c.icon && <img src={c.icon.src} alt="" width="72" height="72" loading="lazy" />}
+      <h3>{c.heading}</h3>
+      {c.text && <p>{c.text}</p>}
+      {c.link && <a class="more" href={c.link} {...tabAttrs(c.link)}>{c.link_label || 'More'} <span aria-hidden="true">→</span></a>}
+    </li>
+  ))}
+</ul>

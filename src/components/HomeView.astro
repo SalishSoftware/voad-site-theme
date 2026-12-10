@@ -1,0 +1,88 @@
+---
+// The home page: hero, "What is a VOAD?", the 4 Cs, the help cards and the resources band.
+// Every part is optional, so another VOAD can leave out what it doesn't need.
+import type { CollectionEntry } from 'astro:content';
+import { getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Cards from './Cards.astro';
+import { findImage, markdown, finishHtml, tabAttrs } from '../lib/content';
+
+interface Props { page: CollectionEntry<'pages'> }
+const { page } = Astro.props;
+const { hero, intro, principles, band, cards, cards_eyebrow, cards_heading, description } = page.data;
+
+const picture = async (path: string | null | undefined, widths: number[], sizes: string) => {
+  const source = findImage(path);
+  if (!source) return undefined;
+  const fit = widths.filter((w) => w <= source.width);
+  return getImage({ src: source, widths: fit.length ? fit : [source.width], sizes, format: 'webp' });
+};
+const heroImg = await picture(hero?.image, [600, 800, 1200], '(min-width: 1160px) 524px, (min-width: 900px) calc(46vw - 16px), calc(100vw - 48px)');
+const introImg = await picture(intro?.image, [600, 800, 1100], '(min-width: 1160px) 540px, (min-width: 900px) 46vw, calc(100vw - 32px)');
+const introText = await markdown(intro?.text);
+const body = await finishHtml(page.rendered?.html ?? '');
+const heroButtonClass = (i: number) => (i === 0 ? 'btn btn-accent' : 'btn btn-ghost');
+const bandButtonClass = (i: number) => (i === 0 ? 'btn btn-primary' : 'btn btn-ghost-dark');
+---
+<Base description={description} home image={heroImg?.src}>
+  {hero && (
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-text">
+          {hero.eyebrow && <p class="eyebrow">{hero.eyebrow}</p>}
+          <h1>{hero.heading}</h1>
+          {hero.text && <p class="lede">{hero.text}</p>}
+          {hero.buttons?.length ? <p class="btn-row">{hero.buttons.map((b, i) => <a class={heroButtonClass(i)} href={b.link} {...tabAttrs(b.link)}>{b.label}</a>)}</p> : null}
+        </div>
+        {heroImg && <img class="hero-img" src={heroImg.src} srcset={heroImg.srcSet.attribute} sizes={heroImg.attributes.sizes} fetchpriority="high" alt={hero.image_alt ?? ''} width={heroImg.attributes.width} height={heroImg.attributes.height} />}
+      </div>
+    </section>
+  )}
+
+  {intro && (intro.heading || introText) && (
+    <section class="section what-is">
+      <div class:list={['container', { split: introImg }]}>
+        <div>
+          {intro.eyebrow && <p class="eyebrow">{intro.eyebrow}</p>}
+          {intro.heading && <h2>{intro.heading}</h2>}
+          <Fragment set:html={introText} />
+          {intro.button_link && <p><a class="btn btn-primary" href={intro.button_link} {...tabAttrs(intro.button_link)}>{intro.button_label || 'More'}</a></p>}
+        </div>
+        {introImg && <img class="rounded" src={introImg.src} srcset={introImg.srcSet.attribute} sizes={introImg.attributes.sizes} alt={intro.image_alt ?? ''} width={introImg.attributes.width} height={introImg.attributes.height} loading="lazy" decoding="async" />}
+      </div>
+    </section>
+  )}
+
+  {principles?.items?.length ? (
+    <section class="section four-cs">
+      <div class="container">
+        {principles.heading && <h2 class="center">{principles.heading}</h2>}
+        <Cards cards={principles.items} />
+      </div>
+    </section>
+  ) : null}
+
+  {cards?.length ? (
+    <section class="section get-involved">
+      <div class="container">
+        {cards_eyebrow && <p class="eyebrow center">{cards_eyebrow}</p>}
+        {cards_heading && <h2 class="center">{cards_heading}</h2>}
+        <Cards cards={cards} />
+      </div>
+    </section>
+  ) : null}
+
+  {body.trim() && <section class="section"><div class="container prose" set:html={body} /></section>}
+
+  {band && (band.heading || band.text) && (
+    <section class="section resources-band">
+      <div class="container split narrow">
+        <div>
+          {band.heading && <h2>{band.heading}</h2>}
+          {band.text && <p>{band.text}</p>}
+        </div>
+        {band.buttons?.length ? <p class="btn-row">{band.buttons.map((b, i) => <a class={bandButtonClass(i)} href={b.link} {...tabAttrs(b.link)}>{b.label}</a>)}</p> : null}
+      </div>
+    </section>
+  )}
+</Base>

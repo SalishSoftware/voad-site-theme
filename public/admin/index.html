@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Site tools · %%SITE_NAME%%</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script src="/admin/nav.js" defer></script>
+<script src="/admin/edit/status-toast.js" defer></script>
+<script>
+  // Old editor links (/admin/#/collections/...) still open the editor.
+  if (location.hash.startsWith('#/')) location.replace('/admin/edit/' + location.hash);
+</script>
+<style>
+:root { --ok: #2e8a4e; --bad: #c0392b; --busy: #c98a12; }
+@media (prefers-color-scheme: dark) { :root { --ok: #6cc28a; --bad: #f08070; --busy: #e8b54a; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 var(--a-font, system-ui, sans-serif); }
+main { max-width: 1040px; margin: 0 auto; padding: 4px max(16px, env(safe-area-inset-left, 0px)) 56px; }
+.sub { color: var(--muted); margin: 0 0 28px; }
+.edit { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  background: var(--accent-soft); border: 2px solid var(--accent); border-radius: 8px; padding: 20px 22px; margin-bottom: 36px; }
+.edit p { margin: 4px 0 0; color: var(--muted); }
+.edit h2 { margin: 0; font-size: 1.25rem; }
+.btn { display: inline-block; background: var(--accent); color: var(--accent-fg); text-decoration: none; font-weight: 700;
+  padding: 12px 22px; border-radius: 4px; font-size: 1.05rem; }
+.btn:hover { filter: brightness(1.08); }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 28px 0 10px; }
+ul { list-style: none; padding: 0; margin: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+li + li { border-top: 1px solid var(--line); }
+li a { display: block; padding: 12px 16px; color: var(--fg); text-decoration: none; }
+li a:hover { background: var(--accent-soft); }
+li b { color: var(--accent); }
+li span { display: block; color: var(--muted); font-size: .92rem; }
+.status { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.status > * { min-width: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
+.card.wide { grid-column: 1 / -1; }
+.card h4 { margin: 0 0 8px; font-size: 1rem; }
+.state { display: flex; gap: 10px; align-items: baseline; }
+.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); transform: translateY(-1px); }
+.dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); } .dot.busy { background: var(--busy); }
+.state.bad strong { color: var(--bad); }
+.state strong { font-weight: 600; }
+.health { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 28px; }
+.health section { border-top: 1px solid var(--line); padding: 10px 0 12px; }
+.health h5 { margin: 0 0 4px; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.health .quiet:empty { display: none; }
+.health .quiet a, .health .items a { color: var(--accent); }
+.health .items { list-style: none; margin: 6px 0 0 20px; padding: 0; border: 0; background: none; font-size: .92rem; }
+.health .items li { border: 0; padding: 2px 0; }
+.health .items li a { display: inline; padding: 0; }
+.health .items li a:hover { background: none; text-decoration: underline; }
+.health .items li span { display: inline; margin-left: 4px; }
+.health #dates .state + .state, .health .state + .state { margin-top: 4px; }
+.health .state strong a { color: var(--accent); }
+.quiet { color: var(--muted); font-size: .92rem; margin: 6px 0 0; }
+table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+td { padding: 6px 0; border-top: 1px solid var(--line); vertical-align: top; }
+tr:first-child td { border-top: 0; }
+td.n, td.when { text-align: right; white-space: nowrap; color: var(--muted); padding-left: 12px; font-variant-numeric: tabular-nums; }
+td a { color: var(--fg); }
+.who { color: var(--muted); font-size: .88rem; }
+td.when a { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+td.when a:hover { color: var(--accent); text-decoration-style: solid; }
+@media (max-width: 640px) { .status { grid-template-columns: 1fr; } }
+/* Wide screens: Help and Project papers side by side. */
+@media (min-width: 960px) {
+  .lists { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+}
+footer { margin-top: 36px; color: var(--muted); font-size: .9rem; }
+footer a { color: var(--accent); }
+.more { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; margin: 10px 0 0; font-size: .92rem; }
+.more a { color: var(--accent); }
+.more button { font: inherit; font-weight: 600; color: var(--fg); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 4px; padding: 5px 12px; cursor: pointer; }
+.more button:hover { border-color: var(--accent); }
+.more button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+tr.later { display: none; }
+#changes.all tr.later { display: table-row; }
+</style>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<main>
+  <header class="sf-head">
+    <p class="coord">%%SITE_NAME%% &nbsp;·&nbsp; Admin console</p>
+    <h1>Site tools</h1>
+    <div class="scale" role="presentation"></div>
+  </header>
+  <p class="sub">For the %%SITE_NAME%% web team and Vashon Software. Everything for editing and looking after %%HOST%%.</p>
+
+  <section class="edit">
+    <div>
+      <h2>Edit the site</h2>
+      <p>Pages, members, minutes, FYSA updates and Site Settings. Sign in with GitHub.</p>
+    </div>
+    <a class="btn" href="/admin/edit/">Open the editor</a>
+  </section>
+
+  <h3>The site right now</h3>
+  <div class="status">
+    <div class="card wide">
+      <h4>Site health</h4>
+      <div class="health">
+        <section><h5>Publishing</h5>
+          <div id="build" class="state"><span class="dot"></span><span>Checking…</span></div>
+          <p id="published" class="quiet"></p></section>
+        <section><h5>Site check</h5>
+          <div id="check" class="state"><span class="dot"></span><span>Checking…</span></div>
+          <p id="check-note" class="quiet"></p></section>
+        <section><h5>Outside links</h5>
+          <div id="links" class="state"><span class="dot"></span><span>Checking…</span></div>
+          <p id="links-note" class="quiet"></p></section>
+        <section><h5>Requests</h5>
+          <div id="requests" class="state"><span class="dot"></span><span>Checking…</span></div>
+          <div id="requests-list"></div></section>
+        <section><h5>Coming dates</h5>
+          <div id="dates"></div></section>
+        <section><h5>GitHub and Cloudflare</h5>
+          <div id="svc-github" class="state"><span class="dot"></span><span>Checking GitHub…</span></div>
+          <div id="svc-cloudflare" class="state"><span class="dot"></span><span>Checking Cloudflare…</span></div></section>
+      </div>
+    </div>
+    <div class="card wide">
+      <h4>Recent changes</h4>
+      <table><tbody id="changes"><tr><td class="quiet">Loading…</td></tr></tbody></table>
+      <p class="more"><button type="button" id="more-changes" hidden>Show more</button>
+        <a href="https://github.com/%%REPO%%/commits/main" rel="noopener">Full history on GitHub</a></p>
+    </div>
+  </div>
+
+  <div class="lists">
+  <section>
+  <h3>Help</h3>
+  <ul>
+    <li><a href="/admin/docs/editing-guide/"><b>How to edit</b><span>Step-by-step guide: pages, pictures, Site Settings, fixing mistakes.</span></a></li>
+    <li><a href="/admin/docs/how-it-works/"><b>How an edit goes live</b><span>Diagram: from Save to the live site, and what GitHub and Cloudflare each do.</span></a></li>
+    <li><a href="https://github.com/%%REPO%%/issues/new/choose" rel="noopener"><b>Report a problem or ask for a change</b><span>Opens a short form on GitHub; Vashon Software gets an email.</span></a></li>
+  </ul>
+
+  </section>
+  <section>
+  <h3>Project papers</h3>
+  <ul>
+    <li><a href="/admin/docs/check-in/"><b>Check-ins</b><span>Progress, next steps and open questions; newest first.</span></a></li>
+    <li><a href="/admin/docs/agreement/"><b>Agreement</b><span>Care plan terms and who owns what.</span></a></li>
+    
+  </ul>
+  </section>
+  </div>
+
+  <footer>
+    <a href="/">Back to the site</a>
+  </footer>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+  const when = (iso) => {
+    if (!iso) return '';
+    const d = new Date(iso), mins = Math.round((Date.now() - d) / 60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins} min ago`;
+    if (mins < 60 * 24) return `${Math.round(mins / 60)} h ago`;
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+  };
+  const full = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const setRow = (id, kind, ...text) => { $(id).replaceChildren(el('span', { className: `dot ${kind}` }), el('strong', {}, ...text)); $(id).classList.toggle('bad', kind === 'bad'); };
+  const setState = (kind, text) => setRow('build', kind, text);
+  const link = (href, text) => el('a', { href, textContent: text, rel: 'noopener' });
+  const day = (iso) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+  // Dates to plan for. The status token's expiry comes from GitHub (status.json); add the domain renewal at cutover.
+  const DATES = [];  // Filled in per site later (domain renewals); the status token expiry comes from status.json.
+
+  // Site check: the warnings tools/check-site.mjs wrote during the live version's build.
+  const checks = fetch('/build-checks.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((c) => {
+    const w = c.warnings ?? [];
+    if (!w.length) setRow('check', 'ok', 'No problems found in the latest build.');
+    else {
+      setRow('check', 'busy', `${plural(w.length, 'thing')} to fix in the latest build.`);
+      $('check-note').replaceChildren(el('ul', { className: 'items' }, ...w.slice(0, 5).map((t) => el('li', { textContent: t }))));
+      if (w.length > 5) $('check-note').append(`…and ${w.length - 5} more.`);
+    }
+  }).catch(() => setRow('check', '', 'The site check report could not be loaded.'));
+  // GitHub and Cloudflare's own status pages (both Atlassian Statuspage): green when all is well,
+  // amber for a minor problem or maintenance, red for a major outage. Each name links to its status page.
+  for (const [id, name, site] of [['svc-github', 'GitHub', 'https://www.githubstatus.com'], ['svc-cloudflare', 'Cloudflare', 'https://www.cloudflarestatus.com']]) {
+    fetch(`${site}/api/v2/status.json`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((j) => {
+      const kind = { none: 'ok', minor: 'busy', maintenance: 'busy', major: 'bad', critical: 'bad' }[j.status?.indicator] ?? '';
+      setRow(id, kind, link(site, name), `: ${j.status?.description ?? 'unknown'}`);
+    }).catch(() => setRow(id, '', link(site, name), ': status could not be loaded.'));
+  }
+  const row = (...cells) => el('tr', {}, ...cells);
+  const message = (text) => [row(el('td', { className: 'quiet', textContent: text }))];
+
+  Promise.all([
+    fetch('/admin/status.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
+    Promise.resolve({}),
+  ]).then(([s, maps]) => {
+    // Publishing
+    const b = s.build;
+    if (!b) setState('', s.githubConnected ? 'No build found for the latest save.' : 'Build status will show once GitHub is connected.');
+    else if (b.state !== 'completed') setState('busy', 'Publishing your latest save now…');
+    else if (b.result === 'success') setState('ok', 'Your latest save is live.');
+    else { setState('bad', `Your latest save did not publish (${when(b.time)}).`); $('build').classList.add('bad'); }
+    if (b && b.state === 'completed' && b.result !== 'success') {
+      $('published').textContent = 'The site still shows the version before it. GitHub has emailed Vashon Software and you; the next good save fixes it.';
+    } else if (s.published) {
+      $('published').textContent = `Live version published ${full(s.published.time)}.`;
+    }
+
+    // Health rows that come from GitHub
+    const h = s.health;
+    const notConnected = s.githubConnected ? 'GitHub did not answer. Reload to try again.' : 'Shows once GitHub is connected.';
+    if (!h) {
+      setRow('links', '', notConnected);
+      setRow('requests', '', notConnected);
+    } else {
+      const checked = h.linksChecked ? ` Last checked ${when(h.linksChecked)}; checked every Monday.` : ' Checked every Monday.';
+      if (h.linksIssue) {
+        setRow('links', 'busy', `${h.linksIssue.count ? plural(h.linksIssue.count, 'link') : 'Some links'} to other websites look broken.`);
+        $('links-note').replaceChildren(link(h.linksIssue.url, 'See which ones'), `.${checked}`);
+      } else {
+        setRow('links', h.linksChecked ? 'ok' : '', h.linksChecked ? 'Links to other websites all work.' : 'Not checked yet.');
+        $('links-note').textContent = checked.trim();
+      }
+      if (h.siteCheckIssue) checks.then(() => {
+        if ($('check').querySelector('.dot.busy')) $('check-note').append(link(h.siteCheckIssue.url, 'Details on GitHub'));
+      });
+
+      const reqs = h.requests ?? [];
+      if (!reqs.length) setRow('requests', 'ok', 'No open requests.');
+      else {
+        setRow('requests', 'busy', `${plural(reqs.length, 'open request')}.`);
+        $('requests-list').replaceChildren(el('ul', { className: 'items' }, ...reqs.slice(0, 5).map((r) => el('li', {},
+          link(r.url, r.title), el('span', { className: 'who', textContent: `· ${r.kind ? r.kind + ', ' : ''}${when(r.time)}` })))));
+      }
+    }
+    $('requests-list').append(el('p', { className: 'quiet' },
+      link('https://github.com/%%REPO%%/issues/new/choose', 'Report a problem or ask for a change')));
+
+    // Coming dates: amber within 30 days, red once passed; past one-offs (like Squarespace) drop off after a week.
+    const dates = [...DATES];
+    if (h?.tokenExpires) dates.push({ what: 'Status token expires: Vashon Software renews it', date: h.tokenExpires });
+    const now = Date.now(), DAY = 86400_000;
+    const rows = dates.map((x) => ({ ...x, t: Date.parse(x.date.length === 10 ? `${x.date}T12:00:00` : x.date) }))
+      .filter((x) => x.t > now - 7 * DAY).sort((a, b) => a.t - b.t);
+    if (!rows.length) $('dates').replaceChildren(el('p', { className: 'quiet', textContent: 'Nothing coming up.' }));
+    else $('dates').replaceChildren(...rows.map((x) => {
+      const days = Math.ceil((x.t - now) / DAY);
+      const kind = days < 0 ? 'bad' : days <= 30 ? 'busy' : 'ok';
+      const left = days < 0 ? 'passed' : days === 0 ? 'today' : `in ${plural(days, 'day')}`;
+      const r = el('div', { className: `state${kind === 'bad' ? ' bad' : ''}` }, el('span', { className: `dot ${kind}` }),
+        el('span', {}, el('strong', { textContent: x.what }), el('br'), el('span', { className: 'quiet', textContent: `${day(x.t)}, ${left}` })));
+      return r;
+    }));
+
+
+    // Recent changes
+    if (!s.changes) $('changes').replaceChildren(...message(s.githubConnected ? 'GitHub did not answer. Reload to try again.' : 'Recent changes will show once GitHub is connected.'));
+    else {
+      // The newest 10 show at first; "Show more" reveals the rest of the 30 the Worker sends.
+      const FIRST = 10;
+      $('changes').replaceChildren(...s.changes.map((c, i) => {
+        const r = row(
+          el('td', {}, c.message.replace(/[“”]/g, '"'), ' ', el('span', { className: 'who', textContent: c.who ? `· ${c.who}` : '' })),
+          // The time links to that save on GitHub: exactly what changed, line by line.
+          el('td', { className: 'when' }, c.sha
+            ? el('a', { href: `https://github.com/%%REPO%%/commit/${c.sha}`, target: '_blank', rel: 'noopener',
+                title: `${c.date ? full(c.date) + ' · ' : ''}View this change on GitHub`, textContent: when(c.date) })
+            : el('span', { title: c.date ? full(c.date) : '', textContent: when(c.date) })),
+        );
+        if (i >= FIRST) r.className = 'later';
+        return r;
+      }));
+      const more = $('more-changes');
+      if (s.changes.length > FIRST) {
+        more.textContent = `Show ${s.changes.length - FIRST} more`;
+        more.hidden = false;
+        more.addEventListener('click', () => { $('changes').classList.add('all'); more.hidden = true; });
+      }
+    }
+  }).catch(() => {
+    setState('', 'Status could not be loaded. Reload the page to try again.');
+    setRow('links', '', '—');
+    setRow('requests', '', '—');
+    $('changes').replaceChildren(...message('—'));
+  });
+})();
+</script>
+</body>
+</html>

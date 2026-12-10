@@ -1,0 +1,140 @@
+// @voad/site-theme: the shared State VOAD site, as an Astro integration (ADR-0023, ADR-0024).
+// A state's repo holds only content (src/content, src/data, src/assets, public/ for its own files),
+// astro.config.mjs with voad({...}) and, optionally, src/custom.css. Everything else comes from here.
+//
+//   import voad from '@voad/site-theme';
+//   export default defineConfig({ site: 'https://xx.voad.net', integrations: [voad({ repo: 'your-org/xx-voad', worker: 'xx-voad', name: 'Example VOAD' })] });
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, extname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import sitemap from '@astrojs/sitemap';
+import { satteri } from '@astrojs/markdown-satteri';
+import { editorRules } from './src/lib/markdown-rules.mjs';
+import { redirectRules } from './tools/redirects.mjs';
+import { checkEditor } from './tools/check-editor.mjs';
+
+const THEME = dirname(fileURLToPath(import.meta.url));
+const THEME_PUBLIC = join(THEME, 'public');
+const require = createRequire(import.meta.url);
+// Sveltia's package exports only its script, so find dist/ from that.
+const SVELTIA = join(dirname(require.resolve('@sveltia/cms')), '..', 'dist');
+const TEXT = new Set(['.html', '.js', '.css', '.yml', '.json', '.webmanifest', '.txt', '']);
+
+/** Every file under dir, as paths relative to it. */
+function listFiles(dir, base = dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? listFiles(path, base) : [relative(base, path).replaceAll('\\', '/')];
+  });
+}
+
+/**
+ * @param {object} o
+ * @param {string} o.repo     GitHub repo the editor saves to, e.g. 'your-org/xx-voad'
+ * @param {string} o.worker   Cloudflare Worker name (links on Site tools and the editor bar)
+ * @param {string} o.name     Short site name, e.g. 'Example VOAD'
+ * @param {string} [o.account]  Cloudflare account ID (for dashboard links; without it they open an account chooser)
+ * @param {boolean} [o.preview] Keep search engines out (noindex). Default true until a state goes live.
+ * @param {string[]} [o.formHosts] Extra form-action hosts for the CSP (e.g. the Mailchimp list host)
+ * @param {[string,string,number][]} [o.redirects] Old addresses: [from, to, status]
+ */
+export default function voad(o) {
+  for (const k of ['repo', 'worker', 'name']) if (!o?.[k]) throw new Error(`voad(): "${k}" is required`);
+  const preview = o.preview ?? process.env.PREVIEW !== '0';
+  let root, site;
+
+  const values = () => ({
+    REPO: o.repo,
+    WORKER: o.worker,
+    DASH: o.account ? `https://dash.cloudflare.com/${o.account}` : 'https://dash.cloudflare.com/?to=/:account',
+    SITE_NAME: o.name,
+    BASE_URL: site,
+    HOST: new URL(site).host,
+    FORM_HOSTS: (o.formHosts ?? []).map((h) => ` https://${h}`).join(''),
+  });
+  // %%NAME%% in a theme file becomes the site's value.
+  const fill = (text) => text
+    // The noindex header line, only while the site is a preview.
+    .replace(/^[ \t]*%%ROBOTS_HEADER%%\r?\n/m, preview ? '  X-Robots-Tag: noindex, nofollow\n' : '')
+    .replace(/%%([A-Z_]+)%%/g, (m, k) => values()[k] ?? m);
+
+  /** Theme file contents as served for this site, or undefined when the site has its own copy. */
+  const themeFile = (rel) => {
+    if (existsSync(join(root, 'public', rel))) return undefined;
+    const path = join(THEME_PUBLIC, rel);
+    if (existsSync(path)) return TEXT.has(extname(rel)) ? fill(readFileSync(path, 'utf8')) : readFileSync(path);
+    if (rel.startsWith('admin/') && !rel.includes('..')) {
+      const sveltia = join(SVELTIA, rel.slice('admin/'.length));
+      if (/^admin\/(sveltia-cms\.js|chunks\/.+\.js)$/.test(rel) && existsSync(sveltia)) return readFileSync(sveltia);
+    }
+    return undefined;
+  };
+
+  return {
+    name: '@voad/site-theme',
+    hooks: {
+      'astro:config:setup': ({ config, updateConfig, injectRoute, logger }) => {
+        root = fileURLToPath(config.root);
+        site = config.site?.replace(/\/$/, '');
+        if (!site) throw new Error('astro.config.mjs needs site (the preview or live address)');
+        const page = (p) => join(THEME, 'src/pages', p);
+        injectRoute({ pattern: '/', entrypoint: page('index.astro') });
+        injectRoute({ pattern: '/[...path]', entrypoint: page('[...path].astro') });
+        injectRoute({ pattern: '/404', entrypoint: page('404.astro') });
+        injectRoute({ pattern: '/robots.txt', entrypoint: page('robots.txt.ts') });
+        updateConfig({
+          output: 'static',
+          // /about-us/ keeps its trailing slash, matching the WordPress addresses people bookmarked.
+          trailingSlash: 'always',
+          build: { format: 'directory' },
+          integrations: [sitemap()],
+          // Line breaks (Shift+Enter) and extra space (&nbsp;) as written in the editor.
+          markdown: { processor: satteri({ mdastPlugins: [editorRules] }) },
+          vite: {
+            // Keep scripts in files so the Content-Security-Policy can stay script-src 'self'.
+            build: { assetsInlineLimit: 0 },
+            ssr: { noExternal: ['@voad/site-theme'] },
+            define: { __VOAD_PREVIEW__: JSON.stringify(preview) },
+          },
+        });
+        const problems = checkEditor(root, (rel) => themeFile(rel)?.toString() ?? readFileSync(join(root, 'public', rel), 'utf8'));
+        if (problems.length) throw new Error(`Editor settings check failed:\n${problems.join('\n')}`);
+        logger.info(`Editor settings check passed (${o.repo}${preview ? ', preview: noindex' : ''})`);
+      },
+
+      // Development: serve theme files the site doesn't have.
+      'astro:server:setup': ({ server }) => {
+        server.middlewares.use((req, res, next) => {
+          const rel = decodeURIComponent((req.url ?? '').split(/[?#]/)[0]).replace(/^\/+/, '').replace(/\/$/, '/index.html');
+          const body = rel && themeFile(rel);
+          if (!body) return next();
+          const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.yml': 'text/yaml', '.json': 'application/json', '.svg': 'image/svg+xml' };
+          res.setHeader('Content-Type', `${types[extname(rel)] ?? 'application/octet-stream'}; charset=utf-8`);
+          res.end(body);
+        });
+      },
+
+      'astro:build:done': ({ dir, logger }) => {
+        const out = fileURLToPath(dir);
+        // Theme public files, unless the site has its own copy (Astro already copied the site's).
+        let copied = 0;
+        for (const rel of listFiles(THEME_PUBLIC)) {
+          const body = themeFile(rel);
+          if (body === undefined) continue;
+          mkdirSync(dirname(join(out, rel)), { recursive: true });
+          writeFileSync(join(out, rel), body);
+          copied++;
+        }
+        // The editor (Sveltia) and the chunks it loads beside itself, so it never needs UNPKG.
+        copyFileSync(join(SVELTIA, 'sveltia-cms.js'), join(out, 'admin/sveltia-cms.js'));
+        cpSync(join(SVELTIA, 'chunks'), join(out, 'admin/chunks'), { recursive: true, filter: (f) => !f.endsWith('.map') });
+        // Cloudflare rejects the whole deploy if two rules share a "from", so the first one wins.
+        const rules = redirectRules(join(root, 'src/data/site.json'), o.redirects ?? [], (m) => logger.warn(m));
+        writeFileSync(join(out, '_redirects'), rules.map((r) => r.join(' ')).join('\n') + '\n');
+        logger.info(`${copied} theme files, the editor and ${rules.length} redirects written`);
+      },
+    },
+  };
+}

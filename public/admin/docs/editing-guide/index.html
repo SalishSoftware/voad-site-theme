@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script src="/admin/nav.js" defer></script>
+<script src="/admin/edit/status-toast.js" defer></script>
+<script src="/admin/page-toc.js" defer></script>
+<title>How to change the site · %%SITE_NAME%%</title>
+<style>
+/* Audience: %%SITE_NAME%% webmasters and board members new to the site, no technical background.
+   Living page: update it with every feature added and every question asked. Never name other clients.
+   Source notes: proposal/editing-guide.md. */
+:root { box-sizing: border-box; --bg: #f6f8f7; --panel: #fff; --fg: #1d2a2c; --muted: #5a6a6c; --line: #c9d4d2; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #141a1c; --panel: #1c2427; --fg: #e3eaea; --muted: #9aabad; --line: #34413f; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #141a1c; --panel: #1c2427; --fg: #e3eaea; --muted: #9aabad; --line: #34413f; color-scheme: dark }
+*, *::before, *::after { box-sizing: inherit; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 780px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-left, 0px)) 56px; }
+h1 { font-size: 2rem; margin: 0 0 4px; }
+h2 { font-size: 1.3rem; margin: 36px 0 8px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+li { margin: 4px 0; }
+table { border-collapse: collapse; width: 100%; background: var(--panel); }
+th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+.note { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent, #2f6f9f); border-radius: 6px; padding: 10px 14px; }
+dt { font-weight: 700; margin-top: 10px; }
+dd { margin: 2px 0 0; color: var(--muted); }
+</style>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<div class="wrap">
+  <p><a href="/admin/">← Site tools</a> · <a href="/admin/docs/how-it-works/">How a change goes live</a></p>
+  <header class="sf-head">
+    <p class="coord">%%SITE_NAME%% &nbsp;·&nbsp; Guide &nbsp;·&nbsp; Start here</p>
+    <h1>How to change the site</h1>
+    <div class="scale" role="presentation"></div>
+  </header>
+  <p class="lede">For %%SITE_NAME%% webmasters and board members new to this site. No technical background needed: if you can write an email, you can do this.</p>
+
+  <h2>What this site is</h2>
+  <p>The %%SITE_NAME%% website, rebuilt in 2026 after the old WordPress site went offline. It's a <b>static site</b>: a set of ready-made pages, documents and pictures, with no database or WordPress behind it. That makes it fast, cheap to run, and hard to hack, and there are no plugins to update.</p>
+  <p>You change it with an <b>online editor</b> in your web browser. Every change is kept, with who made it and when, so nothing you do can't be undone.</p>
+
+  <h2>Sign in</h2>
+  <ol>
+    <li>Go to <b>%%HOST%%/admin</b>. That's <b>Site tools</b>: the site's status, recent changes and help.</li>
+    <li>Press <b>Open the editor</b>, then <b>Sign in with GitHub</b>. GitHub is where the site's files are kept. You need a free GitHub account, and Vashon Software (<a href="mailto:voad@VashonSoftware.com">voad@VashonSoftware.com</a>) has to add it to the site once.</li>
+    <li>You stay signed in for two weeks on that browser. On a shared computer, use <b>Sign out</b> at the foot of Site tools.</li>
+  </ol>
+
+  <h2>Find your way around</h2>
+  <p>The editor lists everything you can change down the left side:</p>
+  <table>
+    <tr><th>Section</th><th>What's in it</th></tr>
+    <tr><td><b>Fixed pages</b></td><td>The home page and the other pages every VOAD site has. You can change their words and pictures, but not delete them.</td></tr>
+    <tr><td><b>Your own pages</b></td><td>Any other pages. Add, change or remove them.</td></tr>
+    <tr><td><b>FYSA updates</b></td><td>"For your situational awareness" news posts, newest first.</td></tr>
+    <tr><td><b>Lists</b></td><td>Members, leadership, meeting minutes and downloads. Each one is a list you add to or change, and the site lays it out for you.</td></tr>
+    <tr><td><b>Site Settings</b></td><td>Menu, footer links, contact details, and forwarding for old addresses.</td></tr>
+  </table>
+
+  <h2>Change the words on a page</h2>
+  <ol>
+    <li>Pick the page from the left, then click into the text and type, as in a word processor.</li>
+    <li>For a link, select the words and press the link button. A link to a page on this site starts with <code>/</code> (for example <code>/about-us/</code>); a link to another site starts with <code>https://</code>.</li>
+    <li>Shift+Enter gives a line break without starting a new paragraph.</li>
+    <li>The <b>+</b> (insert) menu adds a <b>fold-out section</b> (a heading that opens to show more) or extra space.</li>
+    <li>Press <b>Save</b> at the top.</li>
+  </ol>
+
+  <h2>Add a FYSA update</h2>
+  <ol>
+    <li>Choose <b>FYSA updates</b>, then <b>New update</b>.</li>
+    <li>Give it a heading and a date, and write the text.</li>
+    <li>Press <b>Save</b>. It appears at the top of the updates list.</li>
+  </ol>
+
+  <h2>Add meeting minutes or a document</h2>
+  <ol>
+    <li>Choose <b>Lists</b>, then <b>Meeting minutes</b> (or <b>Downloads</b>).</li>
+    <li>Add an entry, give it a name and date, and upload the PDF.</li>
+    <li>Press <b>Save</b>. Keep files under about 15 MB.</li>
+  </ol>
+
+  <h2>Pictures</h2>
+  <p>Upload a picture where the editor shows a picture box. Always fill in <b>What the picture shows</b>: it's read aloud to blind visitors. To set a picture's size or side, put a word in its Title: <code>small</code>, <code>medium</code>, <code>half</code>, <code>left</code>, <code>right</code> or <code>center</code>.</p>
+
+  <h2>After you press Save</h2>
+  <p class="note">A notice across the top says <b>"Saved, publishing"</b>, then <b>"Your change is live"</b> a minute or two later. <b>Red</b> means the publish failed: the live site keeps its last good version and Vashon Software is alerted. <b>Yellow</b> lists things the site check wants fixed, such as a broken link. <a href="/admin/docs/how-it-works/">What happens in between</a>.</p>
+
+  <h2>If something goes wrong</h2>
+  <table>
+    <tr><th>What you see</th><th>What to do</th></tr>
+    <tr><td>"Failed to fetch" on a big file</td><td>Wait a minute and reload before trying again. It may have saved.</td></tr>
+    <tr><td>A red notice</td><td>Nothing; Vashon Software is on it. The old version stays live.</td></tr>
+    <tr><td>A link reported broken</td><td>Fix or remove it, or tell Vashon Software.</td></tr>
+    <tr><td>You changed something by mistake</td><td>Change it back and save, or ask Vashon Software to put back the earlier version.</td></tr>
+    <tr><td>A question, or a change you can't make</td><td>Email <a href="mailto:voad@VashonSoftware.com">voad@VashonSoftware.com</a>.</td></tr>
+    <tr><td>Anything else</td><td><a href="https://github.com/%%REPO%%/issues/new/choose">Report a problem or ask for a change</a> (a short form; Vashon Software gets an email).</td></tr>
+  </table>
+
+  <h2>For technical website editors</h2>
+  <p>If you know HTML or Markdown and would rather work on the site's files directly, you can, through GitHub. It's optional: the online editor covers everyday updates, and saves to the same files.</p>
+  <p><b>Every change gets a preview before it goes live:</b></p>
+  <ol>
+    <li>Vashon Software adds your GitHub account to the site's project (you already have one if you use the editor).</li>
+    <li>Make your change on a <b>branch</b>: your own working copy, separate from the live site. On GitHub's website, open a file, press the pencil, edit, and choose <b>Create a new branch</b> when you save.</li>
+    <li>Open a <b>pull request</b>: a request to put your branch live. The site check runs on it, and it gets its own <b>preview address</b> so you can see the result first.</li>
+    <li>When the preview looks right and the check is green, the pull request is merged and the change is live a minute or two later.</li>
+  </ol>
+  <p><b>Where things are:</b> <code>src/content/pages/</code> (your own pages), <code>src/content/updates/</code> (FYSA updates), <code>src/data/</code> (members, leadership, minutes, downloads, settings), <code>public/</code> (documents and pictures).</p>
+  <p><b>What to leave to Vashon Software:</b> the styles, page layouts and build scripts are shared with other state VOAD sites, so changes there are reviewed first. Send them as a pull request, or describe what you'd like.</p>
+  <p><b>If something goes wrong:</b> nothing on a branch touches the live site. If a merged change breaks something, either of us can undo it: open the pull request on GitHub and press <b>Revert</b>, or tell Vashon Software, which can also put back the previous published version within seconds. Every version is kept, so nothing is ever lost.</p>
+
+  <h2>Words you'll see</h2>
+  <dl>
+    <dt>GitHub</dt><dd>Where the site's files are kept, with every version ever saved. You sign in to the editor with a GitHub account.</dd>
+    <dt>Cloudflare</dt><dd>The company whose network serves the site to visitors. It builds and publishes each change.</dd>
+    <dt>Publish (build)</dt><dd>Turning the saved text into finished pages and putting them live. It happens on its own after every save.</dd>
+    <dt>Static site</dt><dd>A site made of ready-made pages, with no database behind it. The old site ran on WordPress instead.</dd>
+    <dt>Branch, pull request, merge, revert</dt><dd>A branch is a working copy; a pull request asks for it to go live; merging puts it live; reverting undoes a merged change.</dd>
+    <dt>Sveltia</dt><dd>The name of the free editor program you use at /admin/edit.</dd>
+  </dl>
+</div>
+</body>
+</html>

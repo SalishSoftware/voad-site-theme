@@ -1,0 +1,8 @@
+---
+import { getCollection } from 'astro:content';
+import HomeView from '../components/HomeView.astro';
+
+const page = (await getCollection('pages')).find((p) => (p.data.path ?? p.id) === 'home');
+if (!page) throw new Error('src/content/pages needs home.md');
+---
+<HomeView page={page} />

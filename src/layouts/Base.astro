@@ -1,0 +1,138 @@
+---
+// Shared page frame (first built for WA VOAD from its prototype's layout.html).
+import '../styles/site.css';
+import site from '../lib/site';
+import { encodeContact, markdown, tabAttrs } from '../lib/content';
+import { logo, footerLogo } from '../lib/data';
+import manrope from '../assets/site/manrope-latin.woff2?url';
+import montserrat from '../assets/site/montserrat-latin.woff2?url';
+import wave from '../assets/site/wave-texture.svg';
+
+interface Props {
+  title?: string;
+  description?: string | null;
+  heading?: string | null;
+  lede?: string | null;
+  image?: string;
+  home?: boolean;
+}
+const { title, description, heading, lede, image, home = false } = Astro.props;
+const fullTitle = title ? `${title} | ${site.title}` : site.title;
+const summary = description || site.description;
+const here = Astro.url.pathname;
+const canonical = new URL(here, Astro.site).href;
+const social = new URL(image ?? '/assets/img/icon-512.png', Astro.site).href;
+
+type Link = { label: string; href: string; children?: Link[] };
+const nav = site.nav as Link[];
+const isHere = (href: string) => href === here;
+const isActive = (item: Link) => isHere(item.href) || (item.children ?? []).some((c) => isHere(c.href));
+const footerLinks = nav.flatMap((i) => [i, ...(i.children ?? [])]);
+// Short Markdown settings (a link in the alert bar or footer) without the wrapping paragraph.
+const inline = async (text?: string | null) => (await markdown(text)).replace(/^<p>([\s\S]*)<\/p>\s*$/, '$1');
+const alert = await inline(site.alert);
+const footerAbout = await inline(site.footer_about);
+const mc = site.mailchimp;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={summary} />
+    <link rel="canonical" href={canonical} />
+    {__VOAD_PREVIEW__ && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.title} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={summary} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={social} />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preload" href={manrope} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={montserrat} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={wave.src} as="image" fetchpriority="high" />
+  </head>
+  <body class={home ? 'home' : 'inner'}>
+    <a class="skip-link" href="#main">Skip to content</a>
+    {alert && <div class="alert-bar"><div class="container" set:html={alert} /></div>}
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/" aria-label={`${site.title} home`}>
+          {logo ? <img src={logo.src} alt={site.full_name} width={logo.width} height={logo.height} /> : <span class="brand-name">{site.title}</span>}
+        </a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+          <span class="bars" aria-hidden="true"></span><span class="nav-toggle-label">Menu</span>
+        </button>
+        <nav id="site-nav" class="site-nav" aria-label="Main">
+          <ul>
+            {nav.map((item) => (
+              <li class:list={[{ 'has-sub': item.children?.length, active: isActive(item) }]}>
+                <a href={item.href} aria-current={isHere(item.href) ? 'page' : undefined} {...tabAttrs(item.href)}>{item.label}</a>
+                {item.children?.length ? (
+                  <ul>
+                    {item.children.map((c) => <li><a href={c.href} aria-current={isHere(c.href) ? 'page' : undefined} {...tabAttrs(c.href)}>{c.label}</a></li>)}
+                  </ul>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      {!home && (
+        <div class="page-header">
+          <div class="container">
+            <h1>{heading || title}</h1>
+            {lede && <p class="lede">{lede}</p>}
+          </div>
+        </div>
+      )}
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      {mc.action && <section class="signup" id="sign-up" aria-labelledby="signup-title">
+        <div class="container signup-inner">
+          <div>
+            <h2 id="signup-title">{mc.signup_heading}</h2>
+            <p>{mc.signup_text}</p>
+          </div>
+          <form class="signup-form" action={mc.action} method="post" target="_blank">
+            <label>Email address <span aria-hidden="true">*</span><input type="email" name="EMAIL" required autocomplete="email" /></label>
+            <label>First name<input type="text" name="FNAME" autocomplete="given-name" /></label>
+            <label>Last name<input type="text" name="LNAME" autocomplete="family-name" /></label>
+            <div class="hp" aria-hidden="true"><input type="text" name={mc.honeypot} tabindex="-1" value="" /></div>
+            <button type="submit" class="btn btn-accent">Subscribe</button>
+          </form>
+        </div>
+      </section>}
+      <div class="footer-main">
+        <div class="container footer-grid">
+          <div class="footer-about">
+            {footerLogo && <img src={footerLogo.src} alt="" width="140" height={Math.round(140 * footerLogo.height / footerLogo.width)} class="footer-logo" loading="lazy" />}
+            {footerAbout && <p set:html={footerAbout} />}
+            <p>
+              <span class="protect" data-kind="email" data-k={encodeContact(site.email)}>{site.email.replace('@', ' [at] ')}</span>
+              {site.facebook && <><br /><a href={site.facebook} target="_blank" rel="noopener">{site.title} on Facebook<span class="visually-hidden"> (opens in a new tab)</span></a></>}
+            </p>
+          </div>
+          <nav class="footer-nav" aria-label="Footer">
+            <ul>{footerLinks.map((i) => <li><a href={i.href} {...tabAttrs(i.href)}>{i.label}</a></li>)}</ul>
+          </nav>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <div class="container">© {new Date().getFullYear()} {site.title}. {site.footer_motto}</div>
+      </div>
+    </footer>
+    <script is:inline src="/js/site.js" defer></script>
+    <script is:inline src="/js/to-top.js" defer></script>
+  </body>
+</html>

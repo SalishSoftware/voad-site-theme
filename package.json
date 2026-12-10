@@ -1,0 +1,43 @@
+{
+  "name": "@voad/site-theme",
+  "version": "0.2.0",
+  "description": "Shared State VOAD website theme: an Astro integration with the layout, pages, lists, editor (Sveltia) and the Worker for editor sign-in. State repos hold only content (ADR-0023, ADR-0024).",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./collections": "./src/collections.ts",
+    "./worker": "./worker/index.js"
+  },
+  "bin": {
+    "voad-check-links": "./tools/check-links.mjs",
+    "voad-make-icons": "./tools/make-icons.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "src",
+    "public",
+    "worker",
+    "tools"
+  ],
+  "keywords": [
+    "astro-integration",
+    "withastro"
+  ],
+  "peerDependencies": {
+    "astro": "^7.4.13"
+  },
+  "dependencies": {
+    "@astrojs/markdown-satteri": "^0.4.9",
+    "@astrojs/sitemap": "^3.7.6",
+    "@sveltia/cms": "^5.7.0",
+    "marked": "^18.2.1",
+    "yaml": "^2.9.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SalishSoftware/voad-site-theme.git"
+  },
+  "homepage": "https://github.com/SalishSoftware/voad-site-theme"
+}

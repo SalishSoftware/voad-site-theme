@@ -1,0 +1,73 @@
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+// The editor can write null or leave a field out, so optional text accepts both.
+const text = z.string().nullish();
+// Sveltia saves a blank optional dropdown as '' rather than leaving it out; treat that as not set.
+const choice = <T extends readonly [string, ...string[]]>(values: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), z.enum(values).nullish());
+
+// A bare 2026 or 2026-03-01 in the front matter parses as a number or Date; keep it as typed.
+const looseText = z.preprocess(
+  (v) => (v instanceof Date ? v.toISOString().slice(0, 10) : typeof v === 'number' ? String(v) : v),
+  text,
+);
+
+const button = z.object({ label: z.string(), link: z.string() });
+const buttons = z.array(button).nullish();
+
+// A card: text only (the 4 Cs), with an icon (home page), or with a photo (How to Help).
+const card = z.object({
+  heading: z.string(),
+  text,
+  icon: choice(['partnership', 'diversity', 'peace'] as const),
+  image: text,
+  image_alt: text,
+  link_label: text,
+  link: text,
+});
+
+// Home page parts. Each is optional, so a VOAD that doesn't want one leaves it empty.
+const hero = z.object({ eyebrow: text, heading: z.string(), text, image: text, image_alt: text, buttons }).nullish();
+const intro = z.object({ eyebrow: text, heading: text, text, image: text, image_alt: text, button_label: text, button_link: text }).nullish();
+const principles = z.object({ heading: text, items: z.array(z.object({ heading: z.string(), text })).nullish() }).nullish();
+const band = z.object({ heading: text, text, buttons }).nullish();
+
+// What a page shows after its text: one of the site's lists, or a form.
+export const SHOWS = ['members', 'leadership', 'minutes', 'downloads', 'calendar', 'updates', 'contact_form', 'membership_form'] as const;
+
+const pages = defineCollection({
+  loader: glob({ pattern: ['*.md', 'own/*.md'], base: './src/content/pages' }),
+  schema: z.object({
+    title: z.string(),
+    // Your own pages: the web address without slashes. Fixed pages: the file name is the address.
+    path: z.string().optional(),
+    heading: text,
+    lede: text,
+    description: text,
+    show: choice(SHOWS),
+    after: text,
+    cards_eyebrow: text,
+    cards_heading: text,
+    cards: z.array(card).nullish(),
+    links: z.array(button).nullish(),
+    hero,
+    intro,
+    principles,
+    band,
+  }),
+});
+
+// FYSA (situational awareness) updates, newest first.
+const updates = defineCollection({
+  loader: glob({ pattern: '*.md', base: './src/content/updates' }),
+  schema: z.object({
+    title: z.string(),
+    date: looseText,
+    date_label: text,
+    hidden: z.boolean().nullish(),
+  }),
+});
+
+export const collections = { pages, updates };

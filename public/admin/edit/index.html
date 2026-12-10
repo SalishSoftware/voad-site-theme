@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Edit the site</title>
+    <link rel="icon" href="/assets/img/icon-512.png" type="image/png" />
+    <!-- The editor lives one folder below its settings file, so point to it. -->
+    <link href="/admin/config.yml" type="application/yaml" rel="cms-config-url" />
+  </head>
+  <body>
+    <!-- Publishing notices; must load before the editor so it sees saves. -->
+    <script src="/admin/edit/status-toast.js"></script>
+    <script src="/admin/sveltia-cms.js"></script>
+    <!-- Extra insert-menu blocks (Fold-out section, Slideshow and others). -->
+    <script src="/admin/edit/components.js"></script>
+  </body>
+</html>

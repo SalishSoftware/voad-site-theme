@@ -1,0 +1,28 @@
+---
+// Contact and membership forms, posting to the same Mailchimp audience as the footer sign-up (as on
+// the prototype). ORG, PHONE, MESSAGE and SOURCE must exist as audience fields (merge tags) in
+// Mailchimp, or Mailchimp drops those values. SOURCE is hidden and says which form was used.
+import site from '../lib/site';
+
+interface Props { source: 'contact' | 'membership' }
+const { source } = Astro.props;
+const membership = source === 'membership';
+const messageLabel = membership ? 'What disaster services does your organization provide?' : 'Your question or comment';
+const mc = site.mailchimp;
+---
+<form class="mc-form" action={mc.action} method="post" target="_blank">
+  <input type="hidden" name="SOURCE" value={source} />
+  <div class="mc-row">
+    <label>First name <span aria-hidden="true">*</span><input type="text" name="FNAME" required autocomplete="given-name" /></label>
+    <label>Last name <span aria-hidden="true">*</span><input type="text" name="LNAME" required autocomplete="family-name" /></label>
+  </div>
+  <div class="mc-row">
+    <label>Email <span aria-hidden="true">*</span><input type="email" name="EMAIL" required autocomplete="email" /></label>
+    <label>Phone<input type="tel" name="PHONE" autocomplete="tel" /></label>
+  </div>
+  <label>Organization{membership && <span aria-hidden="true"> *</span>}<input type="text" name="ORG" autocomplete="organization" required={membership} /></label>
+  <label>{messageLabel}<textarea name="MESSAGE" rows="4" maxlength="255" aria-describedby={`${source}-msg-help`}></textarea><span class="help" id={`${source}-msg-help`}>Up to 255 characters.</span></label>
+  <div class="hp" aria-hidden="true"><input type="text" name={mc.honeypot} tabindex="-1" value="" /></div>
+  <p class="help">{mc.form_note}</p>
+  <button type="submit" class="btn btn-accent">Send</button>
+</form>

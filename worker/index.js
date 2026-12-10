@@ -1,0 +1,366 @@
+// Serves the static site, and handles the one thing that needs a server: sign-in for the /admin
+// editor. (The forms post to Mailchimp for now; a form handler of our own comes later.)
+
+export default {
+  async fetch(request, env, ctx) {
+    EDITOR_REPO = env.EDITOR_REPO;
+    SITE_NAME = env.SITE_NAME ?? SITE_NAME;
+    if (!EDITOR_REPO) return new Response('EDITOR_REPO is not set in wrangler.jsonc vars', { status: 500 });
+    const { pathname } = new URL(request.url);
+    if (pathname === '/api/auth') return lockDown(authStart(request, env), { popup: true });
+    if (pathname === '/api/callback') return authCallback(request, env); // locks itself down, with its script's nonce
+    if (pathname === '/api/login') return lockDown(pageLoginStart(request, env));
+    if (pathname === '/admin/logout') return lockDown(signOut(request));
+    if (/^\/admin\/docs\/?$/.test(pathname)) return lockDown(new Response(null, { status: 302, headers: { Location: '/admin/' } }));
+    if (GATED.test(pathname)) return adminGate(request, env);
+    return env.ASSETS.fetch(request);
+  },
+};
+
+// Everything under /admin (the tools page, the editor, its settings, and the project papers under
+// /admin/docs) is shown only to people who can edit the site's repo on GitHub. They sign in once with
+// the same GitHub app the editor uses; a signed cookie then lasts SESSION_DAYS.
+// Per site, from wrangler.jsonc vars: EDITOR_REPO ('SalishSoftware/wavoad-org') and SITE_NAME.
+let EDITOR_REPO = '';
+let SITE_NAME = 'State VOAD';
+const SESSION_COOKIE = 'admin_session';
+const SESSION_DAYS = 14;
+const GATED = /^\/admin(\/|$)/;
+
+
+const STATUS_MEMO_MS = 12_000;
+let statusMemo = null;
+
+async function adminGate(request, env) {
+  if (await sessionLogin(request, env)) {
+    if (new URL(request.url).pathname === '/admin/status.json') {
+      // The editor page asks every 15 seconds while a change publishes; reuse one answer that long.
+      if (!statusMemo || Date.now() - statusMemo.at > STATUS_MEMO_MS) statusMemo = { at: Date.now(), status: siteStatus(env) };
+      const status = await statusMemo.status.catch(() => { statusMemo = null; return {}; });
+      return lockDown(Response.json(status, { headers: { 'Cache-Control': 'private, no-store' } }));
+    }
+    const response = await env.ASSETS.fetch(request);
+    const page = new Response(response.body, response);
+    page.headers.set('Cache-Control', 'private, no-store');
+    page.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    return page;
+  }
+  const { pathname } = new URL(request.url);
+  const next = encodeURIComponent(pathname);
+  return lockDown(new Response(null, { status: 302, headers: { Location: `/api/login?next=${next}` } }));
+}
+
+// Sign out of /admin: delete the session cookie and go to the home page. Only a POST
+// (the tools page's Sign out button) does it, so link previews and prefetching can't sign anyone out.
+// The button's page script first removes the editor's saved GitHub sign-in from this browser.
+// Cookies set before 2026-11-10 used Path=/, so both paths are cleared.
+function signOut(request) {
+  if (request.method !== 'POST') return new Response(null, { status: 303, headers: { Location: '/admin/' } });
+  const headers = new Headers({ Location: '/', 'Cache-Control': 'no-store' });
+  for (const path of ['/admin', '/']) {
+    headers.append('Set-Cookie', `${SESSION_COOKIE}=; Path=${path}; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
+  }
+  return new Response(null, { status: 303, headers });
+}
+
+// Where to return after sign-in: only a plain path on this site under /admin.
+const adminPath = (path) => (/^\/admin(\/[A-Za-z0-9._-]+)*\/?$/.test(path ?? '') ? path : '/admin/');
+
+
+// Data for the tools page. GitHub parts need GITHUB_STATUS_TOKEN (fine-grained, this repo only,
+// read-only Contents + Issues + Actions);
+// without it they come back null and the page says so.
+const FAILED_LABEL = 'build-failed';
+
+async function siteStatus(env) {
+  const status = { published: null, build: null, changes: null, downloads: null, health: null, githubConnected: Boolean(env.GITHUB_STATUS_TOKEN) };
+  const meta = env.CF_VERSION_METADATA;
+  if (meta?.timestamp) status.published = { time: meta.timestamp, version: meta.id };
+
+  const gh = (path) => fetch(`https://api.github.com/repos/${EDITOR_REPO}${path}`, {
+    headers: {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${env.GITHUB_STATUS_TOKEN}`,
+      'User-Agent': 'voad-site-theme',
+      'X-GitHub-Api-Version': '2022-11-28',
+    },
+    signal: AbortSignal.timeout(8000),
+  }).then((r) => {
+    // Fine-grained tokens report their own expiry date on every reply, e.g. "2027-11-10 08:00:00 -0800".
+    const expires = r.headers.get('github-authentication-token-expiration');
+    if (expires) tokenExpires = expires;
+    return r.ok ? r.json() : null;
+  }).catch(() => null);
+
+  const jobs = [];
+  let failedIssue = null;
+  let tokenExpires = null;
+  if (env.GITHUB_STATUS_TOKEN) {
+    jobs.push(gh('/commits?sha=main&per_page=30').then((list) => {
+      if (!Array.isArray(list)) return;
+      status.changes = list.map((c) => ({
+        sha: c.sha.slice(0, 7),
+        message: c.commit.message.split('\n')[0].slice(0, 200),
+        date: c.commit.committer?.date ?? c.commit.author?.date ?? null,
+        who: c.author?.login ?? c.commit.author?.name ?? '',
+      }));
+    }));
+    // One call for every open issue. The workflows keep one issue per alert, by label:
+    // build-failed (build-alert.yml), site-check (build-alert.yml), broken-links (link-check.yml).
+    // Everything else is a request from the site's editors or Vashon Software (the problem and change forms).
+    const health = { linksIssue: null, siteCheckIssue: null, requests: null, linksChecked: null, tokenExpires: null };
+    jobs.push(gh('/issues?state=open&per_page=100').then((list) => {
+      if (!Array.isArray(list)) return;
+      const labelled = (issue, name) => issue.labels?.some((l) => (l.name ?? l) === name);
+      const issues = list.filter((i) => !i.pull_request);
+      const failed = issues.find((i) => labelled(i, FAILED_LABEL));
+      if (failed) failedIssue = { time: failed.updated_at, url: failed.html_url };
+      const check = issues.find((i) => labelled(i, 'site-check'));
+      if (check) health.siteCheckIssue = { url: check.html_url, time: check.updated_at };
+      const links = issues.find((i) => labelled(i, 'broken-links'));
+      if (links) {
+        // The report lists each broken link as a top-level "- https://..." line.
+        const count = (links.body ?? '').split('\n').filter((line) => /^- https?:/.test(line)).length;
+        health.linksIssue = { url: links.html_url, time: links.updated_at, count };
+      }
+      const automatic = [FAILED_LABEL, 'site-check', 'broken-links'];
+      health.requests = issues.filter((i) => !automatic.some((name) => labelled(i, name))).map((i) => ({
+        title: i.title.slice(0, 200), url: i.html_url, time: i.created_at,
+        kind: labelled(i, 'bug') ? 'problem' : labelled(i, 'enhancement') ? 'change' : '',
+      }));
+      status.health = health;
+    }));
+    // When the weekly outside-link check last finished.
+    jobs.push(gh('/actions/workflows/link-check.yml/runs?status=completed&per_page=1').then((runs) => {
+      health.linksChecked = runs?.workflow_runs?.[0]?.updated_at ?? null;
+    }));
+  }
+  if (env.STATS) {
+    const since = new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10);
+    // Map files live under /s/; other files from the editor's Assets folders (articles etc.) under /assets/.
+    const top = (prefix) => env.STATS.prepare(
+      'SELECT path, SUM(n) AS n FROM downloads WHERE day >= ?1 AND path LIKE ?2 GROUP BY path ORDER BY n DESC, path LIMIT 15',
+    ).bind(since, `${prefix}%`).all();
+    const total = (prefix) => env.STATS.prepare(
+      'SELECT SUM(n) AS total FROM downloads WHERE day >= ?1 AND path LIKE ?2',
+    ).bind(since, `${prefix}%`).first();
+    jobs.push(Promise.all([
+      top('/s/'), total('/s/'), top('/assets/'), total('/assets/'),
+      env.STATS.prepare('SELECT MIN(day) AS started FROM downloads').first(),
+    ]).then(([mapsTop, mapsSum, otherTop, otherSum, start]) => {
+      status.downloads = {
+        top: mapsTop.results, total: mapsSum?.total ?? 0,
+        other: { top: otherTop.results, total: otherSum?.total ?? 0 },
+        started: start?.started ?? null, since,
+      };
+    }).catch(() => {}));
+  }
+  await Promise.all(jobs);
+  if (status.health && tokenExpires) {
+    // "2027-11-10 08:00:00 -0800" (or "... UTC") -> ISO.
+    const m = tokenExpires.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) ?(UTC|[+-]\d{2}:?\d{2})?$/);
+    const zone = !m?.[3] || m[3] === 'UTC' ? 'Z' : m[3].replace(/^([+-]\d{2}):?(\d{2})$/, '$1:$2');
+    const time = m ? Date.parse(`${m[1]}T${m[2]}${zone}`) : NaN;
+    if (!Number.isNaN(time)) status.health.tokenExpires = new Date(time).toISOString();
+  }
+
+  // Publishing state. Personal tokens can't read GitHub's check runs, so it comes from the newest
+  // change, the live version's time, and the build-failed issue:
+  //   newest change older than the live version -> live; newer -> still publishing,
+  //   unless the failure issue was updated after that change -> failed.
+  const newest = status.changes?.[0];
+  if (newest?.date && status.published) {
+    const changed = Date.parse(newest.date);
+    if (changed <= Date.parse(status.published.time)) status.build = { state: 'completed', result: 'success', sha: newest.sha };
+    else if (failedIssue && Date.parse(failedIssue.time) >= changed) {
+      status.build = { state: 'completed', result: 'failure', sha: newest.sha, time: failedIssue.time, issue: failedIssue.url };
+    } else status.build = { state: 'in_progress', sha: newest.sha, time: newest.date };
+  }
+  return status;
+}
+
+async function sign(env, text) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(`admin-session:${env.GITHUB_CLIENT_SECRET}`),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text)));
+  return btoa(String.fromCharCode(...mac)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function sessionLogin(request, env) {
+  if (!env.GITHUB_CLIENT_SECRET) return null;
+  const value = (request.headers.get('Cookie') ?? '').match(new RegExp(`(?:^|; )${SESSION_COOKIE}=([^;]+)`))?.[1];
+  const [login, expires, mac] = value?.split('.') ?? [];
+  if (!login || !mac || !(Number(expires) > Date.now() / 1000)) return null;
+  const good = await sign(env, `${login}.${expires}`);
+  if (good.length !== mac.length) return null;
+  let diff = 0;
+  for (let i = 0; i < good.length; i++) diff |= good.charCodeAt(i) ^ mac.charCodeAt(i);
+  return diff === 0 ? login : null;
+}
+
+function pageLoginStart(request, env) {
+  if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) {
+    return new Response('Editor sign-in is not connected yet.', { status: 503 });
+  }
+  const { origin, searchParams } = new URL(request.url);
+  const next = adminPath(searchParams.get('next'));
+  const state = `page.${crypto.randomUUID()}`;
+  const target = new URL('https://github.com/login/oauth/authorize');
+  target.searchParams.set('client_id', env.GITHUB_CLIENT_ID);
+  target.searchParams.set('redirect_uri', `${origin}/api/callback`);
+  // Same scope as the editor, so GitHub doesn't ask to approve the app a second time.
+  target.searchParams.set('scope', 'repo,user:email');
+  target.searchParams.set('state', state);
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: target.href,
+      'Set-Cookie': `${STATE_COOKIE}=${state}~${encodeURIComponent(next)}; Path=/api; HttpOnly; Secure; SameSite=Lax; Max-Age=600`,
+    },
+  });
+}
+
+async function pageLoginFinish(request, env, token, next) {
+  const gh = (path, init = {}) => fetch(`https://api.github.com${path}`, {
+    ...init,
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'voad-site-theme', ...init.headers },
+  });
+  let login = null;
+  let canEdit = false;
+  try {
+    const repo = await gh(`/repos/${EDITOR_REPO}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (repo.ok) canEdit = (await repo.json()).permissions?.push === true;
+    const user = await gh('/user', { headers: { Authorization: `Bearer ${token}` } });
+    if (user.ok) login = (await user.json()).login;
+  } catch {
+    return reply(request, 502, 'GitHub could not be reached. Please try again.');
+  }
+  // This token was only needed for the check above; don't leave it lying around on GitHub.
+  try {
+    await gh(`/applications/${env.GITHUB_CLIENT_ID}/token`, {
+      method: 'DELETE',
+      headers: { Authorization: `Basic ${btoa(`${env.GITHUB_CLIENT_ID}:${env.GITHUB_CLIENT_SECRET}`)}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ access_token: token }),
+    });
+  } catch { /* Revoking is tidy-up only; GitHub drops unused extra tokens itself. */ }
+  if (!canEdit || !login || !/^[A-Za-z0-9-]+$/.test(login)) {
+    return reply(request, 403, 'This page is only for people who edit the site. Ask Vashon Software (voad@VashonSoftware.com) if you need access.');
+  }
+  const expires = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
+  const value = `${login}.${expires}.${await sign(env, `${login}.${expires}`)}`;
+  const headers = new Headers({ Location: next });
+  headers.append('Set-Cookie', `${SESSION_COOKIE}=${value}; Path=/admin; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`);
+  headers.append('Set-Cookie', `${STATE_COOKIE}=; Path=/api; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
+  return new Response(null, { status: 302, headers });
+}
+
+// public/_headers only covers static files, so every Worker reply gets its own strict set.
+// Nothing here may load or run anything, except the sign-in callback's one script (by nonce).
+function lockDown(response, { nonce, popup = Boolean(nonce) } = {}) {
+  const secured = new Response(response.body, response);
+  const h = secured.headers;
+  const script = nonce ? `script-src 'nonce-${nonce}'` : "script-src 'none'";
+  h.set('Content-Security-Policy', `default-src 'none'; ${script}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`);
+  h.set('X-Frame-Options', 'DENY');
+  h.set('X-Content-Type-Options', 'nosniff');
+  h.set('Referrer-Policy', 'no-referrer');
+  h.set('X-Robots-Tag', 'noindex, nofollow');
+  h.set('Strict-Transport-Security', 'max-age=31536000');
+  h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+  // The sign-in popup (/api/auth, then GitHub, then /api/callback) must keep its link to the
+  // editor window that opened it. A same-origin COOP at any step cuts that link.
+  h.set('Cross-Origin-Opener-Policy', popup ? 'unsafe-none' : 'same-origin');
+  if (!h.has('Cache-Control')) h.set('Cache-Control', 'no-store');
+  return secured;
+}
+
+function reply(request, status, message) {
+  if (request.headers.get('Accept')?.includes('application/json')) {
+    return Response.json({ ok: status < 400, message }, { status });
+  }
+  const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${SITE_NAME}</title><p>${message}</p><p><a href="/">Back to the site</a></p>`;
+  return new Response(page, { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+}
+
+const STATE_COOKIE = 'cms_oauth_state';
+
+function authStart(request, env) {
+  if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) {
+    return new Response('Editor sign-in is not connected yet.', { status: 503 });
+  }
+  const { origin, searchParams } = new URL(request.url);
+  if (searchParams.get('provider') !== 'github') return new Response('Unsupported provider', { status: 400 });
+  const state = crypto.randomUUID();
+  const target = new URL('https://github.com/login/oauth/authorize');
+  target.searchParams.set('client_id', env.GITHUB_CLIENT_ID);
+  target.searchParams.set('redirect_uri', `${origin}/api/callback`);
+  target.searchParams.set('scope', 'repo,user:email');
+  target.searchParams.set('state', state);
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: target.href,
+      'Set-Cookie': `${STATE_COOKIE}=${state}; Path=/api; HttpOnly; Secure; SameSite=Lax; Max-Age=600`,
+    },
+  });
+}
+
+function finishSignIn(origin, outcome) {
+  // The editor listens for this exchange. Replies only ever go to this site's own origin.
+  const payload = JSON.stringify(outcome).replace(/</g, '\\u003c');
+  const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+  const html = `<!doctype html><meta charset="utf-8"><title>Signing in</title><p>Signing in…</p><script nonce="${nonce}">
+const expected = ${JSON.stringify(origin)};
+const message = 'authorization:github:' + ${payload};
+addEventListener('message', (event) => {
+  if (event.origin === expected && event.data === 'authorizing:github') {
+    event.source.postMessage(message, expected);
+  }
+});
+if (window.opener) window.opener.postMessage('authorizing:github', expected);
+</script>`;
+  const response = new Response(html, {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Set-Cookie': `${STATE_COOKIE}=; Path=/api; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
+    },
+  });
+  return lockDown(response, { nonce });
+}
+
+async function authCallback(request, env) {
+  const url = new URL(request.url);
+  const cookie = request.headers.get('Cookie') ?? '';
+  const [expected, savedNext] = cookie.match(new RegExp(`(?:^|; )${STATE_COOKIE}=([^;]+)`))?.[1].split('~') ?? [];
+  // Two kinds of sign-in share this callback: the editor's popup, and the /admin page gate ("page." state).
+  const forPage = expected?.startsWith('page.');
+  const fail = (error) => forPage
+    ? lockDown(reply(request, 400, `${error} <a href="/admin/">Try again</a>.`))
+    : finishSignIn(url.origin, `error:${JSON.stringify({ error })}`);
+  const code = url.searchParams.get('code');
+  if (!code || !expected || url.searchParams.get('state') !== expected) return fail('Sign-in expired. Please try again.');
+
+  let token;
+  try {
+    const response = await fetch('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'User-Agent': 'voad-site-theme' },
+      body: JSON.stringify({
+        client_id: env.GITHUB_CLIENT_ID,
+        client_secret: env.GITHUB_CLIENT_SECRET,
+        code,
+        redirect_uri: `${url.origin}/api/callback`,
+      }),
+    });
+    token = (await response.json()).access_token;
+  } catch {
+    return fail('GitHub could not be reached. Please try again.');
+  }
+  if (!token) return fail('GitHub did not approve the sign-in.');
+  if (forPage) {
+    const next = decodeURIComponent(savedNext ?? '');
+    return lockDown(await pageLoginFinish(request, env, token, adminPath(next)));
+  }
+  return finishSignIn(url.origin, `success:${JSON.stringify({ token, provider: 'github' })}`);
+}

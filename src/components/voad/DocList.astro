@@ -1,0 +1,18 @@
+---
+import type { Doc } from '../../lib/voad';
+import { opensNewTab } from '../../lib/content';
+
+interface Props { docs: Doc[] }
+const { docs } = Astro.props;
+---
+<ul class="doc-list">
+  {docs.map((d) => d.found ? (
+    <li>
+      <a href={d.href} {...(opensNewTab(d.href) ? { target: '_blank', rel: 'noopener' } : {})}>{d.label}{opensNewTab(d.href) && <span class="visually-hidden"> (opens in a new tab)</span>}</a>
+      {d.meta && <span class="meta">{d.meta}</span>}
+      {d.note && <span class="meta">{d.note}</span>}
+    </li>
+  ) : (
+    <li class="missing">{d.label} <span class="meta">Copy not yet recovered</span></li>
+  ))}
+</ul>
