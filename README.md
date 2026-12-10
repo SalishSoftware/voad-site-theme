@@ -41,6 +41,10 @@ Code only: no state's content lives in this repository.
   `/admin` gate (repo editors only), `/admin/status.json`. Secrets per site: `GITHUB_CLIENT_ID`,
   `GITHUB_CLIENT_SECRET`, `GITHUB_STATUS_TOKEN`. With vars `ACCESS_TEAM` and `ACCESS_AUD` the `/admin` gate
   trusts Cloudflare Access instead (it checks the Access token's signature).
+  With emailed-code sign-in (`SIGNIN=email`, GitHub App secrets), `status.json` reads GitHub with a
+  read-only App token, so `GITHUB_STATUS_TOKEN` isn't needed; give the App Issues and Actions read for
+  the Requests and Outside links boxes. The site's Worker must be connected to Workers Builds, or saves
+  reach GitHub but never go live.
 - **Search:** `/search/`, a Pagefind index of every page and the text of every PDF, built after each build
   (PDF text cached in the site's `.cache/`; git-ignore it). Search button and language menu in the header.
 - **After each build:** state touches on Site tools (from `flair.json`), the editor demo (`editor: 'demo'`),
