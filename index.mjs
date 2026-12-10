@@ -14,6 +14,7 @@ import { editorRules } from './src/lib/markdown-rules.mjs';
 import { redirectRules } from './tools/redirects.mjs';
 import { checkEditor } from './tools/check-editor.mjs';
 import { buildSearch } from './tools/search.mjs';
+import { applyFlair } from './tools/flair.mjs';
 
 const THEME = dirname(fileURLToPath(import.meta.url));
 const THEME_PUBLIC = join(THEME, 'public');
@@ -21,6 +22,8 @@ const require = createRequire(import.meta.url);
 // Sveltia's package exports only its script, so find dist/ from that.
 const SVELTIA = join(dirname(require.resolve('@sveltia/cms')), '..', 'dist');
 const TEXT = new Set(['.html', '.js', '.css', '.yml', '.json', '.webmanifest', '.txt', '']);
+
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Every file under dir, as paths relative to it. */
 function listFiles(dir, base = dir) {
@@ -40,6 +43,8 @@ function listFiles(dir, base = dir) {
  * @param {boolean} [o.preview] Keep search engines out (noindex). Default true until a state goes live.
  * @param {string[]} [o.formHosts] Extra form-action hosts for the CSP (e.g. the Mailchimp list host)
  * @param {[string,string,number][]} [o.redirects] Old addresses: [from, to, status]
+ * @param {{path: string, title: string, blurb?: string, nav?: string}[]} [o.papers] The site's own papers in public/admin/docs/
+ *   (check-ins, agreement, vision...), listed on Site tools; those with nav also go in its menu bar
  * @param {string} [o.analytics] Cloudflare Web Analytics token (cookieless); none means no analytics script
  */
 export default function voad(o) {
@@ -55,6 +60,10 @@ export default function voad(o) {
     BASE_URL: site,
     HOST: new URL(site).host,
     FORM_HOSTS: (o.formHosts ?? []).map((h) => ` https://${h}`).join(''),
+    PAPERS_SECTION: o.papers?.length
+      ? `  <section>\n  <h3>Project papers</h3>\n  <ul>\n${o.papers.map((p) => `    <li><a href="${esc(p.path)}"><b>${esc(p.title)}</b><span>${esc(p.blurb ?? '')}</span></a></li>`).join('\n')}\n  </ul>\n  </section>`
+      : '',
+    PAPERS_NAV: (o.papers ?? []).filter((p) => p.nav).map((p) => JSON.stringify([p.path, p.nav, p.blurb ?? p.title]) + ',').join('\n    '),
   });
   // %%NAME%% in a theme file becomes the site's value.
   const fill = (text) => text
@@ -137,6 +146,8 @@ export default function voad(o) {
         const rules = redirectRules(join(root, 'src/data/site.json'), o.redirects ?? [], (m) => logger.warn(m));
         writeFileSync(join(out, '_redirects'), rules.map((r) => r.join(' ')).join('\n') + '\n');
         logger.info(`${copied} theme files, the editor and ${rules.length} redirects written`);
+        const flair = applyFlair({ root, out, siteName: o.name });
+        if (flair) logger.info(`State touches (${flair.state}) on ${flair.pages} Site tools pages and the map page`);
         const found = await buildSearch({ root, out });
         logger.info(`Search: ${found.pages} pages and ${found.pdfs} PDFs indexed${found.noText ? `; ${found.noText} scanned PDFs have no text to search` : ''}`);
       },

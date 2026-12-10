@@ -8,13 +8,20 @@
       try { localStorage.removeItem(key); } catch (e) { console.warn('Sign out: could not remove', key, e); }
     }
   }
+  // The state flag beside the logo, on sites with state touches (tools/flair.mjs adds the meta tag).
+  function flagItem() {
+    const m = document.querySelector('meta[name="voad-flag"]');
+    if (!m) return '';
+    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    return `<li class="flag"><a href="/admin/docs/state-map/" title="Map of ${esc(m.dataset.state)}"><img src="${esc(m.content)}" alt="Flag of ${esc(m.dataset.state)}" width="36" height="24"></a></li>`;
+  }
   const links = [
     // [address, label, hover text]
     ['/admin/', 'Site tools', 'Home of the admin pages: publishing status, downloads, recent changes, help and papers'],
     ['/admin/edit/', 'Editor', 'Edit maps, pages, files and Site Settings (sign in with GitHub)'],
     ['/admin/docs/editing-guide/', 'How to edit', 'Step-by-step editing guide with screenshots'],
     ['/admin/docs/how-it-works/', 'How it goes live', 'Diagram: what happens between pressing Save and the change going live'],
-    ['/admin/docs/check-in/', 'Check-ins', 'Progress reports: what has been done, what is next, open questions'],
+    %%PAPERS_NAV%%
     ['/', 'View site', 'Open the public website'],
   ];
   // Icons for the pages people check most on GitHub and Cloudflare: [address, hover text, picture].
@@ -67,6 +74,10 @@
       filter: drop-shadow(0 0 .7px rgba(255, 220, 90, 1)) drop-shadow(0 0 2.2px rgba(255, 170, 40, .85)); }
     /* After 5 seconds it bursts into fireworks (a canvas over the window), then fades back in at home. */
     li.brand img.gone { opacity: 0; transition: none; }
+    li.flag a { padding: 9px 10px 6px 0; border-bottom: 0; }
+    li.flag img { display: block; width: 36px; height: 24px; object-fit: cover; border: 1px solid var(--line); transition: transform .3s ease; transform-origin: 0 0; }
+    li.flag a:hover img, li.flag a:focus-visible img { transform: scale(2.2); box-shadow: 0 6px 18px rgb(0 0 0 / .25); }
+    @media (prefers-reduced-motion: reduce) { li.flag img { transition: none; } }
     canvas.fireworks { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2; }
     @media (prefers-reduced-motion: reduce) { li.brand img, li.brand img.big { transition: none; translate: none; rotate: none; scale: none; } }
     /* Colors and font from /admin/admin.css (the editor's look), which every admin page loads. */
@@ -87,7 +98,7 @@
     a:hover { color: var(--fg); }
     a[aria-current] { color: var(--fg); font-weight: 600; border-bottom-color: var(--accent); }
     a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
-  </style><nav aria-label="Site tools"><ul><li class="brand"><a href="/admin/" tabindex="-1" aria-hidden="true" title="Site tools"><img src="/favicon.svg" alt=""></a></li>${links.filter(([href]) => href !== '/').map(([href, label, tip]) =>
+  </style><nav aria-label="Site tools"><ul><li class="brand"><a href="/admin/" tabindex="-1" aria-hidden="true" title="Site tools"><img src="/favicon.svg" alt=""></a></li>${flagItem()}${links.filter(([href]) => href !== '/').map(([href, label, tip]) =>
     `<li><a href="${href}" title="${tip}"${current(href) ? ' aria-current="page"' : ''}>${label}</a></li>`).join('')}
     ${outside.map(([href, tip, svg], i) =>
     `<li${i ? '' : ' class="out1"'}><a class="icon" href="${href}" target="_blank" rel="noopener" title="${tip} (new tab)" aria-label="${tip}">${svg}</a></li>`).join('')}
