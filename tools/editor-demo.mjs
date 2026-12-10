@@ -18,7 +18,12 @@ export function writeEditorDemo({ root, out, name }) {
     .map((f) => relative(root, f).replace(/\\/g, '/'));
   for (const rel of files) {
     mkdirSync(dirname(join(dir, 'seed', rel)), { recursive: true });
-    cpSync(join(root, rel), join(dir, 'seed', rel));
+    // The demo is public: the roster's private fields (ADR-0026) stay out of it.
+    if (rel === 'src/data/leadership.json') {
+      const data = JSON.parse(readFileSync(join(root, rel), 'utf8'));
+      data.people = (data.people ?? []).map(({ email, sponsor, evidence, ...p }) => p);
+      writeFileSync(join(dir, 'seed', rel), JSON.stringify(data, null, 2));
+    } else cpSync(join(root, rel), join(dir, 'seed', rel));
   }
   writeFileSync(join(dir, 'seed', 'files.json'), JSON.stringify({ files }));
 

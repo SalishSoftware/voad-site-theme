@@ -97,6 +97,36 @@ GitHub gives you, as is), optional `GITHUB_APP_INSTALLATION_ID`. The App needs C
 the site's repo. `SIGNIN_FROM` must be on a domain onboarded to Cloudflare Email Service (Workers Paid).
 Leave out `ACCESS_AUD`, which would hand `/admin` to Cloudflare Access instead.
 
+## Roster: who may change the site (ADR-0026)
+
+`src/data/leadership.json` is the one list of who holds which role. Besides the public fields (name,
+role, org, phone, contact, photo, bio), each person may carry private roster fields, edited under
+Lists > Leadership and never shown on the site or in the editor demo:
+
+| Field | Meaning |
+|---|---|
+| `show` | `false` keeps them off the Leadership page (e.g. the webmaster) |
+| `status` | `active` (default), `pending` (not shown, no access), `lapsed` (shown "Term ended", no access), `ended` (not shown) |
+| `starts`, `term_ends` | YYYY-MM-DD. Access ends by itself `grace_days` (top-level, default 60) after `term_ends` |
+| `access` | `none` (default), `editor`, or `admin` (editor plus the quarterly access report) |
+| `email`, `sponsor`, `evidence` | Needed for any access: the sign-in address, who confirmed the role, what it rests on |
+
+Every build checks the roster (bad data stops the build, so rights never change on a mistake) and
+writes the Worker's `EDITORS` var in `wrangler.jsonc` from it, each entry with its `until` date; the
+Worker refuses sign-in after that date even if nobody publishes. On the Leadership page a term past its
+grace period shows "Term ended" (as of the last build).
+
+```sh
+npx voad-roster                 # everyone's access and what's missing
+npx voad-roster report          # the quarterly report text
+npx voad-roster access <policy-id> [--apply] [--token-file <path>]   # sites on Cloudflare Access: match the policy's emails to the roster
+```
+
+Quarterly report: add `"triggers": { "crons": ["0 15 1 1,4,7,10 *"] }` and vars `SITE_HOST` and
+`REPORT_TO` (copy, comma-separated) to `wrangler.jsonc`; the Worker emails every admin through the
+`EMAIL` binding. Roster v1 trusts the site's editors to keep the list honest; sponsors and two-person
+approval for admins come with the D1 roster (ADR-0026, ROADMAP 2.8).
+
 ## Using it
 
 ```js

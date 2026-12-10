@@ -250,6 +250,15 @@ collections:
               - { name: contact, label: Email or contact page, widget: string, required: false, hint: "Optional. An email address, or a page such as /contact-us/. Shows as a mail button." }
               - { name: photo, label: Photo, widget: image, required: false, media_folder: /src/assets/leadership, public_folder: /src/assets/leadership, hint: "Optional. Shown round, above the name." }
               - { name: bio, label: About this person, widget: markdown, required: false, hint: "Optional. Opens when a visitor clicks “About …” on the card." }
+              # Roster (ADR-0026): who may change the site, and for how long. Never shown on the site.
+              - { name: show, label: Show on the Leadership page, widget: boolean, required: false, default: true, hint: "Untick for people who only help with the website, such as the webmaster." }
+              - { name: status, label: Status, widget: select, required: false, default: active, options: [{ label: "Active", value: active }, { label: "Pending: not confirmed yet (not shown, no access)", value: pending }, { label: "Lapsed: term over, not renewed (shown as Term ended, no access)", value: lapsed }, { label: "Ended: replaced or stepped down (not shown, no access)", value: ended }] }
+              - { name: starts, label: Role began, widget: datetime, time_format: false, format: YYYY-MM-DD, required: false }
+              - { name: term_ends, label: Term ends, widget: datetime, time_format: false, format: YYYY-MM-DD, required: false, hint: "Website access ends by itself 60 days after this date unless the term is renewed (change the date)." }
+              - { name: access, label: Website access, widget: select, required: false, default: none, options: [{ label: "None", value: none }, { label: "Editor: can change the site", value: editor }, { label: "Admin: can change the site and gets the quarterly access report", value: admin }], hint: "Takes effect when the site next publishes. Needs the private email, confirmed by and evidence below." }
+              - { name: email, label: Private email (for sign-in), widget: string, required: false, pattern: ['^([^@\s]+@[^@\s]+\.[^@\s]+)?$', "An email address"], hint: "Not shown on the site. Sign-in codes go here." }
+              - { name: sponsor, label: Confirmed by, widget: string, required: false, hint: "Who confirmed this role: a current admin, the board, National. Not shown on the site." }
+              - { name: evidence, label: Evidence, widget: string, required: false, hint: "What it rests on: minutes of the election, National's list, the organization's email domain. Not shown on the site." }
       - name: minutes
         label: Meeting minutes
         file: src/data/minutes.json

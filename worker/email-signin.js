@@ -34,14 +34,19 @@ function same(a, b) {
   return diff === 0;
 }
 
-/** The site's editors, from the EDITORS var: [{ email, name }]. */
-export function editors(env) {
+/** Everyone in the EDITORS var (written from the roster by voad-roster, ADR-0026): [{ email, name, role?, until?, admin? }]. */
+export function editorEntries(env) {
   try {
-    return (JSON.parse(env.EDITORS || '[]')).filter((e) => e?.email).map((e) => ({ email: String(e.email).trim().toLowerCase(), name: String(e.name || e.email).trim() }));
+    return (JSON.parse(env.EDITORS || '[]')).filter((e) => e?.email).map((e) => ({ ...e, email: String(e.email).trim().toLowerCase(), name: String(e.name || e.email).trim() }));
   } catch {
     console.error('EDITORS is not valid JSON');
     return [];
   }
+}
+/** The site's editors today: an entry whose `until` date has passed has lapsed, even before the next publish. */
+export function editors(env) {
+  const today = new Date().toISOString().slice(0, 10);
+  return editorEntries(env).filter((e) => !e.until || e.until >= today);
 }
 const findEditor = (env, email) => editors(env).find((e) => e.email === String(email || '').trim().toLowerCase());
 

@@ -18,6 +18,7 @@ import { applyFlair } from './tools/flair.mjs';
 import { checkLocalLinks } from './tools/local-links.mjs';
 import { writeEditorDemo } from './tools/editor-demo.mjs';
 import { fixedPages } from './tools/fixed-pages.mjs';
+import { readRoster, syncEditors } from './tools/roster.mjs';
 
 const THEME = dirname(fileURLToPath(import.meta.url));
 const THEME_PUBLIC = join(THEME, 'public');
@@ -124,6 +125,10 @@ export default function voad(o) {
         const problems = checkEditor(root, (rel) => themeFile(rel)?.toString() ?? readFileSync(join(root, 'public', rel), 'utf8'));
         if (problems.length) throw new Error(`Editor settings check failed:\n${problems.join('\n')}`);
         logger.info(`Editor settings check passed (${o.repo}${preview ? ', preview: noindex' : ''})`);
+        // Roster v1 (ADR-0026): leadership.json says who may edit; a mistake in it stops the build, so rights never change on bad data.
+        const roster = readRoster(root);
+        for (const w of roster.warnings) logger.warn(`Roster: ${w}`);
+        if (roster.errors.length) throw new Error(`Roster check failed (src/data/leadership.json):\n${roster.errors.join('\n')}`);
       },
 
       // Development: serve theme files the site doesn't have.
@@ -162,6 +167,9 @@ export default function voad(o) {
           writeFileSync(tools, readFileSync(tools, 'utf8').replace('Sign in with GitHub.', 'Sign in with a code sent to your email.'));
         }
         if (o.editor === 'demo') logger.info(`Editor demo (saving off), seeded with ${writeEditorDemo({ root, out, name: o.name })} content files`);
+        // The Worker's EDITORS list comes from the roster; Workers Builds deploys right after this build.
+        const editorsSync = syncEditors(root);
+        if (editorsSync !== 'none') logger.info(`Roster: EDITORS in wrangler.jsonc ${editorsSync === 'changed' ? 'updated from' : 'matches'} the Leadership list`);
         const flair = applyFlair({ root, out, siteName: o.name });
         if (flair) logger.info(`State touches (${flair.state}) on ${flair.pages} Site tools pages and the map page`);
         const found = await buildSearch({ root, out });

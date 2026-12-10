@@ -1,7 +1,8 @@
 // Serves the static site, and handles the one thing that needs a server: sign-in for the /admin
 // editor. (The forms post to Mailchimp for now; a form handler of our own comes later.)
 
-import { emailRoutes, cookieSession, statusToken } from './email-signin.js';
+import { emailRoutes, cookieSession, statusToken, editorEntries } from './email-signin.js';
+import { sendReport } from './roster-report.js';
 
 export default {
   async fetch(request, env, ctx) {
@@ -21,6 +22,10 @@ export default {
     if (/^\/admin\/docs\/?$/.test(pathname)) return lockDown(new Response(null, { status: 302, headers: { Location: '/admin/' } }));
     if (GATED.test(pathname)) return adminGate(request, env);
     return env.ASSETS.fetch(request);
+  },
+  // Cron trigger (wrangler.jsonc "triggers"): the quarterly access report to the site's admins (ADR-0026).
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(sendReport(env, editorEntries(env)));
   },
 };
 

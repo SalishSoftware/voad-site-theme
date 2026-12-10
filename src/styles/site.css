@@ -148,6 +148,7 @@ p, ul, ol, dl { margin: 0 0 1.1em; }
 .people strong { font-family: var(--font-head); color: var(--navy); font-size: 1.1rem; }
 .people .role { font-weight: 700; color: var(--orange-dark); font-size: .95rem; }
 .people .org { color: var(--muted); }
+.people .term-ended { align-self: flex-start; font-size: .8rem; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 .6em; }
 
 .year-links { display: flex; flex-wrap: wrap; gap: .5rem; }
 .year-links a { border: 1px solid var(--line); border-radius: 999px; padding: .25rem .9rem; text-decoration: none; font-weight: 700; }
