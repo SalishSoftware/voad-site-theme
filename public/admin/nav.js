@@ -18,7 +18,7 @@
   const links = [
     // [address, label, hover text]
     ['/admin/', 'Site tools', 'Home of the admin pages: publishing status, downloads, recent changes, help and papers'],
-    ['/admin/edit/', 'Editor', 'Edit maps, pages, files and Site Settings (sign in with GitHub)'],
+    ['/admin/edit/', 'Editor', 'Edit pages, lists, files and Site Settings'],
     ['/admin/docs/editing-guide/', 'How to edit', 'Step-by-step editing guide with screenshots'],
     ['/admin/docs/how-it-works/', 'How it goes live', 'Diagram: what happens between pressing Save and the change going live'],
     %%PAPERS_NAV%%

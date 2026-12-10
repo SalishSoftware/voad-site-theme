@@ -47,7 +47,8 @@ function listFiles(dir, base = dir) {
  * @param {[string,string,number][]} [o.redirects] Old addresses: [from, to, status]
  * @param {{path: string, title: string, blurb?: string, nav?: string}[]} [o.papers] The site's own papers in public/admin/docs/
  *   (check-ins, agreement, vision...), listed on Site tools; those with nav also go in its menu bar
- * @param {'github'|'demo'} [o.editor] 'demo': the editor runs on a test backend seeded with the site's content, saving off
+ * @param {'github'|'email'|'demo'} [o.editor] 'github' (default): editors sign in with GitHub. 'email': a code sent by email
+ *   (Worker var SIGNIN "email"; saves through a GitHub App). 'demo': a test backend seeded with the site's content, saving off
  * @param {string} [o.analytics] Cloudflare Web Analytics token (cookieless); none means no analytics script
  */
 export default function voad(o) {
@@ -63,6 +64,8 @@ export default function voad(o) {
     BASE_URL: site,
     HOST: new URL(site).host,
     FORM_HOSTS: (o.formHosts ?? []).map((h) => ` https://${h}`).join(''),
+    // Emailed-code sign-in: the editor's GitHub calls go to the site's Worker, which saves through a GitHub App.
+    BACKEND_EXTRA: o.editor === 'email' ? `  api_root: ${site}/api/github\n  graphql_api_root: ${site}/api/github/graphql` : '',
     PAPERS_SECTION: o.papers?.length
       ? `  <section>\n  <h3>Project papers</h3>\n  <ul>\n${o.papers.map((p) => `    <li><a href="${esc(p.path)}"><b>${esc(p.title)}</b><span>${esc(p.blurb ?? '')}</span></a></li>`).join('\n')}\n  </ul>\n  </section>`
       : '',
@@ -149,6 +152,10 @@ export default function voad(o) {
         const rules = redirectRules(join(root, 'src/data/site.json'), o.redirects ?? [], (m) => logger.warn(m));
         writeFileSync(join(out, '_redirects'), rules.map((r) => r.join(' ')).join('\n') + '\n');
         logger.info(`${copied} theme files, the editor and ${rules.length} redirects written`);
+        if (o.editor === 'email') {
+          const tools = join(out, 'admin', 'index.html');
+          writeFileSync(tools, readFileSync(tools, 'utf8').replace('Sign in with GitHub.', 'Sign in with a code sent to your email.'));
+        }
         if (o.editor === 'demo') logger.info(`Editor demo (saving off), seeded with ${writeEditorDemo({ root, out, name: o.name })} content files`);
         const flair = applyFlair({ root, out, siteName: o.name });
         if (flair) logger.info(`State touches (${flair.state}) on ${flair.pages} Site tools pages and the map page`);

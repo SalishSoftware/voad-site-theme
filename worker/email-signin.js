@@ -1,0 +1,329 @@
+// Emailed-code sign-in for the editor and Site tools (voad({ editor: 'email' }), Worker var SIGNIN = "email").
+//
+// 1. /api/auth (the editor's sign-in popup) and /api/login (the /admin gate) show one small page: the editor
+//    types their email address, gets a 6-digit code by email, and types it in. Only addresses in the EDITORS
+//    var get a code; everyone else sees the same "check your email" message, so the page never says who edits.
+// 2. A good code gives a signed session: a token for the editor (handed to Sveltia like a GitHub token) and a
+//    cookie for /admin. Both last SESSION_DAYS. Nothing is stored: codes and sessions are HMAC-signed with
+//    SESSION_SECRET, and wrong codes are slowed by the SIGNIN_LIMIT rate limiter.
+// 3. The editor's GitHub calls go to /api/github/* (config.yml api_root), where this Worker checks the session
+//    and forwards them to GitHub with a GitHub App installation token limited to this site's repo. Editors need
+//    no GitHub account; each commit message ends with "Edited by <name> <email>".
+//
+// Worker settings (wrangler.jsonc): vars SIGNIN "email", SIGNIN_FROM (a sender address on an Email Service
+// domain), EDITORS (JSON: [{ "email": "...", "name": "..." }]); bindings send_email EMAIL and ratelimits
+// SIGNIN_LIMIT; secrets SESSION_SECRET, GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY, optional GITHUB_APP_INSTALLATION_ID.
+
+const SESSION_DAYS = 14;
+const CODE_MINUTES = 10;
+const enc = new TextEncoder();
+const b64u = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64uText = (s) => b64u(enc.encode(s));
+const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), (c) => c.charCodeAt(0));
+const unb64uText = (s) => new TextDecoder().decode(unb64u(s));
+
+async function mac(env, text) {
+  if (!env.SESSION_SECRET) throw new Error('SESSION_SECRET is not set');
+  const key = await crypto.subtle.importKey('raw', enc.encode(env.SESSION_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64u(new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(text))));
+}
+function same(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/** The site's editors, from the EDITORS var: [{ email, name }]. */
+export function editors(env) {
+  try {
+    return (JSON.parse(env.EDITORS || '[]')).filter((e) => e?.email).map((e) => ({ email: String(e.email).trim().toLowerCase(), name: String(e.name || e.email).trim() }));
+  } catch {
+    console.error('EDITORS is not valid JSON');
+    return [];
+  }
+}
+const findEditor = (env, email) => editors(env).find((e) => e.email === String(email || '').trim().toLowerCase());
+
+// ---- sessions --------------------------------------------------------------------------------------
+async function makeSession(env, email) {
+  const exp = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
+  const body = `${b64uText(email)}.${exp}`;
+  return `v1.${body}.${await mac(env, `session|${body}`)}`;
+}
+/** The editor a session token or cookie value belongs to, or null. Removed editors lose access at once. */
+export async function readSession(env, value) {
+  const [v, who, exp, sig] = String(value || '').split('.');
+  if (v !== 'v1' || !who || !(Number(exp) > Date.now() / 1000) || !env.SESSION_SECRET) return null;
+  if (!same(sig, await mac(env, `session|${who}.${exp}`))) return null;
+  try { return findEditor(env, unb64uText(who)) ?? null; } catch { return null; }
+}
+export const SESSION_COOKIE = 'admin_session';
+export async function cookieSession(request, env) {
+  const value = (request.headers.get('Cookie') ?? '').match(new RegExp(`(?:^|; )${SESSION_COOKIE}=([^;]+)`))?.[1];
+  return readSession(env, value);
+}
+
+// ---- codes -----------------------------------------------------------------------------------------
+function sixDigits() {
+  const n = new Uint32Array(1);
+  do crypto.getRandomValues(n); while (n[0] >= 4_294_000_000); // no bias toward low codes
+  return String(n[0] % 1_000_000).padStart(6, '0');
+}
+const challengeFor = async (env, email, exp, code) => `${exp}.${await mac(env, `code|${email}|${exp}|${code}`)}`;
+
+const seen = new Map(); // fallback limiter for one Worker instance when no SIGNIN_LIMIT binding is set
+async function allowed(env, key, perMinute = 5) {
+  if (env.SIGNIN_LIMIT?.limit) return (await env.SIGNIN_LIMIT.limit({ key })).success;
+  const now = Date.now(), list = (seen.get(key) ?? []).filter((t) => now - t < 60_000);
+  list.push(now);
+  seen.set(key, list);
+  return list.length <= perMinute;
+}
+
+async function sendCode(request, env, siteName) {
+  const { email } = await request.json().catch(() => ({}));
+  const address = String(email || '').trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) return Response.json({ ok: false, message: 'Please type a whole email address.' }, { status: 400 });
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  if (!(await allowed(env, `send:${ip}`)) || !(await allowed(env, `send:${address}`, 3))) {
+    return Response.json({ ok: false, message: 'Too many codes asked for. Please wait a minute and try again.' }, { status: 429 });
+  }
+  const exp = Math.floor(Date.now() / 1000) + CODE_MINUTES * 60;
+  const editor = findEditor(env, address);
+  const code = sixDigits();
+  // Not an editor: the same answer and a challenge no code can match, and no email.
+  const challenge = await challengeFor(env, address, exp, editor ? code : crypto.randomUUID());
+  if (editor) {
+    if (!env.EMAIL?.send || !env.SIGNIN_FROM) {
+      console.error('Email sign-in: the EMAIL binding or SIGNIN_FROM is missing');
+      return Response.json({ ok: false, message: 'Sign-in by email is not connected yet. Please email voad@VashonSoftware.com.' }, { status: 503 });
+    }
+    try {
+      await env.EMAIL.send({
+        from: { email: env.SIGNIN_FROM, name: siteName },
+        to: { email: editor.email, name: editor.name },
+        subject: `${code} is your ${siteName} sign-in code`,
+        text: `Hello ${editor.name},\n\nYour code to sign in to the ${siteName} website editor is:\n\n    ${code}\n\nIt works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email; nobody can sign in without the code.\n\n${new URL(request.url).host}`,
+      });
+    } catch (e) {
+      console.error('Email sign-in: sending failed', e);
+      return Response.json({ ok: false, message: 'The code could not be sent. Please try again, or email voad@VashonSoftware.com.' }, { status: 502 });
+    }
+  }
+  return Response.json({ ok: true, challenge, message: `If ${address} can edit this site, a code is on its way. It works for ${CODE_MINUTES} minutes.` });
+}
+
+async function verifyCode(request, env) {
+  const { email, code, challenge } = await request.json().catch(() => ({}));
+  const address = String(email || '').trim().toLowerCase();
+  const typed = String(code || '').replace(/\D/g, '');
+  const [exp] = String(challenge || '').split('.');
+  if (!(await allowed(env, `verify:${address}`))) return Response.json({ ok: false, message: 'Too many tries. Please wait a minute.' }, { status: 429 });
+  if (!(Number(exp) > Date.now() / 1000)) return Response.json({ ok: false, message: 'That code has run out. Ask for a new one.' }, { status: 400 });
+  const editor = findEditor(env, address);
+  if (!editor || typed.length !== 6 || !same(challenge, await challengeFor(env, address, exp, typed))) {
+    return Response.json({ ok: false, message: 'That code doesn\u2019t match. Check the newest email and try again.' }, { status: 400 });
+  }
+  const token = await makeSession(env, editor.email);
+  return Response.json({ ok: true, token, name: editor.name }, {
+    headers: { 'Set-Cookie': `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}` },
+  });
+}
+
+// ---- the sign-in page --------------------------------------------------------------------------------
+function signInPage(request, siteName, mode, next, ready = null) {
+  const nonce = b64u(crypto.getRandomValues(new Uint8Array(16)));
+  const origin = new URL(request.url).origin;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Sign in · ${esc(siteName)}</title>
+<style nonce="${nonce}">
+body { margin: 0; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: #f4f6f8; color: #1d2430; }
+main { max-width: 26rem; margin: 8vh auto; padding: 1.8rem; background: #fff; border-radius: 10px; box-shadow: 0 6px 24px rgb(0 0 0 / .08); }
+h1 { font-size: 1.35rem; margin: 0 0 .3rem; } p { margin: .4rem 0 1rem; color: #4a5462; }
+label { display: block; font-weight: 600; margin-bottom: .3rem; }
+input { box-sizing: border-box; width: 100%; font: inherit; padding: .65rem .75rem; border: 2px solid #c8d0da; border-radius: 6px; }
+input:focus { outline: none; border-color: #1f5fa8; } input.code { font-size: 1.6rem; letter-spacing: .35em; text-align: center; }
+button { margin-top: 1rem; width: 100%; font: inherit; font-weight: 700; padding: .7rem; border: 0; border-radius: 6px; background: #1f5fa8; color: #fff; cursor: pointer; }
+button[disabled] { opacity: .6; cursor: wait; } .link { background: none; color: #1f5fa8; width: auto; padding: 0; font-weight: 600; margin-top: .8rem; text-decoration: underline; }
+.msg { min-height: 1.5em; font-weight: 600; color: #1d2430; } .msg.bad { color: #b3261e; } [hidden] { display: none !important; }
+</style></head><body><main>
+<h1>Sign in to ${esc(siteName)}</h1>
+<form id="ask"><p>We'll email you a 6-digit code. No password or GitHub account needed.</p>
+<label for="email">Your email address</label><input id="email" type="email" autocomplete="email" required autofocus>
+<button type="submit">Email me a code</button></form>
+<form id="check" hidden><p class="msg" id="sent" role="status"></p>
+<label for="code">The code from the email</label><input id="code" class="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required>
+<button type="submit">Sign in</button><button type="button" class="link" id="again">Use a different address or send a new code</button></form>
+<p class="msg" id="msg" role="alert"></p>
+</main><script nonce="${nonce}">
+const mode = ${JSON.stringify(mode)}, next = ${JSON.stringify(next)}, expected = ${JSON.stringify(origin)}, ready = ${JSON.stringify(ready).replace(/</g, '\\u003c')};
+const $ = (id) => document.getElementById(id);
+let challenge = '';
+const say = (text, bad) => { $('msg').textContent = text || ''; $('msg').classList.toggle('bad', !!bad); };
+async function post(path, body, button) {
+  button.disabled = true; say('');
+  try {
+    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' });
+    const data = await res.json().catch(() => ({ ok: false, message: 'Something went wrong. Please try again.' }));
+    if (!data.ok) say(data.message, true);
+    return data;
+  } catch { say('No connection. Please try again.', true); return { ok: false }; }
+  finally { button.disabled = false; }
+}
+function handOver(token) {
+  // The editor (Sveltia) listens for this exchange, as with GitHub sign-in. Replies go only to this site.
+  const message = 'authorization:github:success:' + JSON.stringify({ token, provider: 'github' });
+  addEventListener('message', (event) => { if (event.origin === expected && event.data === 'authorizing:github') event.source.postMessage(message, expected); });
+  if (window.opener) window.opener.postMessage('authorizing:github', expected);
+  say('Signed in. You can close this window if it stays open.');
+}
+if (ready) { $('ask').hidden = true; handOver(ready); }
+$('ask').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = await post('/api/auth/email', { email: $('email').value }, e.submitter || $('ask').querySelector('button'));
+  if (!data.ok) return;
+  challenge = data.challenge; $('sent').textContent = data.message;
+  $('ask').hidden = true; $('check').hidden = false; $('code').focus();
+});
+$('again').addEventListener('click', () => { $('check').hidden = true; $('ask').hidden = false; $('code').value = ''; say(''); $('email').focus(); });
+$('check').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = await post('/api/auth/verify', { email: $('email').value, code: $('code').value, challenge }, $('check').querySelector('button[type=submit]'));
+  if (!data.ok) return;
+  if (mode === 'page') { location.replace(next); return; }
+  handOver(data.token);
+});
+</script></body></html>`;
+  return new Response(html, {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+      'Cross-Origin-Opener-Policy': mode === 'popup' ? 'unsafe-none' : 'same-origin',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+      'X-Robots-Tag': 'noindex, nofollow',
+    },
+  });
+}
+
+// ---- GitHub App installation token -------------------------------------------------------------------
+function derLength(n) {
+  if (n < 128) return [n];
+  const bytes = [];
+  for (; n; n >>= 8) bytes.unshift(n & 255);
+  return [0x80 | bytes.length, ...bytes];
+}
+// GitHub hands out keys as PKCS#1 ("BEGIN RSA PRIVATE KEY"); Web Crypto reads PKCS#8, so wrap it.
+export function pemToPkcs8(pem) {
+  const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----|\s+/g, '')), (c) => c.charCodeAt(0));
+  if (!/BEGIN RSA PRIVATE KEY/.test(pem)) return der;
+  const algorithm = [0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00];
+  const octets = [0x04, ...derLength(der.length)];
+  const inner = 3 + algorithm.length + octets.length + der.length;
+  const out = new Uint8Array(1 + derLength(inner).length + inner);
+  out.set([0x30, ...derLength(inner), 0x02, 0x01, 0x00, ...algorithm, ...octets]);
+  out.set(der, out.length - der.length);
+  return out;
+}
+export async function appJwt(appId, pem) {
+  const key = await crypto.subtle.importKey('pkcs8', pemToPkcs8(pem), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${b64uText(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${b64uText(JSON.stringify({ iat: now - 60, exp: now + 540, iss: String(appId) }))}`;
+  return `${body}.${b64u(new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc.encode(body))))}`;
+}
+const gh = (path, init = {}) => fetch(`https://api.github.com${path}`, {
+  ...init, headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'voad-site-theme', 'X-GitHub-Api-Version': '2022-11-28', ...init.headers },
+});
+let installToken = null;
+async function installationToken(env, repo) {
+  if (installToken && installToken.repo === repo && installToken.expires - Date.now() > 5 * 60_000) return installToken.token;
+  if (!env.GITHUB_APP_ID || !env.GITHUB_APP_PRIVATE_KEY) throw new Error('Saving is not connected yet (the GitHub App settings are missing).');
+  const jwt = await appJwt(env.GITHUB_APP_ID, env.GITHUB_APP_PRIVATE_KEY);
+  const auth = { Authorization: `Bearer ${jwt}` };
+  let id = env.GITHUB_APP_INSTALLATION_ID;
+  if (!id) {
+    const res = await gh(`/repos/${repo}/installation`, { headers: auth });
+    if (!res.ok) throw new Error(`The GitHub App is not installed on ${repo} (${res.status}).`);
+    id = (await res.json()).id;
+  }
+  // Only this site's repo, and only what the editor needs.
+  const res = await gh(`/app/installations/${id}/access_tokens`, {
+    method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ repositories: [repo.split('/')[1]], permissions: { contents: 'write', metadata: 'read' } }),
+  });
+  if (!res.ok) throw new Error(`GitHub refused an installation token (${res.status}).`);
+  const data = await res.json();
+  installToken = { repo, token: data.token, expires: Date.parse(data.expires_at) };
+  return data.token;
+}
+
+// ---- the editor's GitHub API, through this Worker ----------------------------------------------------
+async function githubProxy(request, env, repo, sub) {
+  const bearer = request.headers.get('Authorization')?.match(/^(?:token|Bearer)\s+(\S+)$/i)?.[1];
+  const editor = await readSession(env, bearer);
+  if (!editor) return Response.json({ message: 'Bad credentials' }, { status: 401 });
+  if (sub === '/user') {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(editor.email)));
+    return Response.json({
+      id: new DataView(digest.buffer).getUint32(0), login: editor.email.split('@')[0].replace(/[^A-Za-z0-9-]/g, '-'),
+      name: editor.name, email: editor.email, avatar_url: '', html_url: `mailto:${editor.email}`, type: 'User', bot: false,
+    }, { headers: { 'Cache-Control': 'no-store' } });
+  }
+  const isGraphQL = sub === '/graphql';
+  const own = new RegExp(`^/repos/${repo.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}(/|$)`, 'i');
+  if (!isGraphQL && !own.test(sub) && sub !== '/rate_limit') return Response.json({ message: 'Not Found' }, { status: 404 });
+  let body = ['GET', 'HEAD'].includes(request.method) ? undefined : await request.text();
+  if (isGraphQL && body && body.includes('createCommitOnBranch')) {
+    // The App makes the commit; the message says who made the change.
+    try {
+      const q = JSON.parse(body);
+      const msg = q.variables?.input?.message;
+      if (msg) msg.body = `${msg.body ? `${msg.body}\n\n` : ''}Edited by ${editor.name} <${editor.email}>`;
+      body = JSON.stringify(q);
+    } catch { /* leave it as sent */ }
+  }
+  let token;
+  try { token = await installationToken(env, repo); } catch (e) { return Response.json({ message: e.message }, { status: 503 }); }
+  const url = new URL(request.url);
+  const upstream = await gh(`${sub}${url.search}`, {
+    method: request.method, body,
+    headers: { Authorization: `Bearer ${token}`, Accept: request.headers.get('Accept') ?? 'application/vnd.github+json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+  });
+  // App tokens don't report the person's permissions on the repo, and the editor checks them before it
+  // lets anyone save: a signed-in editor may save, so say so.
+  if (request.method === 'GET' && upstream.ok && sub.toLowerCase() === `/repos/${repo}`.toLowerCase()) {
+    const data = await upstream.json();
+    data.permissions = { admin: false, maintain: false, push: true, triage: true, pull: true };
+    return Response.json(data, { headers: { 'Cache-Control': 'no-store' } });
+  }
+  const headers = new Headers();
+  for (const h of ['content-type', 'etag', 'last-modified', 'link', 'x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-reset']) {
+    const v = upstream.headers.get(h);
+    if (v) headers.set(h, v);
+  }
+  headers.set('Cache-Control', 'no-store');
+  return new Response(upstream.body, { status: upstream.status, headers });
+}
+
+/** Handles the sign-in and editor API routes; null for anything else. */
+export async function emailRoutes(request, env, { siteName, repo, adminPath }) {
+  const url = new URL(request.url);
+  const { pathname } = url;
+  if (pathname === '/api/auth' && request.method === 'GET') {
+    const editor = await cookieSession(request, env);
+    return signInPage(request, siteName, 'popup', '/admin/edit/', editor ? await makeSession(env, editor.email) : null);
+  }
+  if (pathname === '/api/login' && request.method === 'GET') return signInPage(request, siteName, 'page', adminPath(url.searchParams.get('next')));
+  if (pathname === '/api/auth/email' && request.method === 'POST') return sendCode(request, env, siteName);
+  if (pathname === '/api/auth/verify' && request.method === 'POST') return verifyCode(request, env);
+  if (pathname === '/api/github' || pathname.startsWith('/api/github/')) {
+    // Sveltia treats a custom API root like GitHub Enterprise and adds /api/v3 (REST); GraphQL comes as /graphql.
+    const sub = pathname.slice('/api/github'.length).replace(/^\/api\/v3(?=\/|$)/, '').replace(/^\/api\/graphql$/, '/graphql') || '/';
+    return githubProxy(request, env, repo, sub);
+  }
+  return null;
+}

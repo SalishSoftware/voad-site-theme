@@ -59,12 +59,34 @@ After changing the theme, run `npm install` in the site again (or copy the chang
 |---|---|
 | `repo`, `worker`, `name` | Required: GitHub repo the editor saves to, Cloudflare Worker name, short site name |
 | `account` | Cloudflare account ID, for dashboard links on Site tools |
-| `editor` | `'demo'`: the editor runs on a test backend seeded with the site's content; saving is off |
+| `editor` | `'github'` (default): sign in with GitHub. `'email'`: a 6-digit code by email, saves through a GitHub App (below). `'demo'`: a test backend seeded with the site's content; saving is off |
 | `preview` | Keep search engines out (default `true`; `PREVIEW=0` turns it off) |
 | `formHosts` | Extra form-action hosts for the CSP (e.g. a Mailchimp list host) |
 | `redirects` | Old addresses: `[from, to, status]` |
 | `papers` | The site's own papers in `public/admin/docs/`, listed on Site tools: `{ path, title, blurb, nav }` |
 | `analytics` | Cloudflare Web Analytics token (cookieless) |
+
+## Emailed-code sign-in (`editor: 'email'`)
+
+Editors type their email address, get a 6-digit code, and are signed in to Site tools and the editor
+for 14 days; they need no GitHub account. Only addresses in the `EDITORS` list get a code (anyone else
+sees the same "check your email" message). Codes and sessions are signed, not stored; wrong codes are
+rate-limited. The editor's GitHub calls go to `/api/github/*` on the site's Worker, which forwards them
+with a GitHub App token limited to the site's repo; each commit message ends "Edited by <name> <email>".
+
+In the site's `wrangler.jsonc`:
+
+```jsonc
+"vars": { "SIGNIN": "email", "SIGNIN_FROM": "sign-in@example.org",
+          "EDITORS": "[{\"email\":\"pat@example.org\",\"name\":\"Pat\"}]" },
+"send_email": [{ "name": "EMAIL" }],
+"ratelimits": [{ "name": "SIGNIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
+```
+
+Secrets: `SESSION_SECRET` (any long random string), `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` (the .pem
+GitHub gives you, as is), optional `GITHUB_APP_INSTALLATION_ID`. The App needs Contents read and write on
+the site's repo. `SIGNIN_FROM` must be on a domain onboarded to Cloudflare Email Service (Workers Paid).
+Leave out `ACCESS_AUD`, which would hand `/admin` to Cloudflare Access instead.
 
 ## Using it
 

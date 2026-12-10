@@ -31,7 +31,9 @@
     try {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
       const method = (init?.method || (typeof input === 'object' && input.method) || 'GET').toUpperCase();
-      if (response.ok && url.startsWith('https://api.github.com/') && isSave(url, method, init?.body)) saved();
+      // GitHub directly, or through the site's Worker (emailed-code sign-in: /api/github/...).
+      const github = url.startsWith('https://api.github.com/') || new URL(url, location.href).pathname.startsWith('/api/github/');
+      if (response.ok && github && isSave(url, method, init?.body)) saved();
     } catch {
       // Never let a notice get in the way of a save.
     }

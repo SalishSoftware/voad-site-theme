@@ -1,6 +1,6 @@
 {
   "name": "@voad/site-theme",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Shared State VOAD website theme: an Astro integration with the layout, pages, lists, editor (Sveltia) and the Worker for editor sign-in. State repos hold only content (ADR-0023, ADR-0024).",
   "license": "MIT",
   "type": "module",

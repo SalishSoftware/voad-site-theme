@@ -8,6 +8,7 @@ backend:
   branch: main
   base_url: %%BASE_URL%%
   auth_endpoint: api/auth
+%%BACKEND_EXTRA%%
 
 logo:
   src: /favicon.svg
