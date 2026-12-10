@@ -20,7 +20,7 @@ export default {
 // Everything under /admin (the tools page, the editor, its settings, and the project papers under
 // /admin/docs) is shown only to people who can edit the site's repo on GitHub. They sign in once with
 // the same GitHub app the editor uses; a signed cookie then lasts SESSION_DAYS.
-// Per site, from wrangler.jsonc vars: EDITOR_REPO ('SalishSoftware/wavoad-org') and SITE_NAME.
+// Per site, from wrangler.jsonc vars: EDITOR_REPO ('your-org/xx-voad') and SITE_NAME.
 let EDITOR_REPO = '';
 let SITE_NAME = 'State VOAD';
 const SESSION_COOKIE = 'admin_session';
