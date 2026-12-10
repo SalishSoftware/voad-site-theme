@@ -36,7 +36,8 @@ Code only: no state's content lives in this repository.
   into `dist/_redirects`.
 - **Worker** (`worker/index.js`): GitHub sign-in for the editor (`/api/auth`, `/api/callback`), the
   `/admin` gate (repo editors only), `/admin/status.json`. Secrets per site: `GITHUB_CLIENT_ID`,
-  `GITHUB_CLIENT_SECRET`, `GITHUB_STATUS_TOKEN`.
+  `GITHUB_CLIENT_SECRET`, `GITHUB_STATUS_TOKEN`. With vars `ACCESS_TEAM` and `ACCESS_AUD` the `/admin` gate
+  trusts Cloudflare Access instead (it checks the Access token's signature).
 - **Search:** `/search/`, a Pagefind index of every page and the text of every PDF, built after each build
   (PDF text cached in the site's `.cache/`; git-ignore it). Search button and language menu in the header.
 - **After each build:** state touches on Site tools (from `flair.json`), the editor demo (`editor: 'demo'`),
