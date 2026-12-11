@@ -6,12 +6,15 @@ import { getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Cards from './Cards.astro';
 import NewsList from './voad/NewsList.astro';
-import { newsPage } from '../lib/news';
+import { newsPage, showPage } from '../lib/news';
+import EventList from './voad/EventList.astro';
 import { findImage, markdown, finishHtml, tabAttrs } from '../lib/content';
 
 interface Props { page: CollectionEntry<'pages'> }
 const { page } = Astro.props;
-const { hero, intro, principles, band, cards, cards_eyebrow, cards_heading, description, news_heading, news_count } = page.data;
+const { hero, intro, principles, band, cards, cards_eyebrow, cards_heading, description, news_heading, news_count, events_heading, events_count } = page.data;
+// "All events" goes to the first page set to show the calendar.
+const calendarPage = events_count ? await showPage('calendar') : '';
 const allNews = news_count ? await newsPage() : '';
 
 const picture = async (path: string | null | undefined, widths: number[], sizes: string) => {
@@ -71,6 +74,16 @@ const bandButtonClass = (i: number) => (i === 0 ? 'btn btn-primary' : 'btn btn-g
         {cards_eyebrow && <p class="eyebrow center">{cards_eyebrow}</p>}
         {cards_heading && <h2 class="center">{cards_heading}</h2>}
         <Cards cards={cards} />
+      </div>
+    </section>
+  ) : null}
+
+  {events_count ? (
+    <section class="section home-events">
+      <div class="container prose">
+        <h2>{events_heading || 'Coming up'}</h2>
+        <EventList count={events_count} level="h3" />
+        {calendarPage && <p><a class="btn btn-primary" href={calendarPage}>All events</a></p>}
       </div>
     </section>
   ) : null}

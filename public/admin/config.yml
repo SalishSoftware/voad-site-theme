@@ -121,6 +121,8 @@ collections:
               - { name: buttons, label: Buttons, label_singular: button, widget: list, required: false, summary: "{{fields.label}}  →  {{fields.link}}", fields: *button_fields }
           - { name: news_heading, label: News heading, widget: string, required: false, hint: "Heading over the newest news posts, for example: News updates" }
           - { name: news_count, label: How many news posts to show, widget: number, value_type: int, min: 0, max: 12, required: false, hint: "0 or empty: no news on the home page." }
+          - { name: events_heading, label: Events heading, widget: string, required: false, hint: "Heading over the next few events, for example: Coming up" }
+          - { name: events_count, label: How many events to show, widget: number, value_type: int, min: 0, max: 12, required: false, hint: "0 or empty: no events on the home page. Events come from the calendar (Site Settings) and Lists > Events." }
       # The other pages are listed from the site's own src/content/pages files, in menu order, each with
       # its fields written out (tools/fixed-pages.mjs): YAML aliases are capped at 100 per file.
 %%FIXED_PAGES%%
@@ -276,6 +278,27 @@ collections:
               - { name: month, label: Month, widget: string, pattern: ['^\d{4}-\d{2}$', "Year and month, for example 2026-02"], hint: "Year and month, for example 2026-02 for February 2026." }
               - { name: note, label: Note, widget: string, required: false, hint: "Optional, shown in brackets, for example: restated" }
               - { name: file, label: Minutes file (PDF), widget: file, required: false, media_folder: /public/files/minutes, public_folder: /files/minutes }
+      - name: events
+        label: Events
+        file: src/data/events.json
+        format: json
+        fields:
+          - name: events
+            label: Events
+            label_singular: event
+            widget: list
+            add_to_top: true
+            summary: "{{fields.date}}  {{fields.title}}"
+            hint: "Events to show besides the calendar's (Site Settings > General: Calendar address). Most states add events to their Google Calendar instead; use this for a state without one. Past events drop off the site by themselves."
+            fields:
+              - { name: title, label: Title, widget: string }
+              - { name: date, label: Date, widget: datetime, time_format: false, format: YYYY-MM-DD }
+              - { name: time, label: Start time, widget: string, required: false, pattern: ['^([01]?\d|2[0-3]):[0-5]\d$', "24-hour time, for example 13:30"], hint: "24-hour time, for example 13:30. Empty: all day." }
+              - { name: end_time, label: End time, widget: string, required: false, pattern: ['^([01]?\d|2[0-3]):[0-5]\d$', "24-hour time, for example 15:00"] }
+              - { name: end_date, label: Last day, widget: datetime, time_format: false, format: YYYY-MM-DD, required: false, hint: "Only for events over several days." }
+              - { name: location, label: Where, widget: string, required: false, hint: "A street address (gets a map link) or a meeting link such as a Zoom address (gets a Join online button)." }
+              - { name: details, label: Details, widget: text, required: false }
+              - { name: link, label: Link for more, widget: string, required: false, hint: "For example a registration page." }
       - name: forms
         label: Forms
         file: src/data/forms.json
@@ -341,7 +364,9 @@ collections:
           - { name: footer_about, label: Footer text, widget: markdown, required: false }
           - { name: footer_motto, label: Footer bottom line, widget: string, required: false }
           - { name: meeting_schedule, label: Meeting schedule, widget: string, required: false, hint: "Typing {{meeting_schedule}} in any page text shows this." }
-          - { name: calendar_embed, label: Google Calendar embed address, widget: string, required: false, hint: "From Google Calendar > Settings > Integrate calendar > Embed code (the src address only).", pattern: ['^(https://calendar\.google\.com/\S+)?$', "An address starting with https://calendar.google.com/"] }
+          - { name: calendar_ics, label: Calendar address, widget: string, required: false, hint: "Your public Google Calendar: in Google Calendar, Settings > your calendar > Integrate calendar > Public address in iCal format (or just the Calendar ID). Any calendar with an .ics address works. The calendar must be public with all event details shown. Pages set to show the Calendar list it; new events appear within about 10 minutes." }
+          - { name: timezone, label: Time zone, widget: select, required: false, options: [America/New_York, America/Chicago, America/Denver, America/Phoenix, America/Los_Angeles, America/Anchorage, Pacific/Honolulu, America/Puerto_Rico, Pacific/Guam, Pacific/Pago_Pago], hint: "Event times show in this zone. Empty: the calendar's own." }
+          - { name: calendar_embed, label: Google Calendar month view address, widget: string, required: false, hint: "Optional: Google Calendar > Settings > Integrate calendar > Embed code (the src address only). The calendar page links to it as month view.", pattern: ['^(https://calendar\.google\.com/\S+)?$', "An address starting with https://calendar.google.com/"] }
           - { name: hosts, label: This site's own addresses, widget: list, hint: "Links to these open in the same tab. Vashon Software looks after this." }
           - name: redirects
             label: Redirects

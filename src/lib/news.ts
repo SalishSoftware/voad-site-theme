@@ -29,8 +29,11 @@ export async function getPosts() {
     .map((p) => ({ id: p.id, href: `/${p.id}/`, title: p.data.title, date: p.data.date ?? '', dateLabel: longDate(p.data.date), excerpt: p.data.excerpt || firstText(p.body ?? ''), post: p }));
 }
 
-/** Where "All news" goes: the first page set to show news, else /news/. */
-export async function newsPage(): Promise<string> {
-  const page = (await getCollection('pages')).find((p) => p.data.show === 'news');
-  return page ? `/${(page.data.path ?? page.id.replace(/^own\//, '')).replace(/^\/+|\/+$/g, '')}/` : '/news/';
+/** The address of the first page set to show a list (news, calendar...), else fallback. */
+export async function showPage(show: string, fallback = ''): Promise<string> {
+  const page = (await getCollection('pages')).find((p) => p.data.show === show);
+  return page ? `/${(page.data.path ?? page.id.replace(/^own\//, '')).replace(/^\/+|\/+$/g, '')}/` : fallback;
 }
+
+/** Where "All news" goes: the first page set to show news, else /news/. */
+export const newsPage = () => showPage('news', '/news/');

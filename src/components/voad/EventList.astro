@@ -1,0 +1,30 @@
+---
+// Coming events from the site's calendar feed and Lists > Events (src/lib/events.mjs). Written at
+// build time; /js/events.js then asks the Worker (/api/events) for the latest, so events added to the
+// calendar show up between publishes. Each event gets "Add to my calendar".
+import { siteEvents, calendarFeed } from '../../lib/site-events';
+import { eventsHtml, zoneName } from '../../lib/events-html.mjs';
+import site from '../../lib/site';
+
+interface Props { count?: number | null; level?: 'h2' | 'h3'; subscribe?: boolean }
+const { count, level = 'h2', subscribe = false } = Astro.props;
+const { events, tz } = await siteEvents();
+const html = eventsHtml(events, { tz, count: count ?? undefined, level });
+const feed = calendarFeed();
+// Google calendars: "Add to Google Calendar" opens the subscribe page; any calendar: its .ics address.
+const googleId = feed.match(/calendar\.google\.com\/calendar\/ical\/([^/]+)\/public\//)?.[1];
+const googleAdd = googleId ? `https://calendar.google.com/calendar/u/0/r?cid=${googleId}` : '';
+---
+<div class="events-wrap" data-events-count={count ?? ''} data-events-level={level}>
+  {!count && <p class="events-zone">Times are {zoneName(tz)}.</p>}
+  <div class="events-list" set:html={html} />
+  {subscribe && feed && (
+    <p class="events-subscribe">
+      Follow this calendar in your own:
+      {googleAdd && <><a href={googleAdd} target="_blank" rel="noopener">Google Calendar</a> · </>}
+      <a href={feed.replace(/^https:/, 'webcal:')}>Outlook, Apple and others</a>
+      {site.calendar_embed && <> · <a href={site.calendar_embed} target="_blank" rel="noopener">month view</a></>}
+    </p>
+  )}
+</div>
+<script is:inline src="/js/events.js" defer></script>

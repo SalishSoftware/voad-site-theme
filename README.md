@@ -152,7 +152,7 @@ theme, delete the site's `node_modules/@voad/site-theme` and run `npm install` a
 
 ## Not in yet
 
-An events feed, member sign-in,
+Member sign-in,
 shared National pages, rebuild records (missing files, sources).
 
 ## License
@@ -169,3 +169,16 @@ link and Turnstile checks, keeps every answer in D1 (`FORMS_DB`; doubtful ones m
 and emails the rest from `FORMS_FROM` through `EMAIL` with Reply-To set to the sender. `FORMS_PREVIEW_TO`
 sends all of a preview's form mail to one address instead. Site tools > Form answers (`/admin/forms/`)
 lists them, with a CSV download. A mistake in forms.json stops the build.
+
+## Events (0.8.0)
+
+Events come from the state's calendar feed, Site Settings `calendar_ics` (a Google Calendar's public iCal
+address, its calendar id, or any `.ics`/`webcal:` address; the older `calendar_embed` address works too),
+plus `src/data/events.json` (editor: Lists > Events) for states without a calendar. `timezone` (Site
+Settings) sets the zone; empty means the calendar's own. `src/lib/events.mjs` reads both (repeating events
+written out, cancelled and "Busy" free/busy blocks left out); `src/lib/events-html.mjs` writes the list.
+A page with `show: calendar` lists up to 60 coming events by month, with "Add to my calendar" (.ics) and
+subscribe links; the home page shows the next `events_count`. The build writes the list into the page and
+leaves `admin/events-source.json`; `/js/events.js` then asks the Worker's `GET /api/events` (cached 10
+minutes) for a fresh list, so calendar changes show without a publish. A feed that can't be read leaves a
+build warning and the typed events; a bad typed event stops the build.

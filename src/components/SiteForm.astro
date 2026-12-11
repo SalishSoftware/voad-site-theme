@@ -15,7 +15,7 @@ const key = (label: string) => String(label ?? '').toLowerCase().normalize('NFKD
 const auto: Record<string, string> = { email: 'email', phone: 'tel', name: 'name', first_name: 'given-name', last_name: 'family-name', organization: 'organization' };
 const inputType: Record<string, string> = { text: 'text', email: 'email', phone: 'tel', url: 'url', date: 'date', number: 'number' };
 const intro = await markdown(form?.intro);
-const thanks = await markdown(form?.thanks || 'Thank you. Your message was sent.');
+const thanks = await markdown(form?.thanks || 'Thank you. We will be in touch.');
 const sitekey = __VOAD_TURNSTILE__;
 const fid = (f: Field) => `f-${id}-${key(f.label)}`;
 ---
@@ -61,7 +61,11 @@ const fid = (f: Field) => `f-${id}-${key(f.label)}`;
       <button type="submit" class="btn btn-accent">{form.button || 'Send'}</button>
       <p class="form-status" role="status" aria-live="polite"></p>
     </form>
-    <div class="form-thanks" hidden set:html={thanks} tabindex="-1" />
+    <div class="form-thanks" hidden tabindex="-1" role="status">
+      <p class="form-thanks-head"><span aria-hidden="true">✓</span> Sent</p>
+      <div set:html={thanks} />
+      <button type="button" class="form-again" hidden>Send another</button>
+    </div>
   </section>
 ) : (
   <p class="help">(The form “{id}” is not in Lists &gt; Forms.)</p>

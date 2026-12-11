@@ -5,6 +5,7 @@ import { getCollection } from 'astro:content';
 import { getImage } from 'astro:assets';
 import DocList from './DocList.astro';
 import NewsList from './NewsList.astro';
+import EventList from './EventList.astro';
 import MailchimpForm from '../MailchimpForm.astro';
 import site from '../../lib/site';
 import { findImage, markdown, finishHtml, opensNewTab } from '../../lib/content';
@@ -115,11 +116,7 @@ const contactLabel = (c: string) => (c.startsWith('mailto:') ? c.slice(7) : c.in
 
 {show === 'news' && <NewsList />}
 
-{show === 'calendar' && site.calendar_embed && (
-  <div class="calendar-frame">
-    <iframe title={`${site.title} calendar`} src={site.calendar_embed} loading="lazy"></iframe>
-  </div>
-)}
+{show === 'calendar' && <EventList subscribe />}
 
 {show === 'contact_form' && <MailchimpForm source="contact" />}
 {show === 'membership_form' && <MailchimpForm source="membership" />}

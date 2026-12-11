@@ -13,7 +13,7 @@ const { data } = page;
 const body = await finishHtml(page.rendered?.html ?? '');
 const after = await markdown(data.after);
 // Wide lists use the full width; the others sit in the text column.
-const wide = ['members', 'leadership', 'calendar'].includes(data.show ?? '');
+const wide = ['members', 'leadership'].includes(data.show ?? '');
 ---
 <Base title={fill(data.title)} heading={data.heading ? fill(data.heading) : undefined} lede={data.lede ? fill(data.lede) : undefined} description={data.description}>
   {body.trim() && <div class:list={['container', { prose: !data.wide, 'wide-text': data.wide }]} set:html={body} />}

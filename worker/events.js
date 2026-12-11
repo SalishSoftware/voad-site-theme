@@ -1,0 +1,28 @@
+// /api/events: the site's events list, fresh from its calendar feed (cached for 10 minutes), as the
+// same HTML the build wrote (src/lib/events-html.mjs). The build leaves the feed address, time zone and
+// typed events in /admin/events-source.json; without that file the site has no events and this answers 404.
+import { loadEvents } from '../src/lib/events.mjs';
+import { eventsHtml } from '../src/lib/events-html.mjs';
+
+const SOURCE = '/admin/events-source.json';
+const TTL = 600;
+
+export async function serveEvents(request, env, ctx) {
+  const url = new URL(request.url);
+  const count = Math.min(Math.max(parseInt(url.searchParams.get('count') ?? '', 10) || 0, 0), 50);
+  const level = url.searchParams.get('level') === 'h3' ? 'h3' : 'h2';
+  // One cache entry per list shape; the query is normalized so visitors can't fill the cache.
+  const key = new Request(`${url.origin}/api/events?count=${count}&level=${level}`);
+  const cache = caches.default;
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const src = await env.ASSETS.fetch(new Request(`${url.origin}${SOURCE}`));
+  if (!src.ok) return Response.json({ error: 'no events on this site' }, { status: 404 });
+  const { ics, tz, typed } = await src.json();
+  const r = await loadEvents({ ics, typed, tz, fetcher: (u, init) => fetch(u, { ...init, cf: { cacheTtl: TTL, cacheEverything: true } }) });
+  // A feed that failed now keeps the build's list (the page already shows it): say so, cache briefly.
+  const body = r.error ? { error: r.error } : { html: eventsHtml(r.events, { tz: r.tz, count: count || undefined, level }) };
+  const response = Response.json(body, { headers: { 'Cache-Control': `public, max-age=${r.error ? 60 : TTL}` } });
+  ctx.waitUntil(cache.put(key, response.clone()));
+  return response;
+}

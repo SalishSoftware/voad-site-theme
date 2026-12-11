@@ -28,6 +28,7 @@ const require = createRequire(import.meta.url);
 const SVELTIA = join(dirname(require.resolve('@sveltia/cms')), '..', 'dist');
 const TEXT = new Set(['.html', '.js', '.css', '.yml', '.json', '.webmanifest', '.txt', '']);
 
+const readJson = (path) => (existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {});
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Every file under dir, as paths relative to it. */
@@ -176,6 +177,14 @@ export default function voad(o) {
         }
         const formCount = writeFormSettings(root, out);
         if (formCount) logger.info(`Forms: ${formCount} written for the Worker (admin/forms-settings.json)${o.turnstile ? ', Turnstile on' : ''}`);
+        // Events: what the Worker needs to refresh the list between publishes (worker/events.js).
+        const siteJson = readJson(join(root, 'src/data/site.json'));
+        const typed = readJson(join(root, 'src/data/events.json')).events ?? [];
+        const ics = siteJson.calendar_ics || siteJson.calendar_embed || '';
+        if (ics || typed.length) {
+          writeFileSync(join(out, 'admin/events-source.json'), JSON.stringify({ ics, tz: siteJson.timezone || '', typed }));
+          logger.info(`Events: ${ics ? 'calendar feed' : 'no calendar feed'}, ${typed.length} typed (admin/events-source.json)`);
+        }
         if (o.editor === 'demo') logger.info(`Editor demo (saving off), seeded with ${writeEditorDemo({ root, out, name: o.name })} content files`);
         // The Worker's EDITORS list comes from the roster; Workers Builds deploys right after this build.
         const editorsSync = syncEditors(root);

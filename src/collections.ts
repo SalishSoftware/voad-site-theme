@@ -63,6 +63,8 @@ const pages = defineCollection({
     // Home page: how many of the newest news posts to show (0 or empty: none), under this heading.
     news_heading: text,
     news_count: z.number().int().nullish(),
+    events_heading: text,
+    events_count: z.number().int().nullish(),
   }),
 });
 
