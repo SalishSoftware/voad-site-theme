@@ -6,9 +6,14 @@ import Cards from './Cards.astro';
 import SiteForm from './SiteForm.astro';
 import { fill, finishHtml, markdown, tabAttrs } from '../lib/content';
 
-interface Props { page: CollectionEntry<'pages'> }
-const { page } = Astro.props;
+interface Props { page: CollectionEntry<'pages'> | CollectionEntry<'national'>; national?: boolean }
+const { page, national } = Astro.props;
 const { data } = page;
+// National's pages: links to National pages this state hides are left out, and the page says who keeps it.
+const hiddenNational = new Set((__VOAD_NATIONAL__?.pages ?? []).filter((p) => p.hidden).map((p) => `/${p.path}/`));
+const links = (data.links ?? []).filter((l: { link: string }) => !hiddenNational.has(l.link));
+const owner = national ? __VOAD_NATIONAL__ : null;
+const changed = owner?.date ? new Date(`${owner.date}T12:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '';
 
 const body = await finishHtml(page.rendered?.html ?? '');
 const after = await markdown(data.after);
@@ -33,9 +38,14 @@ const wide = ['members', 'leadership'].includes(data.show ?? '');
     </div>
   ) : null}
   {after && <div class:list={['container after after-grid', { prose: !wide }]} set:html={after} />}
-  {data.links?.length ? (
+  {links.length ? (
     <div class="container prose">
-      <div class="link-cards">{data.links.map((l: { label: string; link: string }) => <a href={l.link} {...tabAttrs(l.link)}>{l.label}</a>)}</div>
+      <div class="link-cards">{links.map((l: { label: string; link: string }) => <a href={l.link} {...tabAttrs(l.link)}>{l.label}</a>)}</div>
     </div>
   ) : null}
+  {owner && (
+    <div class="container prose">
+      <p class="owner-note">{owner.owner}{changed && ` Last changed ${changed}.`}{owner.site && <> <a href={owner.site} {...tabAttrs(owner.site)}>{owner.name} website</a></>}</p>
+    </div>
+  )}
 </Base>

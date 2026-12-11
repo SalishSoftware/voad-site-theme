@@ -367,6 +367,7 @@ collections:
           - { name: calendar_ics, label: Calendar address, widget: string, required: false, hint: "Your public Google Calendar: in Google Calendar, Settings > your calendar > Integrate calendar > Public address in iCal format (or just the Calendar ID). Any calendar with an .ics address works. The calendar must be public with all event details shown. Pages set to show the Calendar list it; new events appear within about 10 minutes." }
           - { name: timezone, label: Time zone, widget: select, required: false, options: [America/New_York, America/Chicago, America/Denver, America/Phoenix, America/Los_Angeles, America/Anchorage, Pacific/Honolulu, America/Puerto_Rico, Pacific/Guam, Pacific/Pago_Pago], hint: "Event times show in this zone. Empty: the calendar's own." }
           - { name: calendar_embed, label: Google Calendar month view address, widget: string, required: false, hint: "Optional: Google Calendar > Settings > Integrate calendar > Embed code (the src address only). The calendar page links to it as month view.", pattern: ['^(https://calendar\.google\.com/\S+)?$', "An address starting with https://calendar.google.com/"] }
+%%NATIONAL_FIELD%%
           - { name: hosts, label: This site's own addresses, widget: list, hint: "Links to these open in the same tab. Vashon Software looks after this." }
           - name: redirects
             label: Redirects

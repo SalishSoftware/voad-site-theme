@@ -75,6 +75,7 @@ After changing the theme, run `npm install` in the site again (or copy the chang
 | `redirects` | Old addresses: `[from, to, status]` |
 | `papers` | The site's own papers in `public/admin/docs/`, listed on Site tools: `{ path, title, blurb, nav }` |
 | `analytics` | Cloudflare Web Analytics token (cookieless) |
+| `national` | National VOAD's shared pages: `true` (SalishSoftware/nvoad-shared), or `{ repo, ref, dir }` (below) |
 
 ## Emailed-code sign-in (`editor: 'email'`)
 
@@ -152,8 +153,7 @@ theme, delete the site's `node_modules/@voad/site-theme` and run `npm install` a
 
 ## Not in yet
 
-Member sign-in,
-shared National pages, rebuild records (missing files, sources).
+Member sign-in, rebuild records (missing files, sources).
 
 ## License
 
@@ -192,3 +192,15 @@ site's files, so it changes without a publish. Every page has an empty `#activat
 `/js/activation.js` asks `GET /api/activation` (edge-cached 30 seconds, and remembered 1 minute per tab)
 and shows the bar above the header. Saves (`POST /admin/activation.json`, signed-in editors only, same
 origin only) record who and when; the page lists the last 20 changes.
+
+## National shared pages (0.10.0)
+
+With `national: true`, every build pulls National VOAD's own repo (SalishSoftware/nvoad-shared: `national.json`,
+`pages/*.md`, `files/`) into `.cache/national` and shows its pages at `/national-voad/` and `/national-voad/<name>/`
+(ADR-0005, ADR-0016), with a note under each that National VOAD keeps it and when it last changed. The state's
+editors can't change them; Site Settings > National pages to hide lists them, and a hidden page is left out with
+every link card to it. A state page at a National address stops the build (delete it or hide National's page);
+the editor won't make a new page at one. If GitHub can't be reached, the last copy is used with a warning.
+While the National repo is private, the site's Workers Builds settings need a build variable `NATIONAL_TOKEN`
+(read-only on that repo). National's repo rebuilds every subscribing site through their Deploy Hooks (its
+README). To work on National's pages, build a site with `NATIONAL_DIR=<folder>`. Git-ignore `.cache/`.

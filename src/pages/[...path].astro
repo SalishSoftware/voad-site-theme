@@ -9,11 +9,21 @@ import PostView from '../components/PostView.astro';
 export async function getStaticPaths() {
   const pages = (await getCollection('pages')).filter((p) => (p.data.path ?? p.id) !== 'home');
   const taken = new Set<string>();
-  const out: { params: { path: string }; props: { page?: CollectionEntry<'pages'>; post?: CollectionEntry<'posts'> } }[] = [];
+  const out: { params: { path: string }; props: { page?: CollectionEntry<'pages'> | CollectionEntry<'national'>; post?: CollectionEntry<'posts'>; national?: boolean } }[] = [];
   for (const page of pages) {
     const path = (page.data.path ?? page.id.replace(/^own\//, '')).replace(/^\/+|\/+$/g, '');
     taken.add(path);
     out.push({ params: { path }, props: { page } });
+  }
+  // National VOAD's shared pages (ADR-0005): at the addresses tools/national.mjs worked out, less the ones this
+  // state hides. The build already stopped if a state page sits at one of these addresses.
+  const shared = new Map((__VOAD_NATIONAL__?.pages ?? []).filter((p) => !p.hidden).map((p) => [p.id, p.path]));
+  for (const page of shared.size ? await getCollection('national') : []) {
+    const path = shared.get(page.id);
+    if (!path) continue;
+    if (taken.has(path)) throw new Error(`/${path}/ is both a state page and National VOAD's page "${page.data.title}"`);
+    taken.add(path);
+    out.push({ params: { path }, props: { page, national: true } });
   }
   for (const post of await getCollection('posts')) {
     if (taken.has(post.id)) throw new Error(`News post "${post.id}" has the same address as a page; rename one of them`);
@@ -22,6 +32,6 @@ export async function getStaticPaths() {
   return out;
 }
 
-const { page, post } = Astro.props as { page?: CollectionEntry<'pages'>; post?: CollectionEntry<'posts'> };
+const { page, post, national } = Astro.props as { page?: CollectionEntry<'pages'> | CollectionEntry<'national'>; post?: CollectionEntry<'posts'>; national?: boolean };
 ---
-{page ? <PageView page={page} /> : <PostView post={post!} />}
+{page ? <PageView page={page} national={national} /> : <PostView post={post!} />}

@@ -34,7 +34,7 @@ function menuOrder(root) {
 
 /** Placeholder values for public/admin/config.yml: FIXED_PAGES (each with its fields written out), RESERVED and
  * FORM_OPTIONS (the site's forms, for a page's "Form after the text"). */
-export function fixedPages(root, redirects = []) {
+export function fixedPages(root, redirects = [], national = []) {
   const dir = join(root, 'src/content/pages');
   const pages = (existsSync(dir) ? readdirSync(dir) : [])
     .filter((f) => f.endsWith('.md') && f !== 'home.md')
@@ -58,6 +58,7 @@ export function fixedPages(root, redirects = []) {
   const taken = new Set([
     ...SYSTEM,
     ...pages.map((p) => p.addr),
+    ...national,
     ...(existsSync(posts) ? readdirSync(posts).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)) : []),
     ...redirects.map(([from]) => trim(String(from).replace(/\*.*$/, ''))).filter((p) => /^[a-z0-9][a-z0-9/._-]*$/.test(p)),
   ]);

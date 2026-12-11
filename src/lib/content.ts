@@ -82,7 +82,12 @@ export async function finishHtml(html: string): Promise<string> {
   );
   for (const tag of new Set(out.match(/<img [^>]*>/g) ?? [])) {
     const source = findImage(attr(tag, 'src'));
-    if (!source) continue;
+    if (!source) {
+      // A picture that isn't in src/assets (National's shared files, an outside address): size words still apply.
+      const title = attr(tag, 'title');
+      if (title) out = out.replaceAll(tag, tag.replace(/\stitle="[^"]*"/, imageLayout(title)));
+      continue;
+    }
     const img = await getImage({
       src: source,
       widths: [480, 800, 1200, 1600].filter((w) => w <= source.width),

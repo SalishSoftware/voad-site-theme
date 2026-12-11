@@ -20,6 +20,7 @@ import { writeEditorDemo } from './tools/editor-demo.mjs';
 import { fixedPages } from './tools/fixed-pages.mjs';
 import { readRoster, syncEditors } from './tools/roster.mjs';
 import { readForms, writeFormSettings } from './tools/forms.mjs';
+import { copyNationalFiles, fetchNational, nationalFile, nationalOptions, readNational } from './tools/national.mjs';
 
 const THEME = dirname(fileURLToPath(import.meta.url));
 const THEME_PUBLIC = join(THEME, 'public');
@@ -56,11 +57,14 @@ function listFiles(dir, base = dir) {
  * @param {string} [o.analytics] Cloudflare Web Analytics token (cookieless); none means no analytics script
  * @param {string} [o.turnstile] Turnstile sitekey for the site's own forms (src/data/forms.json); the Worker then needs the
  *   secret TURNSTILE_SECRET. Without it the forms rely on the hidden field, time and link checks.
+ * @param {boolean|string|{repo?: string, ref?: string, dir?: string}} [o.national] National VOAD's shared pages (ADR-0005):
+ *   true for National's repo (SalishSoftware/nvoad-shared), or another repo / branch / local folder. Env NATIONAL_DIR
+ *   (a local folder) overrides it, for working on National's pages. Off when left out.
  */
 export default function voad(o) {
   for (const k of ['repo', 'worker', 'name']) if (!o?.[k]) throw new Error(`voad(): "${k}" is required`);
   const preview = o.preview ?? process.env.PREVIEW !== '0';
-  let root, site, pages = {};
+  let root, site, pages = {}, national = { pages: [] };
 
   const values = () => ({
     REPO: o.repo,
@@ -78,6 +82,10 @@ export default function voad(o) {
       : '',
     // The editor's page list, from the site's own page files (tools/fixed-pages.mjs).
     ...pages,
+    // Site Settings > National pages to hide: a line in config.yml only when the site shows National's pages.
+    NATIONAL_FIELD: national.pages.length
+      ? `          - { name: national_hide, label: National pages to hide, widget: select, multiple: true, required: false, options: ${JSON.stringify(national.pages.map((p) => ({ label: `${p.title} (/${p.path}/)`, value: p.id })))}, hint: "${esc(national.meta.name)} keeps these pages up to date on every state site; you can't change them, but you can hide any you don't want. Takes effect at the next publish." }`
+      : '',
     PAPERS_NAV: (o.papers ?? []).filter((p) => p.nav).map((p) => JSON.stringify([p.path, p.nav, p.blurb ?? p.title]) + ',').join('\n    '),
   });
   // %%NAME%% in a theme file becomes the site's value.
@@ -105,7 +113,12 @@ export default function voad(o) {
         root = fileURLToPath(config.root);
         site = config.site?.replace(/\/$/, '');
         if (!site) throw new Error('astro.config.mjs needs site (the preview or live address)');
-        pages = fixedPages(root, o.redirects ?? []);
+        // National's shared pages first: they reserve their addresses, and Site Settings lists them.
+        national = readNational(root, fetchNational(root, nationalOptions(o.national), logger));
+        for (const w of national.warnings) logger.warn(`National pages: ${w}`);
+        if (national.errors.length) throw new Error(`National pages check failed:\n${national.errors.join('\n')}`);
+        if (national.source) logger.info(`National pages: ${national.pages.filter((p) => !p.hidden).length} shown, ${national.pages.filter((p) => p.hidden).length} hidden, from ${national.source.repo} ${String(national.source.commit).slice(0, 7)} (${national.source.date})`);
+        pages = fixedPages(root, o.redirects ?? [], national.pages.map((p) => p.path));
         const page = (p) => join(THEME, 'src/pages', p);
         injectRoute({ pattern: '/', entrypoint: page('index.astro') });
         injectRoute({ pattern: '/[...path]', entrypoint: page('[...path].astro') });
@@ -124,7 +137,8 @@ export default function voad(o) {
             // Keep scripts in files so the Content-Security-Policy can stay script-src 'self'.
             build: { assetsInlineLimit: 0 },
             ssr: { noExternal: ['@voad/site-theme'] },
-            define: { __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? '') },
+            define: { __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''),
+              __VOAD_NATIONAL__: JSON.stringify(national.source ? { ...national.meta, date: national.source.date, pages: national.pages } : null) },
           },
         });
         const problems = checkEditor(root, (rel) => themeFile(rel)?.toString() ?? readFileSync(join(root, 'public', rel), 'utf8'));
@@ -144,7 +158,7 @@ export default function voad(o) {
       'astro:server:setup': ({ server }) => {
         server.middlewares.use((req, res, next) => {
           const rel = decodeURIComponent((req.url ?? '').split(/[?#]/)[0]).replace(/^\/+/, '').replace(/\/$/, '/index.html');
-          const body = rel && themeFile(rel);
+          const body = rel && (themeFile(rel) ?? nationalFile(root, national, rel));
           if (!body) return next();
           const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.yml': 'text/yaml', '.json': 'application/json', '.svg': 'image/svg+xml' };
           res.setHeader('Content-Type', `${types[extname(rel)] ?? 'application/octet-stream'}; charset=utf-8`);
@@ -154,7 +168,9 @@ export default function voad(o) {
 
       'astro:build:done': async ({ dir, logger }) => {
         const out = fileURLToPath(dir);
-        pages = fixedPages(root, o.redirects ?? []);
+        pages = fixedPages(root, o.redirects ?? [], national.pages.map((p) => p.path));
+        const nationalFiles = copyNationalFiles(root, out, national);
+        if (nationalFiles) logger.info(`National pages: ${nationalFiles} files under /${national.meta.base}/files/`);
         // Theme public files, unless the site has its own copy (Astro already copied the site's).
         let copied = 0;
         for (const rel of listFiles(THEME_PUBLIC)) {

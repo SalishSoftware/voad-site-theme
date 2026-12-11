@@ -24,7 +24,13 @@ export function checkEditor(_root, read) {
   const schemaFields = (name) => {
     const start = source.search(new RegExp(`const ${name} = defineCollection\\(`));
     if (start < 0) return null;
-    const block = source.slice(start, source.indexOf('\n});', start));
+    let block = source.slice(start, source.indexOf('\n});', start));
+    // schema: pageSchema (a shared z.object, as pages and National's pages use): read that one.
+    const shared = /schema: (\w+)[,\s]/.exec(block)?.[1];
+    if (shared && shared !== 'z') {
+      const at = source.search(new RegExp(`const ${shared} = z\\.object\\(`));
+      if (at >= 0) block = 'schema: z.object({' + source.slice(at, source.indexOf('\n});', at));
+    }
     const body = block.slice(block.indexOf('schema: z.object({'));
     return new Set([...body.matchAll(/^ {4}(\w+):/gm)].map((m) => m[1]));
   };

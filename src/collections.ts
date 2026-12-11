@@ -37,9 +37,7 @@ const band = z.object({ heading: text, text, buttons }).nullish();
 // What a page shows after its text: one of the site's lists, or a form.
 export const SHOWS = ['members', 'leadership', 'minutes', 'downloads', 'calendar', 'updates', 'news', 'contact_form', 'membership_form'] as const;
 
-const pages = defineCollection({
-  loader: glob({ pattern: ['*.md', 'own/*.md'], base: './src/content/pages' }),
-  schema: z.object({
+const pageSchema = z.object({
     title: z.string(),
     // Your own pages: the web address without slashes. Fixed pages: the file name is the address.
     path: z.string().optional(),
@@ -65,7 +63,18 @@ const pages = defineCollection({
     news_count: z.number().int().nullish(),
     events_heading: text,
     events_count: z.number().int().nullish(),
-  }),
+});
+
+const pages = defineCollection({
+  loader: glob({ pattern: ['*.md', 'own/*.md'], base: './src/content/pages' }),
+  schema: pageSchema,
+});
+
+// National VOAD's shared pages (ADR-0005), fetched into .cache/national at build by tools/national.mjs. Same fields
+// as a page, plus order (National's own menu order); the state can hide them but never edit them.
+const national = defineCollection({
+  loader: glob({ pattern: '*.md', base: './.cache/national/pages' }),
+  schema: pageSchema.extend({ order: z.number().nullish() }),
 });
 
 // FYSA (situational awareness) updates, newest first.
@@ -91,4 +100,4 @@ const posts = defineCollection({
   }),
 });
 
-export const collections = { pages, updates, posts };
+export const collections = { pages, updates, posts, national };
