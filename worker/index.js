@@ -1,11 +1,12 @@
 // Serves the static site, and handles what needs a server: sign-in for the /admin editor, and the
 // site's own forms (worker/forms.js; sites may still post a sign-up form to Mailchimp), and the
-// latest events list from the site's calendar (worker/events.js).
+// latest events list from the site's calendar (worker/events.js) and the activation banner (worker/activation.js).
 
 import { emailRoutes, cookieSession, statusToken, editorEntries } from './email-signin.js';
 import { sendReport } from './roster-report.js';
 import { receiveForm, listAnswers } from './forms.js';
 import { serveEvents } from './events.js';
+import { publicActivation, adminActivation } from './activation.js';
 
 export default {
   async fetch(request, env, ctx) {
@@ -15,6 +16,7 @@ export default {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith('/api/forms/')) return lockDown(await receiveForm(request, env, { siteName: SITE_NAME }));
     if (pathname === '/api/events') return lockDown(await serveEvents(request, env, ctx));
+    if (pathname === '/api/activation') return lockDown(await publicActivation(request, env, ctx));
     // Emailed-code sign-in (vars SIGNIN = "email"): its own sign-in page, and the editor's GitHub calls go through here.
     if (env.SIGNIN === 'email' && pathname.startsWith('/api/')) {
       const answer = await emailRoutes(request, env, { siteName: SITE_NAME, repo: EDITOR_REPO, adminPath });
@@ -25,7 +27,7 @@ export default {
     if (pathname === '/api/login') return lockDown(pageLoginStart(request, env));
     if (pathname === '/admin/logout') return lockDown(signOut(request));
     if (/^\/admin\/docs\/?$/.test(pathname)) return lockDown(new Response(null, { status: 302, headers: { Location: '/admin/' } }));
-    if (GATED.test(pathname)) return adminGate(request, env);
+    if (GATED.test(pathname)) return adminGate(request, env, ctx);
     return env.ASSETS.fetch(request);
   },
   // Cron trigger (wrangler.jsonc "triggers"): the quarterly access report to the site's admins (ADR-0026).
@@ -48,11 +50,15 @@ const GATED = /^\/admin(\/|$)/;
 const STATUS_MEMO_MS = 12_000;
 let statusMemo = null;
 
-async function adminGate(request, env) {
+async function adminGate(request, env, ctx) {
   const viaAccess = Boolean(env.ACCESS_AUD);
   const signedIn = viaAccess ? await accessLogin(request, env) : env.SIGNIN === 'email' ? await cookieSession(request, env) : await sessionLogin(request, env);
   if (signedIn) {
     if (new URL(request.url).pathname === '/admin/forms/answers.json') return lockDown(await listAnswers(request, env));
+    if (new URL(request.url).pathname === '/admin/activation.json') {
+      const who = signedIn?.email ?? request.headers.get('Cf-Access-Authenticated-User-Email') ?? (typeof signedIn === 'string' ? signedIn : '');
+      return lockDown(await adminActivation(request, env, ctx, who));
+    }
     if (new URL(request.url).pathname === '/admin/status.json') {
       // The editor page asks every 15 seconds while a change publishes; reuse one answer that long.
       if (!statusMemo || Date.now() - statusMemo.at > STATUS_MEMO_MS) statusMemo = { at: Date.now(), status: siteStatus(env) };

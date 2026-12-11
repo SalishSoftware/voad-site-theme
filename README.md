@@ -182,3 +182,13 @@ subscribe links; the home page shows the next `events_count`. The build writes t
 leaves `admin/events-source.json`; `/js/events.js` then asks the Worker's `GET /api/events` (cached 10
 minutes) for a fresh list, so calendar changes show without a publish. A feed that can't be read leaves a
 build warning and the typed events; a bad typed event stops the build.
+
+## Activation banner (0.9.0)
+
+Site tools > Activation banner (`/admin/activation/`): No banner, Monitoring (yellow) or Activated (red),
+one line of text, an optional link and an optional end time. It is kept in the site's D1 (`FORMS_DB`, the
+same database as form answers; tables `activation` and `activation_log`, made on first use), not in the
+site's files, so it changes without a publish. Every page has an empty `#activation-banner`;
+`/js/activation.js` asks `GET /api/activation` (edge-cached 30 seconds, and remembered 1 minute per tab)
+and shows the bar above the header. Saves (`POST /admin/activation.json`, signed-in editors only, same
+origin only) record who and when; the page lists the last 20 changes.

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Activation banner · %%SITE_NAME%%</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/admin/nav.js" defer></script>
+<script src="/admin/activation/activation.js" defer></script>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 var(--a-font, system-ui, sans-serif); }
+main { max-width: 760px; margin: 0 auto; padding: 4px max(16px, env(safe-area-inset-left, 0px)) 56px; }
+.sub, .quiet { color: var(--muted); }
+form { display: grid; gap: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 18px; margin: 18px 0; }
+fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
+legend, label { font-weight: 700; }
+label.choice { font-weight: 400; display: flex; gap: 8px; align-items: baseline; }
+label.choice b { min-width: 7rem; }
+label > input, label > textarea { display: block; width: 100%; margin-top: 4px; font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--fg); }
+.help { font-weight: 400; color: var(--muted); font-size: .9rem; }
+button[type=submit] { justify-self: start; font: inherit; font-weight: 700; padding: 8px 18px; border: 0; border-radius: 4px; background: var(--accent); color: #fff; cursor: pointer; }
+button[disabled] { opacity: .6; cursor: progress; }
+#result { margin: 0; font-weight: 700; }
+#result.bad { color: #c0392b; }
+.preview { margin: 6px 0 0; padding: 10px 14px; border-radius: 4px; font-weight: 600; }
+.preview.monitoring { background: #fff3cd; color: #4a3500; border-left: 6px solid #e0a800; }
+.preview.activated { background: #b71c1c; color: #fff; }
+.preview.none { background: transparent; color: var(--muted); font-weight: 400; padding-left: 0; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+td, th { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+</style>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<main>
+  <h1>Activation banner</h1>
+  <p class="sub">A coloured bar across the top of every page of the site, for when %%SITE_NAME%% is monitoring a disaster or has activated. It changes on the site within a minute, with no publishing. Set it back to <b>No banner</b> when it's over, or give it an end time.</p>
+  <form id="f">
+    <fieldset>
+      <legend>Level</legend>
+      <label class="choice"><input type="radio" name="level" value="none" checked> <b>No banner</b> <span class="help">Normal times.</span></label>
+      <label class="choice"><input type="radio" name="level" value="monitoring"> <b>Monitoring</b> <span class="help">Yellow: watching a storm or event; members may be asked to get ready.</span></label>
+      <label class="choice"><input type="radio" name="level" value="activated"> <b>Activated</b> <span class="help">Red: %%SITE_NAME%% is responding.</span></label>
+    </fieldset>
+    <label>Banner text
+      <input id="message" maxlength="300" placeholder="For example: Activated for the January floods. Member calls daily at 9 a.m.">
+      <span class="help">One or two short sentences. Shown after "Monitoring:" or "Activated:".</span>
+    </label>
+    <label>Link for more (optional)
+      <input id="link" maxlength="500" placeholder="/situational-awareness/ or https://...">
+      <span class="help">A page with the latest updates, such as the FYSA page or a situation report.</span>
+    </label>
+    <label>Take it down by itself at (optional)
+      <input id="until" type="datetime-local">
+    </label>
+    <div><b>How it will look</b><p id="preview" class="preview none">No banner.</p></div>
+    <button type="submit">Save</button>
+    <p id="result" role="status" aria-live="polite"></p>
+  </form>
+  <h2>Recent changes</h2>
+  <table><thead><tr><th>When</th><th>Level</th><th>Text</th><th>By</th></tr></thead><tbody id="log"><tr><td colspan="4" class="quiet">Loading…</td></tr></tbody></table>
+</main>
+</body>
+</html>

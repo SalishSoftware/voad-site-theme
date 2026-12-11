@@ -71,6 +71,7 @@ const translateUrl = (c: string) => `https://translate.google.com/translate?sl=e
   </head>
   <body class={home ? 'home' : 'inner'}>
     <a class="skip-link" href="#main">Skip to content</a>
+    <div id="activation-banner" role="region" aria-label="Disaster status" hidden></div>
     {alert && <div class="alert-bar"><div class="container" set:html={alert} /></div>}
     <header class="site-header">
       <div class="container header-inner">
@@ -160,6 +161,7 @@ const translateUrl = (c: string) => `https://translate.google.com/translate?sl=e
       </div>
     </footer>
     <script is:inline src="/js/site.js" defer></script>
+    <script is:inline src="/js/activation.js" defer></script>
     <script is:inline src="/js/to-top.js" defer></script>
   </body>
 </html>

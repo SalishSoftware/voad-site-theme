@@ -39,6 +39,11 @@ p, ul, ol, dl { margin: 0 0 1.1em; }
 .skip-link:focus { left: 0; }
 
 /* Notices */
+.activation-banner { padding: .6rem 0; font-size: 1rem; line-height: 1.4; }
+.activation-banner.monitoring { background: #fff3cd; color: #3d2c00; border-bottom: 3px solid #e0a800; }
+.activation-banner.activated { background: #b71c1c; color: #fff; }
+.activation-banner a { color: inherit; font-weight: 700; text-decoration: underline; }
+.activation-banner b { text-transform: uppercase; letter-spacing: .04em; }
 .alert-bar { background: var(--navy); color: #fff; font-size: .95rem; padding: .55rem 0; }
 .alert-bar a { color: #ffd27a; font-weight: 600; }
 .alert-bar a:hover { color: #fff; }
