@@ -162,6 +162,8 @@ collections:
           - { label: Calendar, value: calendar }
           - { label: FYSA updates, value: updates }
           - { label: News posts, value: news }
+          - { label: Capabilities (what members can do), value: capabilities }
+          - { label: Incidents, value: incidents }
           - { label: Contact form, value: contact_form }
           - { label: Membership form, value: membership_form }
       - { name: form, label: Form after the text, widget: select, required: false, options: %%FORM_OPTIONS%%, hint: "One of the site's own forms (Lists > Forms). A new form shows here after the site next publishes." }
@@ -209,7 +211,7 @@ collections:
 
   - name: lists
     label: Lists
-    description: "Members, leadership, meeting minutes and downloads. Each shows on its page."
+    description: "Members, leadership, meeting minutes, downloads, events, capabilities and incidents. Each shows on the page set to show it."
     editor: { preview: false }
     files:
       - name: members
@@ -299,6 +301,53 @@ collections:
               - { name: location, label: Where, widget: string, required: false, hint: "A street address (gets a map link) or a meeting link such as a Zoom address (gets a Join online button)." }
               - { name: details, label: Details, widget: text, required: false }
               - { name: link, label: Link for more, widget: string, required: false, hint: "For example a registration page." }
+      - name: capabilities
+        label: Capabilities
+        file: src/data/capabilities.json
+        format: json
+        fields:
+          - { name: note, label: Note at the top of the Capabilities page, widget: text, required: false, hint: "Optional. For example who to call to request help." }
+          - name: organizations
+            label: Organizations
+            label_singular: organization
+            widget: list
+            summary: "{{fields.org}}"
+            hint: "What member organizations can do in a disaster. The same categories are used in every state, so National VOAD and neighboring states can see who can help where. Only entries marked Public show on the site and in the network feed."
+            fields:
+              - { name: org, label: Organization, widget: string }
+              - { name: categories, label: What they can do, widget: select, multiple: true, options: %%CATEGORY_OPTIONS%% }
+              - { name: reach, label: How far they go, widget: select, default: state, options: %%REACH_OPTIONS%% }
+              - { name: area, label: Where, widget: string, required: false, hint: "Optional. For example: western Washington, or the 25 western counties." }
+              - { name: note, label: Note, widget: string, required: false, hint: "Optional. For example: mobile kitchens, 10,000 meals a day." }
+              - { name: contact, label: How to request, widget: string, required: false, hint: "Optional. A web page or a public email address. Never a private phone number." }
+              - { name: confirmed, label: Confirmed by the organization, widget: boolean, required: false, default: false, hint: "Tick once the organization has checked this entry. Unconfirmed entries show as Not yet confirmed." }
+              - { name: visibility, label: Who sees it, widget: select, required: false, default: public, options: [{ label: "Public: the site and the network feed", value: public }, { label: "Members only (kept off the site until member sign-in)", value: network }] }
+      - name: incidents
+        label: Incidents
+        file: src/data/incidents.json
+        format: json
+        fields:
+          - name: incidents
+            label: Incidents
+            label_singular: incident
+            widget: list
+            add_to_top: true
+            summary: "{{fields.started}}  {{fields.name}}  ({{fields.status}})"
+            hint: "Disasters this VOAD is responding to or recovering from. Active and recovery incidents show on the Incidents page and in the network feed, where National VOAD and other states see what you need. Set Closed when it is over; it moves to the archive. For a sudden banner across every page, use Site tools > Activation banner."
+            fields:
+              - { name: name, label: Name, widget: string, hint: "For example: December 2026 river flooding" }
+              - { name: status, label: Status, widget: select, default: active, options: %%INCIDENT_STATUS_OPTIONS%% }
+              - { name: exercise, label: Exercise, widget: boolean, required: false, default: false, hint: "Tick for a drill or exercise. It shows clearly marked EXERCISE everywhere." }
+              - { name: type, label: Type, widget: select, required: false, options: %%INCIDENT_TYPE_OPTIONS%% }
+              - { name: started, label: Started, widget: datetime, time_format: false, format: YYYY-MM-DD }
+              - { name: ended, label: Ended, widget: datetime, time_format: false, format: YYYY-MM-DD, required: false }
+              - { name: area, label: Where, widget: string, required: false, hint: "Counties or region." }
+              - { name: summary, label: Summary, widget: text, required: false, hint: "A few plain sentences: what happened and what the VOAD is doing." }
+              - { name: needs, label: Help needed, widget: select, multiple: true, required: false, options: %%CATEGORY_OPTIONS%%, hint: "What the response is short of. Other states see this on National's network view, beside the organizations that offer it." }
+              - { name: needs_note, label: More about what's needed, widget: text, required: false }
+              - { name: link, label: Link for more, widget: string, required: false, hint: "For example the incident page or the state's FYSA update." }
+              - { name: updated, label: Last updated, widget: datetime, time_format: false, format: YYYY-MM-DD, required: false }
+              - { name: id, label: Short name for links, widget: string, required: false, pattern: ['^([a-z0-9-]+)?$', "Lowercase letters, digits and dashes"], hint: "Optional. Made from the name when empty." }
       - name: forms
         label: Forms
         file: src/data/forms.json

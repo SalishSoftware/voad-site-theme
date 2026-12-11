@@ -1,6 +1,8 @@
 declare const __VOAD_PREVIEW__: boolean;
 declare const __VOAD_ANALYTICS__: string;
 declare const __VOAD_TURNSTILE__: string;
+/** voad({ name }): the short site name. */
+declare const __VOAD_NAME__: string;
 /** National VOAD's shared pages for this site (tools/national.mjs), or null when the site doesn't show them. */
 declare const __VOAD_NATIONAL__: null | {
   name: string; owner: string; site: string; base: string; date: string;

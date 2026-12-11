@@ -11,6 +11,7 @@ import site from '../../lib/site';
 import { findImage, markdown, finishHtml, opensNewTab } from '../../lib/content';
 import { doc, meetingsByYear } from '../../lib/voad';
 import { data } from '../../lib/data';
+import { CATEGORIES, publicCapabilities, incidents as incidentList, categoryLabel, reachLabel, statusLabel } from '../../lib/network.mjs';
 
 const members = data('members'), leadership = data('leadership'), minutes = data('minutes'), downloads = data('downloads');
 
@@ -61,6 +62,17 @@ const withPhotos = people.some((p) => p.photo);
 const telHref = (phone: string) => `tel:+1${phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '')}`;
 const contactHref = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` : c);
 const contactLabel = (c: string) => (c.startsWith('mailto:') ? c.slice(7) : c.includes('@') ? c : 'Contact form');
+// Capabilities (ROADMAP H.3): what members can do, by category, the same categories in every state.
+const capFile = data('capabilities');
+const caps = show === 'capabilities' ? publicCapabilities(capFile) : [];
+const capGroups = CATEGORIES.map((c) => ({ ...c, orgs: caps.filter((o) => o.categories.includes(c.id)) })).filter((c) => c.orgs.length);
+const capNote = show === 'capabilities' && capFile.note ? await markdown(capFile.note) : '';
+const unconfirmed = caps.filter((c) => !c.confirmed).length;
+// Incidents: active and recovery first, then the archive of closed ones.
+const allIncidents = show === 'incidents' ? incidentList(data('incidents'), { closed: true }) : [];
+const openIncidents = allIncidents.filter((i) => i.status !== 'closed');
+const closedIncidents = allIncidents.filter((i) => i.status === 'closed');
+const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` : c);
 ---
 {show === 'members' && groups.map((g) => (
   <>
@@ -120,3 +132,60 @@ const contactLabel = (c: string) => (c.startsWith('mailto:') ? c.slice(7) : c.in
 
 {show === 'contact_form' && <MailchimpForm source="contact" />}
 {show === 'membership_form' && <MailchimpForm source="membership" />}
+
+{show === 'capabilities' && (
+  <>
+    {capNote && <Fragment set:html={capNote} />}
+    {unconfirmed > 0 && <p class="cap-draft">{unconfirmed === caps.length ? 'These entries are' : `${unconfirmed} of these entries are`} drafted from the member list and each organization's published services, and <b>not yet confirmed</b> by the organizations. Ask before relying on them.</p>}
+    {capGroups.length ? (
+      <>
+        <p class="year-links">{capGroups.map((c) => <a href={`#cap-${c.id}`}>{c.label}</a>)}</p>
+        {capGroups.map((c) => (
+          <section class="cap-group" id={`cap-${c.id}`}>
+            <h2>{c.label}</h2>
+            <ul class="cap-list">
+              {c.orgs.map((o) => (
+                <li>
+                  <strong>{o.org}</strong>
+                  <span class={`cap-reach reach-${o.reach}`}>{reachLabel(o.reach)}</span>
+                  {!o.confirmed && <span class="cap-unconfirmed">Not yet confirmed</span>}
+                  {(o.area || o.note) && <span class="cap-note">{[o.area, o.note].filter(Boolean).join(' · ')}</span>}
+                  {o.contact && <a class="cap-contact" href={contactLink(o.contact)} {...tab(o.contact)}>How to request</a>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </>
+    ) : <p>No capabilities listed yet.</p>}
+    <p class="feed-note">Other VOADs and National VOAD read this list from the <a href="/voad-feed/v1.json">network feed</a>.</p>
+  </>
+)}
+
+{show === 'incidents' && (
+  <>
+    {openIncidents.length ? openIncidents.map((i) => (
+      <article class:list={['incident', `status-${i.status}`, { exercise: i.exercise }]} id={i.id}>
+        <p class="incident-tags">
+          {i.exercise && <span class="tag-exercise">Exercise</span>}
+          <span class="tag-status">{statusLabel(i.status)}</span>
+          {i.type && <span>{i.type}</span>}
+          {i.started && <span>Since {i.started}</span>}
+        </p>
+        <h2>{i.exercise ? `EXERCISE: ${i.name}` : i.name}</h2>
+        {i.area && <p class="incident-area">{i.area}</p>}
+        {i.summary && <p>{i.summary}</p>}
+        {i.needs.length > 0 && (
+          <div class="incident-needs"><b>Help needed:</b> <ul>{i.needs.map((n) => <li>{categoryLabel(n)}</li>)}</ul>{i.needs_note && <p>{i.needs_note}</p>}</div>
+        )}
+        {i.link && <p><a href={i.link} {...tab(i.link)}>More about this incident</a></p>}
+        {i.updated && <p class="update-date">Updated {i.updated}</p>}
+      </article>
+    )) : <p>No active incidents.</p>}
+    {closedIncidents.length > 0 && (
+      <details class="incident-archive"><summary>Past incidents ({closedIncidents.length})</summary>
+        <ul>{closedIncidents.map((i) => <li id={i.id}><b>{i.exercise ? `EXERCISE: ${i.name}` : i.name}</b> {i.started}{i.ended && `–${i.ended}`}{i.area && ` · ${i.area}`}{i.link && <> · <a href={i.link} {...tab(i.link)}>more</a></>}</li>)}</ul>
+      </details>
+    )}
+  </>
+)}

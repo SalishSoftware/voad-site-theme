@@ -1,0 +1,123 @@
+// State-to-state sharing (ROADMAP H.1-H.3, ADR-0020): what a state VOAD's members can do (capabilities),
+// what it is responding to (incidents), and the small feed that lets National and other states read both.
+// The category ids are shared by every state, so National's network view can line states up side by side.
+// Keep the ids stable: feeds and other states' pages use them. Labels can change.
+
+/** Capability categories, after National VOAD's committees and the services member organizations list most. */
+export const CATEGORIES = [
+  { id: 'feeding', label: 'Feeding' },
+  { id: 'sheltering', label: 'Sheltering' },
+  { id: 'distribution', label: 'Distribution of food and supplies' },
+  { id: 'cleanup', label: 'Cleanup: debris, muck-out, chainsaw, tarping' },
+  { id: 'rebuild', label: 'Repair and rebuild' },
+  { id: 'case-management', label: 'Disaster case management' },
+  { id: 'emotional-spiritual-care', label: 'Emotional and spiritual care' },
+  { id: 'health', label: 'Disaster health and medical' },
+  { id: 'child-care', label: 'Child care' },
+  { id: 'animal-care', label: 'Animal care' },
+  { id: 'donations', label: 'Donations management and warehousing' },
+  { id: 'volunteers', label: 'Volunteer management' },
+  { id: 'communications', label: 'Communications and connectivity' },
+  { id: 'legal', label: 'Legal aid' },
+  { id: 'housing', label: 'Housing' },
+  { id: 'long-term-recovery', label: 'Long-term recovery groups' },
+];
+
+/** How far an organization's teams go. "region" means neighboring states; "national" means anywhere. */
+export const REACH = [
+  { id: 'local', label: 'Local: part of the state' },
+  { id: 'state', label: 'Statewide' },
+  { id: 'region', label: 'Neighboring states' },
+  { id: 'national', label: 'Anywhere in the country' },
+];
+
+export const INCIDENT_STATUS = [
+  { id: 'active', label: 'Active response' },
+  { id: 'recovery', label: 'Recovery' },
+  { id: 'closed', label: 'Closed' },
+];
+
+export const INCIDENT_TYPES = ['Flood', 'Hurricane', 'Tornado', 'Wildfire', 'Winter storm', 'Earthquake', 'Severe storm', 'Heat', 'Landslide', 'Tsunami', 'Drought', 'Other'];
+
+const label = (list, id) => list.find((x) => x.id === id)?.label ?? id;
+export const categoryLabel = (id) => label(CATEGORIES, id);
+export const reachLabel = (id) => label(REACH, id);
+export const statusLabel = (id) => label(INCIDENT_STATUS, id);
+
+/** Editor dropdown options, as YAML flow text for admin/config.yml. */
+export const editorOptions = (list) => JSON.stringify(list.map((x) => (typeof x === 'string' ? { label: x, value: x } : { label: x.label, value: x.id })));
+
+const ids = new Set(CATEGORIES.map((c) => c.id));
+const day = (v) => (v instanceof Date ? v.toISOString().slice(0, 10) : v ? String(v).slice(0, 10) : '');
+
+/** Capabilities a visitor (or another state) may see: public ones only until member sign-in exists (ADR-0020). */
+export function publicCapabilities(file) {
+  return (file?.organizations ?? [])
+    .filter((c) => c?.org && (c.visibility ?? 'public') === 'public')
+    .map((c) => ({
+      org: c.org,
+      categories: (c.categories ?? []).filter((x) => ids.has(x)),
+      reach: c.reach || 'state',
+      area: c.area || '',
+      note: c.note || '',
+      confirmed: c.confirmed === true,
+      contact: c.contact || '',
+    }))
+    .filter((c) => c.categories.length);
+}
+
+/** Incidents as published: newest first; closed ones only when asked for (the archive). */
+export function incidents(file, { closed = false } = {}) {
+  return (file?.incidents ?? [])
+    .filter((i) => i?.name && (closed || (i.status ?? 'active') !== 'closed') && i.visibility !== 'network')
+    .map((i) => ({
+      id: i.id || slug(i.name),
+      name: i.name,
+      type: i.type || '',
+      status: i.status || 'active',
+      exercise: i.exercise === true,
+      started: day(i.started),
+      ended: day(i.ended),
+      area: i.area || '',
+      summary: i.summary || '',
+      link: i.link || '',
+      needs: (i.needs ?? []).filter((x) => ids.has(x)),
+      needs_note: i.needs_note || '',
+      updated: day(i.updated),
+    }))
+    .sort((a, b) => b.started.localeCompare(a.started));
+}
+
+export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').slice(0, 60);
+
+/**
+ * The site's network feed, /voad-feed/v1.json (ADR-0020's small index). Public data only; National's network
+ * view and other states read it. Live status (the activation banner) is a separate address so it can change
+ * without a publish.
+ */
+export function buildFeed({ site, name, flair, members, capabilities, incidents: incidentFile, national, siteSettings, pages = {} }) {
+  const abs = (p) => (p ? new URL(p, site).href : '');
+  return {
+    $schema: 'https://github.com/SalishSoftware/voad-site-theme/blob/main/docs/voad-feed-v1.md',
+    format: 'voad-feed',
+    version: 1,
+    generated: new Date().toISOString(),
+    name,
+    state: flair?.abbr || '',
+    state_name: flair?.state || '',
+    site,
+    links: {
+      activation: abs('/api/activation'),
+      events: siteSettings?.calendar_ics || siteSettings?.calendar_embed ? abs('/api/events') : '',
+      // The site's own pages that show each list (a page's "Show after the text"), when it has one.
+      capabilities: abs(pages.capabilities),
+      incidents: abs(pages.incidents),
+      members: abs(pages.members),
+    },
+    national_pages: Boolean(national),
+    categories: CATEGORIES,
+    members: (members?.groups ?? []).flatMap((g) => (g.members ?? []).map((m) => ({ name: m.name, link: m.link || '', group: g.heading || '' }))),
+    capabilities: publicCapabilities(capabilities),
+    incidents: incidents(incidentFile, { closed: true }).slice(0, 25),
+  };
+}

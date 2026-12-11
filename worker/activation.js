@@ -1,7 +1,8 @@
 // Activation status: the banner across the top of every page ("Washington VOAD is activated for the
 // January floods..."). It must change at once, without a publish, so it lives in the site's database
 // (the FORMS_DB D1 binding, which also keeps form answers) rather than in the site's files.
-//   GET  /api/activation          public: { level, message, link } (cached 30 seconds)
+//   GET  /api/activation          public: { level, message, link } (cached 30 seconds; any site may read it, for
+//                                 National's network view)
 //   GET  /admin/activation.json   Site tools: the current status and the last changes
 //   POST /admin/activation.json   Site tools: set it ({ level, message, link, until })
 // Levels: "none" (no banner), "monitoring", "activated".
@@ -37,7 +38,7 @@ export async function publicActivation(request, env, ctx) {
   if (hit) return hit;
   const store = await db(env).catch(() => null);
   const row = store ? await store.prepare('SELECT * FROM activation WHERE id = 1').first().catch(() => null) : null;
-  const response = Response.json(current(row), { headers: { 'Cache-Control': `public, max-age=${PUBLIC_TTL}` } });
+  const response = Response.json(current(row), { headers: { 'Cache-Control': `public, max-age=${PUBLIC_TTL}`, 'Access-Control-Allow-Origin': '*' } });
   ctx.waitUntil(cache.put(key, response.clone()));
   return response;
 }

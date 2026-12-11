@@ -204,3 +204,18 @@ the editor won't make a new page at one. If GitHub can't be reached, the last co
 While the National repo is private, the site's Workers Builds settings need a build variable `NATIONAL_TOKEN`
 (read-only on that repo). National's repo rebuilds every subscribing site through their Deploy Hooks (its
 README). To work on National's pages, build a site with `NATIONAL_DIR=<folder>`. Git-ignore `.cache/`.
+
+## Capabilities, incidents and the network feed (0.11.0)
+
+State-to-state sharing, first steps (ROADMAP H.1-H.3, ADR-0020):
+
+- **Lists > Capabilities** (`src/data/capabilities.json`): what member organizations can do, in shared categories
+  (`src/lib/network.mjs`: feeding, sheltering, cleanup, rebuild...), how far each goes (local, statewide, neighboring
+  states, anywhere), and whether the organization has confirmed it. A page with *Show after the text: Capabilities*
+  lists them by category; unconfirmed entries are marked.
+- **Lists > Incidents** (`src/data/incidents.json`): disasters the VOAD is responding to or recovering from, with
+  status, an Exercise switch, and *Help needed* in the same categories. A page with *Show: Incidents* lists the
+  current ones, then the archive.
+- **`/voad-feed/v1.json`**: the site's public members, capabilities and incidents plus links to live activation status
+  and events, open to any site (CORS). Format: [docs/voad-feed-v1.md](docs/voad-feed-v1.md). `/api/activation` is
+  open to other sites too, so a network view shows each state's banner level live.

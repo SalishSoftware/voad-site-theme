@@ -36,6 +36,11 @@
   X-Robots-Tag: noindex, nofollow
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
+# The network feed (ADR-0020): public data that National's network view and other state sites read from their pages.
+/voad-feed/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+
 # Site check results, read by the editor page and the build-alert workflow.
 /build-checks.json
   Cache-Control: no-cache

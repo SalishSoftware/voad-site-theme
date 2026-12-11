@@ -20,6 +20,7 @@ import { writeEditorDemo } from './tools/editor-demo.mjs';
 import { fixedPages } from './tools/fixed-pages.mjs';
 import { readRoster, syncEditors } from './tools/roster.mjs';
 import { readForms, writeFormSettings } from './tools/forms.mjs';
+import { CATEGORIES, REACH, INCIDENT_STATUS, INCIDENT_TYPES, editorOptions } from './src/lib/network.mjs';
 import { copyNationalFiles, fetchNational, nationalFile, nationalOptions, readNational } from './tools/national.mjs';
 
 const THEME = dirname(fileURLToPath(import.meta.url));
@@ -86,6 +87,11 @@ export default function voad(o) {
     NATIONAL_FIELD: national.pages.length
       ? `          - { name: national_hide, label: National pages to hide, widget: select, multiple: true, required: false, options: ${JSON.stringify(national.pages.map((p) => ({ label: `${p.title} (/${p.path}/)`, value: p.id })))}, hint: "${esc(national.meta.name)} keeps these pages up to date on every state site; you can't change them, but you can hide any you don't want. Takes effect at the next publish." }`
       : '',
+    // Lists > Capabilities and Incidents: the shared choices (src/lib/network.mjs), the same in every state.
+    CATEGORY_OPTIONS: editorOptions(CATEGORIES),
+    REACH_OPTIONS: editorOptions(REACH),
+    INCIDENT_STATUS_OPTIONS: editorOptions(INCIDENT_STATUS),
+    INCIDENT_TYPE_OPTIONS: editorOptions(INCIDENT_TYPES),
     PAPERS_NAV: (o.papers ?? []).filter((p) => p.nav).map((p) => JSON.stringify([p.path, p.nav, p.blurb ?? p.title]) + ',').join('\n    '),
   });
   // %%NAME%% in a theme file becomes the site's value.
@@ -125,6 +131,8 @@ export default function voad(o) {
         injectRoute({ pattern: '/404', entrypoint: page('404.astro') });
         injectRoute({ pattern: '/search', entrypoint: page('search.astro') });
         injectRoute({ pattern: '/robots.txt', entrypoint: page('robots.txt.ts') });
+        // The state's network feed (ADR-0020): members, capabilities, incidents, for National and other states.
+        injectRoute({ pattern: '/voad-feed/v1.json', entrypoint: page('voad-feed.ts') });
         updateConfig({
           output: 'static',
           // /about-us/ keeps its trailing slash, matching the WordPress addresses people bookmarked.
@@ -137,7 +145,7 @@ export default function voad(o) {
             // Keep scripts in files so the Content-Security-Policy can stay script-src 'self'.
             build: { assetsInlineLimit: 0 },
             ssr: { noExternal: ['@voad/site-theme'] },
-            define: { __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''),
+            define: { __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name),
               __VOAD_NATIONAL__: JSON.stringify(national.source ? { ...national.meta, date: national.source.date, pages: national.pages } : null) },
           },
         });

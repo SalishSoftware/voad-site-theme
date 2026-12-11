@@ -339,3 +339,27 @@ main table a[href^="tel:"] { white-space: nowrap; }
 main .wide-text { padding-top: 2rem; padding-bottom: 1rem; }
 main .wide-text > :first-child { margin-top: 0; }
 @media (max-width: 760px) { main .prose table, main .wide-text table { display: block; overflow-x: auto; } }
+
+/* Capabilities and incidents (src/lib/network.mjs) */
+.cap-draft { background: #fff7e6; border-left: 4px solid var(--orange); padding: .7rem 1rem; border-radius: 6px; }
+.cap-group { margin-bottom: 2rem; }
+.cap-list { list-style: none; padding: 0; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.cap-list li { border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .8rem; display: flex; flex-wrap: wrap; gap: .3rem .5rem; align-items: baseline; }
+.cap-list strong { flex: 1 0 100%; }
+.cap-reach, .cap-unconfirmed, .incident-tags span { font-size: .8rem; padding: .05rem .5rem; border-radius: 99px; background: var(--tint); color: var(--ink); }
+.cap-reach.reach-region, .cap-reach.reach-national { background: #e3ecfb; color: var(--navy); font-weight: 600; }
+.cap-unconfirmed { background: #fff2d6; color: var(--orange-dark); }
+.cap-note { flex: 1 0 100%; color: var(--muted); font-size: .9rem; }
+.cap-contact { font-size: .9rem; }
+.feed-note { color: var(--muted); font-size: .9rem; margin-top: 2rem; }
+.incident { border: 1px solid var(--line); border-left: 6px solid var(--orange); border-radius: var(--radius); padding: 1rem 1.2rem; margin-bottom: 1.2rem; }
+.incident.status-recovery { border-left-color: var(--blue); }
+.incident.exercise { border-left-color: #6b4fbb; background: repeating-linear-gradient(135deg, #fff, #fff 14px, #f6f3fd 14px, #f6f3fd 28px); }
+.incident h2 { margin-top: .3rem; }
+.incident-tags { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; }
+.incident-tags .tag-exercise { background: #6b4fbb; color: #fff; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.incident-tags .tag-status { background: var(--navy); color: #fff; }
+.incident-area { color: var(--muted); margin-top: -.4rem; }
+.incident-needs ul { display: inline-flex; flex-wrap: wrap; gap: .3rem; list-style: none; padding: 0; margin: 0 0 0 .3rem; }
+.incident-needs li { background: #fde8e8; color: #8a1c1c; border-radius: 99px; padding: .05rem .6rem; font-size: .9rem; }
+.incident-archive { margin-top: 2rem; }
