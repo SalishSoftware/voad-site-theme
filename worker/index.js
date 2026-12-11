@@ -1,8 +1,9 @@
-// Serves the static site, and handles the one thing that needs a server: sign-in for the /admin
-// editor. (The forms post to Mailchimp for now; a form handler of our own comes later.)
+// Serves the static site, and handles what needs a server: sign-in for the /admin editor, and the
+// site's own forms (worker/forms.js; sites may still post a sign-up form to Mailchimp).
 
 import { emailRoutes, cookieSession, statusToken, editorEntries } from './email-signin.js';
 import { sendReport } from './roster-report.js';
+import { receiveForm, listAnswers } from './forms.js';
 
 export default {
   async fetch(request, env, ctx) {
@@ -10,6 +11,7 @@ export default {
     SITE_NAME = env.SITE_NAME ?? SITE_NAME;
     if (!EDITOR_REPO) return new Response('EDITOR_REPO is not set in wrangler.jsonc vars', { status: 500 });
     const { pathname } = new URL(request.url);
+    if (pathname.startsWith('/api/forms/')) return lockDown(await receiveForm(request, env, { siteName: SITE_NAME }));
     // Emailed-code sign-in (vars SIGNIN = "email"): its own sign-in page, and the editor's GitHub calls go through here.
     if (env.SIGNIN === 'email' && pathname.startsWith('/api/')) {
       const answer = await emailRoutes(request, env, { siteName: SITE_NAME, repo: EDITOR_REPO, adminPath });
@@ -47,6 +49,7 @@ async function adminGate(request, env) {
   const viaAccess = Boolean(env.ACCESS_AUD);
   const signedIn = viaAccess ? await accessLogin(request, env) : env.SIGNIN === 'email' ? await cookieSession(request, env) : await sessionLogin(request, env);
   if (signedIn) {
+    if (new URL(request.url).pathname === '/admin/forms/answers.json') return lockDown(await listAnswers(request, env));
     if (new URL(request.url).pathname === '/admin/status.json') {
       // The editor page asks every 15 seconds while a change publishes; reuse one answer that long.
       if (!statusMemo || Date.now() - statusMemo.at > STATUS_MEMO_MS) statusMemo = { at: Date.now(), status: siteStatus(env) };

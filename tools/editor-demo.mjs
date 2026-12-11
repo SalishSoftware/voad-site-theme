@@ -23,6 +23,11 @@ export function writeEditorDemo({ root, out, name }) {
       const data = JSON.parse(readFileSync(join(root, rel), 'utf8'));
       data.people = (data.people ?? []).map(({ email, sponsor, evidence, ...p }) => p);
       writeFileSync(join(dir, 'seed', rel), JSON.stringify(data, null, 2));
+    } else if (rel === 'src/data/forms.json') {
+      // Nor do the forms' private "send to" addresses.
+      const data = JSON.parse(readFileSync(join(root, rel), 'utf8'));
+      data.forms = (data.forms ?? []).map(({ send_to, ...f }) => f);
+      writeFileSync(join(dir, 'seed', rel), JSON.stringify(data, null, 2));
     } else cpSync(join(root, rel), join(dir, 'seed', rel));
   }
   writeFileSync(join(dir, 'seed', 'files.json'), JSON.stringify({ files }));

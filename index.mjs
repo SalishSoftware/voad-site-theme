@@ -19,6 +19,7 @@ import { checkLocalLinks } from './tools/local-links.mjs';
 import { writeEditorDemo } from './tools/editor-demo.mjs';
 import { fixedPages } from './tools/fixed-pages.mjs';
 import { readRoster, syncEditors } from './tools/roster.mjs';
+import { readForms, writeFormSettings } from './tools/forms.mjs';
 
 const THEME = dirname(fileURLToPath(import.meta.url));
 const THEME_PUBLIC = join(THEME, 'public');
@@ -52,6 +53,8 @@ function listFiles(dir, base = dir) {
  * @param {'github'|'email'|'demo'} [o.editor] 'github' (default): editors sign in with GitHub. 'email': a code sent by email
  *   (Worker var SIGNIN "email"; saves through a GitHub App). 'demo': a test backend seeded with the site's content, saving off
  * @param {string} [o.analytics] Cloudflare Web Analytics token (cookieless); none means no analytics script
+ * @param {string} [o.turnstile] Turnstile sitekey for the site's own forms (src/data/forms.json); the Worker then needs the
+ *   secret TURNSTILE_SECRET. Without it the forms rely on the hidden field, time and link checks.
  */
 export default function voad(o) {
   for (const k of ['repo', 'worker', 'name']) if (!o?.[k]) throw new Error(`voad(): "${k}" is required`);
@@ -66,6 +69,7 @@ export default function voad(o) {
     BASE_URL: site,
     HOST: new URL(site).host,
     FORM_HOSTS: (o.formHosts ?? []).map((h) => ` https://${h}`).join(''),
+    TURNSTILE_CSP: o.turnstile ? ' https://challenges.cloudflare.com' : '',
     // Emailed-code sign-in: the editor's GitHub calls go to the site's Worker, which saves through a GitHub App.
     BACKEND_EXTRA: o.editor === 'email' ? `  api_root: ${site}/api/github\n  graphql_api_root: ${site}/api/github/graphql` : '',
     PAPERS_SECTION: o.papers?.length
@@ -119,7 +123,7 @@ export default function voad(o) {
             // Keep scripts in files so the Content-Security-Policy can stay script-src 'self'.
             build: { assetsInlineLimit: 0 },
             ssr: { noExternal: ['@voad/site-theme'] },
-            define: { __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? '') },
+            define: { __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? '') },
           },
         });
         const problems = checkEditor(root, (rel) => themeFile(rel)?.toString() ?? readFileSync(join(root, 'public', rel), 'utf8'));
@@ -129,6 +133,10 @@ export default function voad(o) {
         const roster = readRoster(root);
         for (const w of roster.warnings) logger.warn(`Roster: ${w}`);
         if (roster.errors.length) throw new Error(`Roster check failed (src/data/leadership.json):\n${roster.errors.join('\n')}`);
+        // The site's own forms: a mistake stops the build, so a form never quietly loses answers.
+        const forms = readForms(root);
+        for (const w of forms.warnings) logger.warn(`Forms: ${w}`);
+        if (forms.errors.length) throw new Error(`Forms check failed (src/data/forms.json):\n${forms.errors.join('\n')}`);
       },
 
       // Development: serve theme files the site doesn't have.
@@ -166,6 +174,8 @@ export default function voad(o) {
           const tools = join(out, 'admin', 'index.html');
           writeFileSync(tools, readFileSync(tools, 'utf8').replace('Sign in with GitHub.', 'Sign in with a code sent to your email.'));
         }
+        const formCount = writeFormSettings(root, out);
+        if (formCount) logger.info(`Forms: ${formCount} written for the Worker (admin/forms-settings.json)${o.turnstile ? ', Turnstile on' : ''}`);
         if (o.editor === 'demo') logger.info(`Editor demo (saving off), seeded with ${writeEditorDemo({ root, out, name: o.name })} content files`);
         // The Worker's EDITORS list comes from the roster; Workers Builds deploys right after this build.
         const editorsSync = syncEditors(root);

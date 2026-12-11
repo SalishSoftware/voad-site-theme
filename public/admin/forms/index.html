@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Form answers · %%SITE_NAME%%</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/admin/nav.js" defer></script>
+<script src="/admin/forms/answers.js" defer></script>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 var(--a-font, system-ui, sans-serif); }
+main { max-width: 1040px; margin: 0 auto; padding: 4px max(16px, env(safe-area-inset-left, 0px)) 56px; }
+.sub, .quiet { color: var(--muted); }
+.bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0; }
+.bar select, .bar button, .bar a { font: inherit; padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--fg); text-decoration: none; cursor: pointer; }
+.answer { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; margin: 0 0 14px; }
+.answer header { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin-bottom: 8px; }
+.answer header b { color: var(--accent); }
+.answer header span { color: var(--muted); font-size: .9rem; }
+.answer dl { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr; gap: 4px 16px; margin: 0; }
+.answer dt { color: var(--muted); }
+.answer dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer .warn { color: #c0392b; font-size: .9rem; margin: 8px 0 0; }
+@media (max-width: 640px) { .answer dl { grid-template-columns: 1fr; } .answer dd { margin-bottom: 6px; } }
+</style>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<main>
+  <h1>Form answers</h1>
+  <p class="sub">Everything sent with the site's own forms, newest first (the latest 500). Each answer was also emailed to the form's Send to addresses, unless it looked like spam. Forms are set up in the editor under Lists &gt; Forms.</p>
+  <div class="bar">
+    <label>Form <select id="which"><option value="">All forms</option></select></label>
+    <button type="button" id="spam" aria-pressed="false">Show spam</button>
+    <button type="button" id="csv">Download as a spreadsheet (CSV)</button>
+    <span id="count" class="quiet"></span>
+  </div>
+  <div id="list"><p class="quiet">Loading…</p></div>
+</main>
+</body>
+</html>

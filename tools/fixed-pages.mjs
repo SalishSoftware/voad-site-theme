@@ -4,13 +4,14 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
+import { readForms, formOptions } from './forms.mjs';
 
 const SYSTEM = ['404', 'admin', 'api', 'assets', 'index', 'js', 'search', 'pagefind', '_astro', 'wp-content', 'wp-admin', 'home'];
 const TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), '../public/admin/config.yml');
 
 /** A fixed page's fields: those of "Your own pages" in the theme's config.yml, less the address. */
-function pageFields() {
-  const config = parse(readFileSync(TEMPLATE, 'utf8').replace(/^%%[A-Z0-9_]+%%$/gm, '').replace(/%%[A-Z0-9_]+%%/g, 'x'), { maxAliasCount: -1 });
+function pageFields(forms) {
+  const config = parse(readFileSync(TEMPLATE, 'utf8').replace('%%FORM_OPTIONS%%', forms).replace(/^%%[A-Z0-9_]+%%$/gm, '').replace(/%%[A-Z0-9_]+%%/g, 'x'), { maxAliasCount: -1 });
   return config.collections.find((c) => c.name === 'pages').fields.filter((f) => f.name !== 'path');
 }
 const trim = (p) => String(p).replace(/^\/+|\/+$/g, '');
@@ -31,7 +32,8 @@ function menuOrder(root) {
   return [];
 }
 
-/** Placeholder values for public/admin/config.yml: FIXED_PAGES (each with its fields written out) and RESERVED. */
+/** Placeholder values for public/admin/config.yml: FIXED_PAGES (each with its fields written out), RESERVED and
+ * FORM_OPTIONS (the site's forms, for a page's "Form after the text"). */
 export function fixedPages(root, redirects = []) {
   const dir = join(root, 'src/content/pages');
   const pages = (existsSync(dir) ? readdirSync(dir) : [])
@@ -44,7 +46,8 @@ export function fixedPages(root, redirects = []) {
   const menu = menuOrder(root);
   const rank = (p) => { const i = menu.indexOf(p.addr); return i < 0 ? Infinity : i; };
   pages.sort((a, b) => rank(a) - rank(b) || String(a.title).localeCompare(String(b.title)));
-  const fields = pageFields();
+  const forms = formOptions(readForms(root).forms);
+  const fields = pageFields(forms);
   const line = (p) => '      - ' + JSON.stringify({
     name: p.id,
     label: `${p.title} (/${p.addr}/)`,
@@ -60,6 +63,7 @@ export function fixedPages(root, redirects = []) {
   ]);
   return {
     FIXED_PAGES: pages.map(line).join('\n'),
+    FORM_OPTIONS: forms,
     RESERVED: [...taken].sort().map((p) => p.replace(/[.]/g, '\\.')).join('|'),
   };
 }

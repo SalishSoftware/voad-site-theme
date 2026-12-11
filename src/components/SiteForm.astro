@@ -1,0 +1,70 @@
+---
+// One of the site's own forms (src/data/forms.json, edited under Lists > Forms), chosen by a page's
+// "Form after the text". It posts to the site's Worker (worker/forms.js), which keeps the answer and
+// emails it. /js/forms.js sends it without leaving the page and shows the thank-you text; without
+// scripts the Worker sends the visitor back here with ?sent=<id>.
+import { data } from '../lib/data';
+import { markdown } from '../lib/content';
+
+interface Props { id: string }
+const { id } = Astro.props;
+type Field = { label: string; type?: string; required?: boolean; options?: string[] | null; help?: string | null; wide?: boolean | null };
+type Form = { id: string; title?: string; intro?: string | null; button?: string | null; thanks?: string | null; fields?: Field[] };
+const form = ((data('forms').forms ?? []) as Form[]).find((f) => f.id === id);
+const key = (label: string) => String(label ?? '').toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s-]+/g, '_').slice(0, 60) || 'field';
+const auto: Record<string, string> = { email: 'email', phone: 'tel', name: 'name', first_name: 'given-name', last_name: 'family-name', organization: 'organization' };
+const inputType: Record<string, string> = { text: 'text', email: 'email', phone: 'tel', url: 'url', date: 'date', number: 'number' };
+const intro = await markdown(form?.intro);
+const thanks = await markdown(form?.thanks || 'Thank you. Your message was sent.');
+const sitekey = __VOAD_TURNSTILE__;
+const fid = (f: Field) => `f-${id}-${key(f.label)}`;
+---
+{form ? (
+  <section class="site-form-wrap" id={`form-${id}`}>
+    {intro && <div class="site-form-intro" set:html={intro} />}
+    <form class="mc-form site-form" action={`/api/forms/${encodeURIComponent(id)}`} method="post" data-form={id}>
+      {(form.fields ?? []).map((f) => {
+        const name = key(f.label);
+        const req = Boolean(f.required);
+        const star = req && <span aria-hidden="true"> *</span>;
+        const help = f.help ? <span class="help" id={`${fid(f)}-help`}>{f.help}</span> : null;
+        const described = f.help ? `${fid(f)}-help` : undefined;
+        const type = f.type ?? 'text';
+        if (type === 'checkboxes' || type === 'radio') return (
+          <fieldset class="choices">
+            <legend>{f.label}{star}</legend>
+            {help}
+            {(f.options ?? []).map((o) => (
+              <label class="choice"><input type={type === 'radio' ? 'radio' : 'checkbox'} name={name} value={o} required={type === 'radio' && req} /> {o}</label>
+            ))}
+          </fieldset>
+        );
+        if (type === 'select') return (
+          <label for={fid(f)}>{f.label}{star}
+            <select id={fid(f)} name={name} required={req} aria-describedby={described}>
+              <option value="">Choose…</option>
+              {(f.options ?? []).map((o) => <option value={o}>{o}</option>)}
+            </select>{help}
+          </label>
+        );
+        if (type === 'textarea') return (
+          <label for={fid(f)}>{f.label}{star}<textarea id={fid(f)} name={name} rows="5" maxlength="5000" required={req} aria-describedby={described}></textarea>{help}</label>
+        );
+        return (
+          <label for={fid(f)}>{f.label}{star}<input id={fid(f)} type={inputType[type] ?? 'text'} name={name} required={req} autocomplete={auto[name] ?? (type === 'email' ? 'email' : type === 'phone' ? 'tel' : undefined)} aria-describedby={described} />{help}</label>
+        );
+      })}
+      <div class="hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website_url" tabindex="-1" autocomplete="off" value="" /></label></div>
+      <input type="hidden" name="_started" value="" />
+      {sitekey && <div class="cf-turnstile" data-sitekey={sitekey} data-action={id.replace(/[^\w-]/g, '').slice(0, 32)}></div>}
+      <p class="help">Fields marked * are needed. Your answers go to the people who look after this; we don't share them.</p>
+      <button type="submit" class="btn btn-accent">{form.button || 'Send'}</button>
+      <p class="form-status" role="status" aria-live="polite"></p>
+    </form>
+    <div class="form-thanks" hidden set:html={thanks} tabindex="-1" />
+  </section>
+) : (
+  <p class="help">(The form “{id}” is not in Lists &gt; Forms.)</p>
+)}
+{form && sitekey && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+{form && <script is:inline src="/js/forms.js" defer></script>}

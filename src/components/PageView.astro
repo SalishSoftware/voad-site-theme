@@ -3,6 +3,7 @@ import type { CollectionEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Lists from './voad/Lists.astro';
 import Cards from './Cards.astro';
+import SiteForm from './SiteForm.astro';
 import { fill, finishHtml, markdown, tabAttrs } from '../lib/content';
 
 interface Props { page: CollectionEntry<'pages'> }
@@ -19,6 +20,11 @@ const wide = ['members', 'leadership', 'calendar'].includes(data.show ?? '');
   {data.show && (
     <div class:list={['container', { prose: !wide }]}>
       <Lists show={data.show} />
+    </div>
+  )}
+  {data.form && (
+    <div class="container prose">
+      <SiteForm id={data.form} />
     </div>
   )}
   {data.cards?.length ? (

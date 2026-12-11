@@ -71,6 +71,7 @@ After changing the theme, run `npm install` in the site again (or copy the chang
 | `editor` | `'github'` (default): sign in with GitHub. `'email'`: a 6-digit code by email, saves through a GitHub App (below). `'demo'`: a test backend seeded with the site's content; saving is off |
 | `preview` | Keep search engines out (default `true`; `PREVIEW=0` turns it off) |
 | `formHosts` | Extra form-action hosts for the CSP (e.g. a Mailchimp list host) |
+| `turnstile` | Turnstile sitekey for the site's own forms; the Worker then needs the secret `TURNSTILE_SECRET` |
 | `redirects` | Old addresses: `[from, to, status]` |
 | `papers` | The site's own papers in `public/admin/docs/`, listed on Site tools: `{ path, title, blurb, nav }` |
 | `analytics` | Cloudflare Web Analytics token (cookieless) |
@@ -151,9 +152,20 @@ theme, delete the site's `node_modules/@voad/site-theme` and run `npm install` a
 
 ## Not in yet
 
-Forms, an events feed, member sign-in,
+An events feed, member sign-in,
 shared National pages, rebuild records (missing files, sources).
 
 ## License
 
 MIT. Questions and changes: voad@VashonSoftware.com.
+
+## Forms (0.7.0)
+
+A state's own forms live in `src/data/forms.json` (editor: Lists > Forms): name, short name, Send to
+(private), subject, text above, button, thank-you text, and questions (short/long text, email, phone,
+web address, date, number, drop-down, buttons, tick boxes). A page shows one through "Form after the text"
+(`form: <short name>`). The Worker (`worker/forms.js`) takes `POST /api/forms/<id>`: hidden-field, time,
+link and Turnstile checks, keeps every answer in D1 (`FORMS_DB`; doubtful ones marked spam, not emailed),
+and emails the rest from `FORMS_FROM` through `EMAIL` with Reply-To set to the sender. `FORMS_PREVIEW_TO`
+sends all of a preview's form mail to one address instead. Site tools > Form answers (`/admin/forms/`)
+lists them, with a CSV download. A mistake in forms.json stops the build.

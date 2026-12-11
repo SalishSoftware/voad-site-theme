@@ -47,6 +47,8 @@ const pages = defineCollection({
     lede: text,
     description: text,
     show: choice(SHOWS),
+    // One of the site's own forms (src/data/forms.json), by its id, shown after the list.
+    form: text,
     // Big tables: the page text uses the full width instead of the reading column.
     wide: z.boolean().nullish(),
     after: text,

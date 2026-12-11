@@ -162,6 +162,7 @@ collections:
           - { label: News posts, value: news }
           - { label: Contact form, value: contact_form }
           - { label: Membership form, value: membership_form }
+      - { name: form, label: Form after the text, widget: select, required: false, options: %%FORM_OPTIONS%%, hint: "One of the site's own forms (Lists > Forms). A new form shows here after the site next publishes." }
       - { name: cards, label: Boxes, label_singular: box, widget: list, required: false, summary: "{{fields.heading}}", fields: *card_fields }
       - { name: after, label: Text at the end, widget: markdown, required: false }
       - { name: links, label: Link boxes at the bottom, label_singular: link, widget: list, required: false, summary: "{{fields.label}}  →  {{fields.link}}", fields: *button_fields }
@@ -275,6 +276,37 @@ collections:
               - { name: month, label: Month, widget: string, pattern: ['^\d{4}-\d{2}$', "Year and month, for example 2026-02"], hint: "Year and month, for example 2026-02 for February 2026." }
               - { name: note, label: Note, widget: string, required: false, hint: "Optional, shown in brackets, for example: restated" }
               - { name: file, label: Minutes file (PDF), widget: file, required: false, media_folder: /public/files/minutes, public_folder: /files/minutes }
+      - name: forms
+        label: Forms
+        file: src/data/forms.json
+        format: json
+        fields:
+          - name: forms
+            label: Forms
+            label_singular: form
+            widget: list
+            summary: "{{fields.title}}  ·  {{fields.id}}"
+            hint: "The site's own forms. To put one on a page, open the page and pick it under Form after the text. Answers are kept (Site tools > Form answers) and emailed to Send to."
+            fields:
+              - { name: title, label: Form name, widget: string, hint: "For example: Contact us. Used as the email subject unless one is given below." }
+              - { name: id, label: Short name, widget: string, pattern: ['^[a-z0-9][a-z0-9-]*$', "Lower-case letters, numbers and dashes, for example contact"], hint: "Lower-case, no spaces, for example contact. Don't change it once the form is on a page." }
+              - { name: send_to, label: Send to, widget: string, required: false, hint: "Who gets each answer by email: one or more addresses, separated by commas. Not shown on the site. While the site is a preview, answers go to Vashon Software instead." }
+              - { name: subject, label: Email subject, widget: string, required: false }
+              - { name: intro, label: Text above the form, widget: markdown, required: false }
+              - { name: button, label: Button text, widget: string, required: false, default: Send }
+              - { name: thanks, label: Thank-you text, widget: markdown, required: false, hint: "Shown in place of the form once it is sent." }
+              - name: fields
+                label: Questions
+                label_singular: question
+                widget: list
+                summary: "{{fields.label}}  ·  {{fields.type}}"
+                hint: "In the order they appear. Drag to change it. Changing a label starts a new column in the answers."
+                fields:
+                  - { name: label, label: Question, widget: string }
+                  - { name: type, label: Kind of answer, widget: select, default: text, options: [{ label: "Short text", value: text }, { label: "Email address (replies go here)", value: email }, { label: "Phone", value: phone }, { label: "Web address", value: url }, { label: "Date", value: date }, { label: "Number", value: number }, { label: "Long text", value: textarea }, { label: "Drop-down (one choice)", value: select }, { label: "Buttons (one choice)", value: radio }, { label: "Tick boxes (any number)", value: checkboxes }] }
+                  - { name: required, label: Must be filled in, widget: boolean, required: false, default: false }
+                  - { name: options, label: Choices, label_singular: choice, widget: list, required: false, hint: "Only for drop-downs, buttons and tick boxes." }
+                  - { name: help, label: Help text, widget: string, required: false, hint: "Optional: a short line under the question." }
       - name: downloads
         label: Downloads
         file: src/data/downloads.json

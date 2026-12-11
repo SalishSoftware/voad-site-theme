@@ -214,6 +214,17 @@ p, ul, ol, dl { margin: 0 0 1.1em; }
 .mc-form input:focus, .mc-form textarea:focus { outline: 3px solid var(--orange); outline-offset: 1px; border-color: var(--navy); }
 .mc-form .help { font-weight: 400; font-size: .85rem; color: #4a5068; margin: 0; }
 .mc-form .btn { justify-self: start; }
+/* The site's own forms (SiteForm.astro): choices, drop-downs, the thank-you text. */
+.site-form select { font: inherit; font-weight: 400; padding: .6rem .8rem; border: 2px solid #9aa3c0; border-radius: 8px; background: #fff; width: 100%; }
+.site-form select:focus, .site-form .choice input:focus { outline: 3px solid var(--orange); outline-offset: 1px; }
+.site-form fieldset.choices { border: 0; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.site-form fieldset.choices legend { font-weight: 700; font-size: .95rem; margin-bottom: .25rem; }
+.site-form label.choice { flex-direction: row; align-items: center; gap: .5rem; font-weight: 400; }
+.site-form label.choice input { width: auto; }
+.site-form .form-status { margin: 0; font-weight: 700; color: #8a1c1c; }
+.site-form .form-status:empty { display: none; }
+.form-thanks { max-width: 40rem; margin: 1rem 0 2rem; padding: 1.25rem 1.5rem; border-left: 6px solid #2e7d32; border-radius: 8px; background: #eef7ee; }
+.form-thanks:focus { outline: none; }
 
 /* Header tools: search button and language menu (/js/translate.js) */
 .brand { order: 0; }
