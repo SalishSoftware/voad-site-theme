@@ -117,7 +117,8 @@ export function buildFeed({ site, name, flair, members, capabilities, incidents:
     national_pages: Boolean(national),
     categories: CATEGORIES,
     members: (members?.groups ?? []).flatMap((g) => (g.members ?? []).map((m) => ({ name: m.name, link: m.link || '', group: g.heading || '' }))),
-    capabilities: publicCapabilities(capabilities),
-    incidents: incidents(incidentFile, { closed: true }).slice(0, 25),
+    capabilities: publicCapabilities(capabilities).map((c) => ({ ...c, contact: c.contact.startsWith('/') ? abs(c.contact) : c.contact })),
+    // Links in the feed are full addresses: National and other states show them on their own sites.
+    incidents: incidents(incidentFile, { closed: true }).slice(0, 25).map((i) => ({ ...i, link: abs(i.link) })),
   };
 }
