@@ -1,0 +1,15 @@
+/* beacon, dark mode (docs/skins.md). Keeps the thick rules and the bright amber: white-blue text on deep navy. Checked by tools/check-skins.mjs. */
+:root[data-theme="dark"]:where([data-skin="beacon"]) {
+  --sk-bg: #0b1220; --sk-ink: #f1f5f9; --sk-muted: #cbd5e1; --sk-line: #64748b; --sk-tint: #14203a; --sk-surface: #101a2e;
+  --sk-head: #c3d8ff; --sk-link: #8ab8ff; --sk-brand: #1a56c8; --sk-brand-strong: #0f3b94; --sk-band: #0b2a5b;
+  --sk-accent: #ffb000; --sk-on-accent: #111111; --sk-accent-text: #ffc233; --sk-focus: #8ab8ff; --sk-field: #94a3b8;
+  --sk-header-bg: #101a2e;
+  --sk-hero-bg: #0a1a3c; --sk-hero-ink: #ffffff; --sk-hero-sub: #dbe5f7; --sk-hero-eyebrow: #ffc933; --sk-ph-bg: #0a1a3c; --sk-focus-hero: #ffd24a;
+  --sk-footer-bg: #050c1a; --sk-footer-ink: #d8e2f5; --sk-footer-bottom-bg: #030812; --sk-footer-bottom-ink: #b6c4e0;
+  --sk-int-band: #0b2a5b; --sk-int-band-ink: #ffffff; --sk-int-bg: #0e1626; --sk-int-ink: #f1f5f9;
+}
+:root[data-theme="dark"]:where([data-skin="beacon"][data-level="national"]) {
+  --sk-brand: #a84300; --sk-brand-strong: #7f3200; --sk-band: #111827;
+  --sk-accent: #f58220; --sk-accent-text: #ffa24d; --sk-hero-eyebrow: #ffa24d;
+  --sk-hero-bg: #111827; --sk-ph-bg: #111827; --sk-int-band: #111827;
+}

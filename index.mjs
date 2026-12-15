@@ -22,7 +22,7 @@ import { readRoster, syncEditors } from './tools/roster.mjs';
 import { readForms, writeFormSettings } from './tools/forms.mjs';
 import { stateCode } from './src/lib/nws.mjs';
 import { CATEGORIES, REACH, INCIDENT_STATUS, INCIDENT_TYPES, editorOptions } from './src/lib/network.mjs';
-import { adminCss, resolveSkin, skinBlocks, skinModule, LEVELS } from './tools/skins.mjs';
+import { adminCss, darkCss, resolveSkin, skinBlocks, skinModule, LEVELS } from './tools/skins.mjs';
 import { copyNationalFiles, fetchNational, nationalFile, nationalOptions, readNational } from './tools/national.mjs';
 
 const THEME = dirname(fileURLToPath(import.meta.url));
@@ -156,7 +156,7 @@ export default function voad(o) {
           markdown: { processor: satteri({ mdastPlugins: [editorRules] }) },
           vite: {
             // "virtual:voad-skin": the chosen skin's CSS (nothing for classic at the state level), imported by the page layout.
-            plugins: [{ name: 'voad-skin', resolveId: (id) => (id === 'virtual:voad-skin' ? '\0virtual:voad-skin' : undefined), load: (id) => (id === '\0virtual:voad-skin' ? skinModule(THEME, look) : undefined) }],
+            plugins: [{ name: 'voad-skin', resolveId: (id) => (id === 'virtual:voad-skin' ? '\0virtual:voad-skin' : id === 'virtual:voad-dark.css' ? id : undefined), load: (id) => (id === '\0virtual:voad-skin' ? skinModule(THEME, look) : id === 'virtual:voad-dark.css' ? darkCss(THEME, look.skin) : undefined) }],
             // Keep scripts in files so the Content-Security-Policy can stay script-src 'self'.
             build: { assetsInlineLimit: 0 },
             ssr: { noExternal: ['@voad/site-theme'] },

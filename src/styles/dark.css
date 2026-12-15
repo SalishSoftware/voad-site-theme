@@ -1,0 +1,79 @@
+/* Dark mode, shared part. Source file: every selector starts with :root[data-theme="dark"] (set by /js/theme-init.js from the
+   visitor's choice or their device). The build (tools/skins.mjs, darkCss) adds a copy that starts with
+   @media (prefers-color-scheme: dark) and :root:not([data-theme="light"]), so a visitor whose script is blocked still gets the
+   device's choice. @CLASSIC@ stands for "a site on the classic look" (no skin, or skin classic): those pages are styled by
+   site.css's legacy variables, the other skins by --sk-* tokens (skins/<skin>.dark.css). */
+
+/* ---- Roles the rules below use. Skins fill the --sk-* tokens; classic uses the fallbacks. ---- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --d-surface: var(--sk-surface, #182036);
+  --d-band: var(--sk-band, var(--navy));
+  --d-brand: var(--sk-brand, #2a56c4);
+  --d-brand-hover: var(--sk-brand-strong, #1e3f96);
+  --d-field: var(--sk-field, #8b94b8);
+  --d-warn-bg: var(--sk-warn-bg, #3a2e0a);
+  --d-warn-ink: var(--sk-warn-ink, #ffe9a8);
+  --d-ok-bg: var(--sk-ok-bg, #12301a);
+  --d-ok-ink: var(--sk-ok-ink, #9be3a8);
+  --d-err: var(--sk-err, #ff9d9d);
+  --d-ex: var(--sk-ex, #6b4fbb);
+  --d-ex-bg: var(--sk-ex-bg, #221a3a);
+  --d-mark: var(--sk-mark, #6b5710);
+  --d-need-bg: var(--sk-need-bg, #4a1d1d);
+  --d-need-ink: var(--sk-need-ink, #ffc9c9);
+  /* Status colors shared by every skin (the light ones are in skins/base.css). */
+  --sk-warn-bg: #3a2e0a; --sk-warn-ink: #ffe9a8; --sk-warn-line: #d9a21b;
+  --sk-alert-bg: #a31616; --sk-alert-ink: #ffffff;
+  --sk-ok-bg: #12301a; --sk-ok-ink: #9be3a8; --sk-ok-line: #2e7d32;
+  --sk-err: #ff9d9d; --sk-ex: #6b4fbb; --sk-ex-bg: #221a3a;
+  --sk-mark: #6b5710; --sk-need-bg: #4a1d1d; --sk-need-ink: #ffc9c9;
+  --sk-focus-dark: #ffd24a; --sk-alert-link: #ffe08a;
+}
+
+/* ---- Classic: the legacy variables, set on <body> so a state's own brand colors on :root stay readable as the band colors
+   (--d-band is read on :root, before this). Text roles become light; the bands keep the site's navy. ---- */
+:root[data-theme="dark"]:where(@CLASSIC@) body {
+  --paper: #111726; --ink: #e6e9f5; --muted: #aab2cc; --line: #2e3757; --tint: #1a2340;
+  --navy: #c3cdff; --blue: #8fb0ff; --orange-dark: #f5b44a;
+}
+
+/* ---- Surfaces that site.css and the skins paint white ---- */
+:root[data-theme="dark"] :is(.site-header, .site-nav, .site-nav li ul, .card, .partner-card, .lang-panel) { background: var(--d-surface); }
+:root[data-theme="dark"] .brand img { background: #fff; border-radius: 6px; padding: 4px 8px; }
+:root[data-theme="dark"] :is(.mc-form input, .mc-form textarea, .site-form select, .search-row input, .site-form .form-status:not(:empty)) { background: var(--d-surface); color: var(--ink); border-color: var(--d-field); }
+:root[data-theme="dark"] .signup-form input { background: #fff; color: #1d1300; }
+:root[data-theme="dark"] :is(.mc-form input, .mc-form textarea, .search-row input, .signup-form input)::placeholder { color: var(--muted); opacity: 1; }
+:root[data-theme="dark"] .signup-form input::placeholder { color: #4a4438; }
+:root[data-theme="dark"][data-area="internal"] :is(.site-header, .page-header, .prose, .card) { background: var(--d-surface); }
+:root[data-theme="dark"][data-area="internal"] .page-header { color: var(--ink); }
+
+/* ---- Bands: the site's dark color behind white text. The text-colored --navy becomes light in dark mode, so bands read --d-band. ---- */
+:root[data-theme="dark"] :is(.skip-link, .alert-bar, .pill-list li, .incident-tags .tag-status, .cap-reach.reach-region, .cap-reach.reach-national) { background-color: var(--d-band); color: #fff; }
+:root[data-theme="dark"] :is(.cap-reach.reach-region, .cap-reach.reach-national, .incident-tags .tag-status) { border-color: var(--d-band); }
+:root[data-theme="dark"] :is(.btn-ghost-dark:hover) { background: var(--navy); color: var(--paper); }
+:root[data-theme="dark"] .event-join:hover { color: var(--paper); }
+:root[data-theme="dark"] .site-form button.is-busy { color: var(--paper); }
+
+/* ---- Classic only: buttons, hero and sign-up colors that site.css builds from --navy and --blue ---- */
+:root[data-theme="dark"]:where(@CLASSIC@) :is(.hero, .page-header, .footer-main) { background-color: var(--d-band); }
+/* Inside the bands --navy is the band color again, so gradients and hover colors a page builds from it come out as in light mode. */
+:root[data-theme="dark"]:where(@CLASSIC@) :is(.hero, .page-header, .footer-main, .alert-bar, .signup, .brand.on-dark) { --navy: var(--d-band); }
+:root[data-theme="dark"]:where(@CLASSIC@) .btn-primary, :root[data-theme="dark"]:where(@CLASSIC@) .people .reveal { background: var(--d-brand); color: #fff; }
+:root[data-theme="dark"]:where(@CLASSIC@) .btn-primary:hover { background: var(--d-brand-hover); color: #fff; }
+:root[data-theme="dark"]:where(@CLASSIC@) .btn-ghost:hover { background: #fff; color: #1a2459; }
+:root[data-theme="dark"]:where(@CLASSIC@) .signup-form .btn-accent { background: var(--d-band); color: #fff; }
+:root[data-theme="dark"]:where(@CLASSIC@) .mc-form { background: var(--tint); border-color: var(--line); }
+:root[data-theme="dark"]:where(@CLASSIC@) .mc-form .help { color: var(--muted); }
+:root[data-theme="dark"]:where(@CLASSIC@) .site-form .form-status { color: var(--d-err); }
+:root[data-theme="dark"]:where(@CLASSIC@) .form-thanks { background: var(--d-ok-bg); }
+:root[data-theme="dark"]:where(@CLASSIC@) .form-thanks-head { color: var(--d-ok-ink); }
+:root[data-theme="dark"]:where(@CLASSIC@) .callout.warn, :root[data-theme="dark"]:where(@CLASSIC@) .cap-draft { background: var(--d-warn-bg); color: var(--d-warn-ink); }
+:root[data-theme="dark"]:where(@CLASSIC@) .cap-unconfirmed { background: var(--d-warn-bg); color: var(--d-warn-ink); }
+:root[data-theme="dark"]:where(@CLASSIC@) .owner-note { background: var(--tint); color: var(--ink); }
+:root[data-theme="dark"]:where(@CLASSIC@) .incident.exercise { background: repeating-linear-gradient(135deg, var(--d-surface), var(--d-surface) 14px, var(--d-ex-bg) 14px, var(--d-ex-bg) 28px); }
+:root[data-theme="dark"]:where(@CLASSIC@) main :is(.prose, .wide-text) tr:has(> td:only-child) td { background: var(--tint); }
+
+/* ---- Chips and highlights that carry their own light colors ---- */
+:root[data-theme="dark"] .incident-needs li { background: var(--d-need-bg); color: var(--d-need-ink); }
+:root[data-theme="dark"] .search-results mark { background: var(--d-mark); color: var(--ink); }

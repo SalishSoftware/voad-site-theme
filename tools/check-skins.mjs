@@ -1,5 +1,5 @@
-// Contrast check for every skin and level (WCAG 2.1 AA): reads the --sk-* tokens from src/styles/skins/*.css and tests
-// the color pairs the skins actually use. Text needs 4.5:1, controls and focus rings 3:1.
+// Contrast check for every skin and level, in light AND dark mode (WCAG 2.1 AA): reads the --sk-* tokens from src/styles/skins/*.css and tests
+// the color pairs the skins actually use (dark mode: skins/<skin>.dark.css over dark.css). Text needs 4.5:1, controls and focus rings 3:1.
 // Run: node tools/check-skins.mjs        (exit code 1 when a pair fails; --verbose lists every pair)
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -27,6 +27,11 @@ function tokens(css, selector) {
 }
 const read = (f) => readFileSync(join(DIR, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const base = read('base.css');
+const DARK = readFileSync(join(DIR, '..', 'dark.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const darkGeneric = tokens(DARK, ':root[data-theme="dark"]');
+// Classic dark: the text roles dark.css puts on <body> (the bands keep the site's navy).
+const darkClassic = tokens(DARK.replace(/--(paper|ink|muted|line|tint|navy|blue|orange-dark)\s*:/g, '--sk-$1:'), ':root[data-theme="dark"]:where(@CLASSIC@) body');
+const fallback = (name) => new RegExp(`--d-${name}:\\s*var\\(--sk-[\\w-]+,\\s*(#[0-9a-fA-F]{6})\\)`).exec(DARK)?.[1];
 
 // [text token or #hex, background token or #hex, minimum, what]
 const PAIRS = [
@@ -39,22 +44,23 @@ const PAIRS = [
   ['hero-ink', 'hero-bg', 4.5, 'hero heading'], ['hero-sub', 'hero-bg', 4.5, 'hero text'], ['hero-eyebrow', 'hero-bg', 4.5, 'hero eyebrow'],
   ['hero-ink', 'ph-bg', 4.5, 'page header heading'], ['hero-sub', 'ph-bg', 4.5, 'page header text'],
   ['footer-ink', 'footer-bg', 4.5, 'footer text'], ['#ffffff', 'footer-bg', 4.5, 'footer links'], ['footer-bottom-ink', 'footer-bottom-bg', 4.5, 'footer bottom line'],
-  ['signup-ink', 'signup-bg', 4.5, 'sign-up band'], ['#ffffff', 'signup-btn', 4.5, 'sign-up button'], ['signup-ink', '#ffffff', 4.5, 'sign-up fields'],
-  ['warn-ink', 'warn-bg', 4.5, 'Monitoring banner'], ['alert-ink', 'alert-bg', 4.5, 'Activated banner'], ['alert-link', 'head', 4.5, 'alert bar link'], ['#ffffff', 'head', 4.5, 'alert bar, pills, tags'],
-  ['ok-ink', 'ok-bg', 4.5, 'form Sent'], ['#ffffff', 'ok-line', 3, 'form Sent check mark'], ['err', 'surface', 4.5, 'form Not sent'], ['err', '#ffffff', 4.5, 'form Not sent'],
-  ['#ffffff', 'ex', 4.5, 'Exercise label'], ['ink', 'ex-bg', 4.5, 'Exercise card'], ['#7a1717', '#fde8e8', 4.5, 'needs chips'], ['ink', '#ffe4a8', 4.5, 'search highlight'],
+  ['signup-ink', 'signup-bg', 4.5, 'sign-up band'], ['#ffffff', 'signup-btn', 4.5, 'sign-up button'], ['field-ink', '#ffffff', 4.5, 'sign-up fields'],
+  ['warn-ink', 'warn-bg', 4.5, 'Monitoring banner'], ['alert-ink', 'alert-bg', 4.5, 'Activated banner'], ['alert-link', 'band', 4.5, 'alert bar link'], ['#ffffff', 'band', 4.5, 'alert bar, pills, tags'],
+  ['ok-ink', 'ok-bg', 4.5, 'form Sent'], ['#ffffff', 'ok-line', 3, 'form Sent check mark'], ['err', 'surface', 4.5, 'form Not sent'], ['err', 'fieldbg', 4.5, 'form Not sent'],
+  ['#ffffff', 'ex', 4.5, 'Exercise label'], ['ink', 'ex-bg', 4.5, 'Exercise card'], ['need-ink', 'need-bg', 4.5, 'needs chips'], ['ink', 'mark', 4.5, 'search highlight'],
   ['int-band-ink', 'int-band', 4.5, 'Members only band'], ['int-ink', 'int-bg', 4.5, 'internal page text'], ['muted', 'int-bg', 4.5, 'internal page muted text'], ['link', 'int-bg', 4.5, 'internal page links'],
-  ['#ffffff', 'link', 4.5, 'event join hover'], ['#ffffff', 'muted', 4.5, 'form Sending button'],
+  ['on-link', 'link', 4.5, 'event join hover'], ['on-link', 'muted', 4.5, 'form Sending button'], ['head', 'surface', 4.5, 'headings on cards'], ['ink', 'fieldbg', 4.5, 'text typed in form fields'],
   // Controls and focus rings: 3:1 against what they sit on.
-  ['field', '#ffffff', 3, 'form field border'], ['focus', 'bg', 3, 'focus ring'], ['focus', 'tint', 3, 'focus ring on tint'], ['focus-hero', 'hero-bg', 3, 'focus ring on hero'], ['focus-hero', 'ph-bg', 3, 'focus ring on page header'], ['focus-dark', 'footer-bg', 3, 'focus ring in footer'], ['focus-dark', 'head', 3, 'focus ring on alert bar'],
+  ['field', 'fieldbg', 3, 'form field border'], ['focus', 'bg', 3, 'focus ring'], ['focus', 'tint', 3, 'focus ring on tint'], ['focus-hero', 'hero-bg', 3, 'focus ring on hero'], ['focus-hero', 'ph-bg', 3, 'focus ring on page header'], ['focus-dark', 'footer-bg', 3, 'focus ring in footer'], ['focus-dark', 'band', 3, 'focus ring on alert bar'],
 ];
 
 let fails = 0, checked = 0;
 const legacy = [];
 const report = [];
 const rows = [];
-for (const skin of Object.keys(SKINS)) {
+for (const mode of ['light', 'dark']) for (const skin of Object.keys(SKINS)) {
   for (const level of Object.keys(LEVELS)) {
+    const tag = `${skin}/${level}${mode === 'dark' ? ' DARK' : ''}`;
     const css = skin === 'classic' ? '' : read(`${skin}.css`);
     let t = { ...tokens(base, ':root:where([data-skin])') };
     if (skin === 'classic') {
@@ -68,6 +74,23 @@ for (const skin of Object.keys(SKINS)) {
       Object.assign(t, tokens(css, `:root:where([data-skin="${skin}"])`));
       if (level !== 'state') Object.assign(t, tokens(css, `:root:where([data-skin="${skin}"][data-level="${level}"])`));
     }
+    if (mode === 'dark') {
+      Object.assign(t, darkGeneric);
+      if (skin === 'classic') {
+        // classic: the page roles come from dark.css; surfaces, brand and field colors are its fallbacks; the bands stay the site's navy
+        Object.assign(t, darkClassic, { '--sk-bg': darkClassic['--sk-paper'], '--sk-ink': darkClassic['--sk-ink'], '--sk-muted': darkClassic['--sk-muted'], '--sk-tint': darkClassic['--sk-tint'], '--sk-link': darkClassic['--sk-blue'], '--sk-head': darkClassic['--sk-navy'], '--sk-accent-text': darkClassic['--sk-orange-dark'],
+          '--sk-surface': fallback('surface'), '--sk-brand': fallback('brand'), '--sk-brand-strong': fallback('brand-hover'), '--sk-field': fallback('field'), '--sk-band': level === 'national' ? '#1f2a44' : '#263376', '--sk-focus': '#f5a112', '--sk-int-bg': darkClassic['--sk-paper'], '--sk-int-ink': darkClassic['--sk-ink'] });
+      } else {
+        const dcss = read(`${skin}.dark.css`);
+        Object.assign(t, tokens(dcss, `:root[data-theme="dark"]:where([data-skin="${skin}"])`));
+        if (level !== 'state') Object.assign(t, tokens(dcss, `:root[data-theme="dark"]:where([data-skin="${skin}"][data-level="${level}"])`));
+      }
+    }
+    t['--sk-band'] ??= t['--sk-head'];
+    t['--sk-fieldbg'] = mode === 'dark' ? t['--sk-surface'] : '#ffffff';
+    t['--sk-field-ink'] = mode === 'dark' ? '#1d1300' : t['--sk-signup-ink'];
+    t['--sk-on-link'] = mode === 'dark' ? t['--sk-bg'] : '#ffffff';
+    t['--sk-mark'] ??= '#ffe4a8'; t['--sk-need-ink'] ??= '#7a1717'; t['--sk-need-bg'] ??= '#fde8e8';
     t['--sk-ph-bg'] ??= t['--sk-hero-bg'];
     t['--sk-focus-dark'] ??= '#ffd24a';
     t['--sk-alert-link'] ??= '#ffe08a';
@@ -76,23 +99,24 @@ for (const skin of Object.keys(SKINS)) {
       const hex6 = (v) => (v && /^#[0-9a-f]{3}$/i.test(v) ? '#' + [...v.slice(1)].map((c) => c + c).join('') : v);
       const get = (k) => hex6(k.startsWith('#') ? k : t[`--sk-${k}`]);
       const fg = get(a), bg = get(b);
-      if (!fg || !bg || !/^#[0-9a-f]{6}$/i.test(fg) || !/^#[0-9a-f]{6}$/i.test(bg)) { report.push(`${skin}/${level}: no color for ${a} or ${b} (${what})`); fails++; continue; }
+      if (!fg || !bg || !/^#[0-9a-f]{6}$/i.test(fg) || !/^#[0-9a-f]{6}$/i.test(bg)) { report.push(`${tag}: no color for ${a} or ${b} (${what})`); fails++; continue; }
       const r = ratio(fg, bg);
       checked++;
       const ok = r >= min;
-      if (!ok && skin === 'classic') legacy.push(`${level}: ${what}: ${a} ${fg} on ${b} ${bg} = ${r.toFixed(2)} (needs ${min})`);
-      else if (!ok) { fails++; report.push(`FAIL ${skin}/${level}: ${what}: ${a} ${fg} on ${b} ${bg} = ${r.toFixed(2)} (needs ${min})`); }
-      else if (verbose) report.push(`ok   ${skin}/${level}: ${what} ${r.toFixed(2)}`);
+      if (!ok && skin === 'classic' && mode === 'light') legacy.push(`${level}: ${what}: ${a} ${fg} on ${b} ${bg} = ${r.toFixed(2)} (needs ${min})`);
+      else if (!ok) { fails++; report.push(`FAIL ${tag}: ${what}: ${a} ${fg} on ${b} ${bg} = ${r.toFixed(2)} (needs ${min})`); }
+      else if (verbose) report.push(`ok   ${tag}: ${what} ${r.toFixed(2)}`);
     }
+    if (mode === 'dark') continue; // Site tools have their own dark colors (public/admin/admin.css)
     // Site tools: accent text on the page and on its soft tint, the primary button, the band.
     const a = adminTokens(skin, level);
     for (const [fg, bg, min, what] of [[a.accent, '#ffffff', 4.5, 'admin accent text'], [a.accent, a.soft, 4.5, 'admin accent on tint'], ['#ffffff', a.accent, 4.5, 'admin button'], ['#ffffff', a.band, 4.5, 'admin band text']]) {
       const r = ratio(fg, bg); checked++;
-      if (r < min) { fails++; report.push(`FAIL ${skin}/${level}: ${what}: ${fg} on ${bg} = ${r.toFixed(2)}`); } else if (verbose) report.push(`ok   ${skin}/${level}: ${what} ${r.toFixed(2)}`);
+      if (r < min) { fails++; report.push(`FAIL ${tag}: ${what}: ${fg} on ${bg} = ${r.toFixed(2)}`); } else if (verbose) report.push(`ok   ${tag}: ${what} ${r.toFixed(2)}`);
     }
   }
 }
 console.log(report.join('\n'));
 if (legacy.length) console.log(`\nclassic (the original look, left as it is on purpose; not counted):\n  ${legacy.join('\n  ')}\n`);
-console.log(`${checked} pairs checked across ${Object.keys(SKINS).length} skins x ${Object.keys(LEVELS).length} levels; ${fails} failing.`);
+console.log(`${checked} pairs checked across ${Object.keys(SKINS).length} skins x ${Object.keys(LEVELS).length} levels x light and dark; ${fails} failing.`);
 process.exit(fails ? 1 : 0);

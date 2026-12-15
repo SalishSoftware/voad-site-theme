@@ -1,0 +1,18 @@
+/* civic, dark mode (docs/skins.md). Slate and gold on near-black blue. Checked by tools/check-skins.mjs. */
+:root[data-theme="dark"]:where([data-skin="civic"]) {
+  --sk-bg: #0f1620; --sk-ink: #e4e9f0; --sk-muted: #a9b4c4; --sk-line: #34425a; --sk-tint: #172231; --sk-surface: #141d2a;
+  --sk-head: #bcd0f0; --sk-link: #7db3ff; --sk-brand: #2c5282; --sk-brand-strong: #1f3d6b; --sk-band: #1d3557;
+  --sk-accent: #c9a227; --sk-on-accent: #1b1b1b; --sk-accent-text: #e0bf4f; --sk-focus: #7db3ff; --sk-focus-hero: #7db3ff; --sk-field: #8795ab;
+  --sk-header-bg: #141d2a;
+  --sk-hero-bg: #121c2b; --sk-hero-ink: #e8edf5; --sk-hero-sub: #b9c4d4; --sk-hero-eyebrow: #e0bf4f; --sk-ph-bg: #121c2b;
+  --sk-signup-bg: #16233a; --sk-signup-ink: #e4e9f0; --sk-signup-btn: #2c5282;
+  --sk-footer-bg: #0a1018; --sk-footer-ink: #cfd8e6; --sk-footer-bottom-bg: #060a10; --sk-footer-bottom-ink: #aab6c8;
+  --sk-int-band: #0a0f16; --sk-int-band-ink: #ffffff; --sk-int-bg: #131a24; --sk-int-ink: #e4e9f0;
+}
+:root[data-theme="dark"]:where([data-skin="civic"][data-level="national"]) {
+  --sk-brand: #a84300; --sk-brand-strong: #7f3200; --sk-band: #1f2937;
+  --sk-accent: #f58220; --sk-accent-text: #ffa24d; --sk-hero-eyebrow: #f9a45a; --sk-focus-hero: #ffd24a;
+  --sk-hero-bg: #111827; --sk-ph-bg: #111827; --sk-hero-sub: #e5e7eb; --sk-hero-ink: #ffffff;
+  --sk-signup-bg: #f58220; --sk-signup-ink: #111111; --sk-signup-btn: #1f2937;
+  --sk-footer-bg: #0d131c; --sk-footer-ink: #dfe4ec; --sk-footer-bottom-bg: #080c12; --sk-footer-bottom-ink: #b7c0cf;
+}

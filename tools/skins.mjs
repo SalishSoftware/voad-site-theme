@@ -5,6 +5,7 @@
 //   beacon    bold and high-visibility
 //   neighbor  light and friendly, for local groups
 // Levels: national (National VOAD orange), state (default), regional (county VOADs, COADs, long-term recovery groups: lighter, simpler).
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const SKINS = {
@@ -62,4 +63,19 @@ ${t.caps ? ':root:not(#_) .btn { text-transform: uppercase; letter-spacing: .04e
 /** Blocks between "%%SKIN_ONLY%%" and "%%END_SKIN_ONLY%%" lines stay only when a skin or level other than the default is on. */
 export function skinBlocks(text, active) {
   return text.replace(/^[^\n]*%%SKIN_ONLY%%[^\n]*\r?\n([\s\S]*?)^[^\n]*%%END_SKIN_ONLY%%[^\n]*\r?\n?/gm, (m, inner) => (active ? inner : ''));
+}
+
+/** Selector standing for "the classic look" in dark.css: a site with no skin, or skin classic (styled by site.css's legacy variables). */
+export const CLASSIC_SELECTOR = ':not([data-skin="civic"], [data-skin="beacon"], [data-skin="neighbor"])';
+
+/** Dark-mode source for a skin: dark.css plus the skin's own tokens (skins/<skin>.dark.css; classic has none). Every selector
+ * starts with :root[data-theme="dark"] (the visitor's saved choice); a second copy starts with :root:not([data-theme="light"])
+ * inside prefers-color-scheme: dark, so the device's choice applies when no choice is saved or scripts are blocked. */
+export function darkSource(theme, skin) {
+  const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
+  return (read(join(theme, 'src/styles/dark.css')).replaceAll('@CLASSIC@', CLASSIC_SELECTOR) + read(join(theme, 'src/styles/skins', `${skin}.dark.css`))).replace(/\/\*[\s\S]*?\*\//g, '');
+}
+export function darkCss(theme, skin) {
+  const src = darkSource(theme, skin);
+  return `${src}\n@media (prefers-color-scheme: dark) {\n${src.replaceAll(':root[data-theme="dark"]', ':root:not([data-theme="light"])')}\n}\n`;
 }

@@ -1,0 +1,17 @@
+/* neighbor, dark mode (docs/skins.md). Warm charcoal with teal and amber, still soft and rounded. Checked by tools/check-skins.mjs. */
+:root[data-theme="dark"]:where([data-skin="neighbor"]) {
+  --sk-bg: #1a1612; --sk-ink: #f1ebe1; --sk-muted: #c3b8a8; --sk-line: #4a4033; --sk-tint: #241e17; --sk-surface: #211b15;
+  --sk-head: #bfe3dd; --sk-link: #7fd1c4; --sk-brand: #1f6b64; --sk-brand-strong: #164f4a; --sk-band: #1f4f4b;
+  --sk-accent: #f0a64a; --sk-on-accent: #2b1a00; --sk-accent-text: #f0b86a; --sk-focus: #7fd1c4; --sk-field: #9a8f7e;
+  --sk-header-bg: #211b15; --sk-header-shadow: 0 2px 12px rgba(0, 0, 0, .4); --sk-shadow: 0 2px 12px rgba(0, 0, 0, .35); --sk-pop-shadow: 0 10px 28px rgba(0, 0, 0, .5);
+  --sk-hero-bg: #241e17; --sk-hero-ink: #f1ebe1; --sk-hero-sub: #cfc4b3; --sk-hero-eyebrow: #f0b86a; --sk-ph-bg: #241e17; --sk-focus-hero: #7fd1c4;
+  --sk-footer-bg: #12100d; --sk-footer-ink: #e6dccd; --sk-footer-bottom-bg: #0c0a08; --sk-footer-bottom-ink: #b8ad9c;
+  --sk-int-band: #3a4744; --sk-int-band-ink: #ffffff; --sk-int-bg: #1d1915; --sk-int-ink: #f1ebe1;
+}
+:root[data-theme="dark"]:where([data-skin="neighbor"][data-level="national"]) {
+  --sk-head: #ffd9b8; --sk-link: #ffb77a; --sk-brand: #a84300; --sk-brand-strong: #7f3200;
+  --sk-accent: #f58220; --sk-accent-text: #ffa24d; --sk-focus: #ffb77a; --sk-focus-hero: #ffb77a;
+  --sk-hero-bg: #2e1d10; --sk-ph-bg: #2e1d10; --sk-hero-eyebrow: #ffa24d; --sk-tint: #2a2018;
+  --sk-footer-bg: #1d130b; --sk-footer-bottom-bg: #130c07; --sk-int-band: #3a2a1f;
+}
+:root[data-theme="dark"]:where([data-skin="neighbor"][data-level="regional"]) { --sk-shadow: none; }

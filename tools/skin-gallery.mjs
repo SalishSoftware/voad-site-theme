@@ -1,6 +1,7 @@
 // Screenshots for the skin gallery (docs/skins/index.html). Needs one built site per skin and level in a folder:
 // <root>/<skin>-<level>/ (build with VOAD_SKIN=civic VOAD_LEVEL=regional npm run build, then copy dist). Usage:
-//   node tools/skin-gallery.mjs <root> <out>        e.g. node tools/skin-gallery.mjs .tmp/gallery docs/skins
+//   node tools/skin-gallery.mjs <root> <out> [--dark]   e.g. node tools/skin-gallery.mjs .tmp/gallery docs/skins
+// With --dark it takes the dark-mode shots instead (the page is loaded with the device set to dark; files end in -dark.webp).
 // Starts a small static server and headless Chrome (its own profile folder under .tmp/, removed at the end, also on Ctrl+C).
 import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -11,7 +12,9 @@ import { writeSpecimens } from './skin-specimen.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..');
-const [root, out] = [resolve(process.argv[2] ?? '.tmp/gallery'), resolve(process.argv[3] ?? 'docs/skins')];
+const DARK = process.argv.includes('--dark');
+const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const [root, out] = [resolve(args[0] ?? '.tmp/gallery'), resolve(args[1] ?? 'docs/skins')];
 const CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find(existsSync);
 if (!CHROME) throw new Error('Chrome not found');
 
@@ -96,6 +99,7 @@ async function launch() {
 }
 
 async function shot(b, base, [name, path, width, maxH, extra = {}], file) {
+  await b.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: DARK ? 'dark' : 'light' }] });
   await b.call('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: !!extra.mobile });
   b.events.length = 0;
   await b.call('Page.navigate', { url: `${base}${path}${extra.banner ? `?banner=${extra.banner}` : ''}` });
@@ -118,10 +122,11 @@ try {
     const base = `http://127.0.0.1:${s.address().port}`;
     // Every level gets the main shots; the state level gets them all.
     const state = c.endsWith('-state');
-    const brief = new Set(['home', 'page', 'form', 'incidents', 'tools', 'members']);
-    for (const spec of [...DESKTOP.filter((d) => state || brief.has(d[0])), ...MOBILE.filter((m) => state || m[0] === 'home')]) {
+    const brief = new Set(DARK ? ['home', 'page', 'form', 'incidents', 'members'] : ['home', 'page', 'form', 'incidents', 'tools', 'members']);
+    const wanted = (d) => !DARK || ['home', 'page', 'form', 'incidents', 'members', 'people'].includes(d[0]);
+    for (const spec of [...DESKTOP.filter((d) => wanted(d) && (state || brief.has(d[0]))), ...MOBILE.filter((m) => (state || m[0] === 'home') && (!DARK || m[0] === 'home'))]) {
       const mobile = spec[2] === 390;
-      await shot(b, base, spec, join(out, `${c}-${spec[0]}${mobile ? '-m' : ''}.webp`));
+      await shot(b, base, spec, join(out, `${c}-${spec[0]}${mobile ? '-m' : ''}${DARK ? '-dark' : ''}.webp`));
     }
     s.close();
     console.log('shots:', c);

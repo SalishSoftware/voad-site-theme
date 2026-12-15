@@ -97,19 +97,46 @@ sized to the card; remember the site's Content-Security-Policy (`frame-src` in `
 
 ## Accessibility
 
-`node tools/check-skins.mjs` checks the color pairs every skin uses at every level: text 4.5:1, controls and focus
-rings 3:1 (`--verbose` lists each pair). All skins pass. Focus is a thick outline in every skin (a lighter one on dark
+`node tools/check-skins.mjs` checks the color pairs every skin uses at every level, **in light and in dark mode**: text 4.5:1,
+controls and focus rings 3:1 (`--verbose` lists each pair; dark pairs are marked DARK). All skins pass in both modes. Focus is a thick outline in every skin (a lighter one on dark
 bands), and `prefers-reduced-motion` stops animations and transitions in every skin. The check works on the token
 colors (flat backgrounds); the hero texture in `beacon` is faint and was checked by eye.
 
 `classic` is left as it is, and the checker lists, without failing, two places where it does not reach 3:1: form field
 borders (2.5:1) and the orange focus ring on white (2.1:1). A state can switch to another skin to fix them.
 
+## Dark mode
+
+Every site has a dark mode. It follows the visitor's device (`prefers-color-scheme`) until they use the sun/moon switch in
+the header, which overrides it and is remembered in `localStorage` (key `theme`, the same key Site tools uses).
+
+* `public/js/theme-init.js` runs in `<head>` before the page paints and sets `<html data-theme="light|dark">` (a file, not
+  an inline script, because the Content-Security-Policy is `script-src 'self'`; it is tiny and blocks rendering for a
+  fraction of a millisecond, so there is no flash of the wrong theme). `public/js/theme-toggle.js` is the switch: a
+  `<button aria-pressed>` with a fixed hidden label "Dark mode", keyboard usable, with the skin's focus ring. With
+  scripts blocked the device's choice still applies through CSS.
+* Colors: `src/styles/dark.css` (shared) and `src/styles/skins/<skin>.dark.css` (a dark token list per skin, with the
+  national and regional differences) are written once with selectors that start `:root[data-theme="dark"]`;
+  `darkCss()` in `tools/skins.mjs` serves them as `virtual:voad-dark.css` and adds the copy for
+  `@media (prefers-color-scheme: dark)`. `Base.astro` imports it after the skin, so the dark tokens win over every level.
+* The `classic` look has no tokens, so `dark.css` re-points its legacy variables (`--ink`, `--tint`, `--navy` becomes the light
+  heading color and so on) on `<body>`, while the bands (hero, page header, footer, alert bar) keep the site's own `--navy`
+  through `--d-band`. A state's `custom.css` brand colors therefore still show in the bands.
+* Rules for anything `site.css` or a skin paints with a fixed light color (white cards, form fields, pale chips) are in
+  `dark.css` and read the tokens. **New CSS should use the variables (`--ink`, `--line`, `--tint`, `--muted`, `--paper`, or
+  the `--sk-*` tokens), not fixed light colors**; if it needs one, add a dark rule to `dark.css`.
+* Logos with a transparent background get a white plate in the header in dark mode.
+* Printing from dark mode prints the dark page; use the browser's "background graphics off" option or switch to light first.
+* Sites outside the theme reuse this: copy `theme-init.js`, `theme-toggle.js` and the output of `darkCss(theme, 'classic')`
+  (see `nvoad-preview/tools/make-dark.mjs`).
+
 ## Making the gallery
 
 ```
 VOAD_SKIN=civic VOAD_LEVEL=regional npm run build     # in a site, once per skin and level; copy dist to <root>/civic-regional
 node tools/skin-gallery.mjs <root> docs/skins          # screenshots (webp) beside docs/skins/index.html
+node tools/skin-gallery.mjs <root> docs/skins --dark   # the dark-mode shots (*-dark.webp)
+node tools/make-gallery-page.mjs                       # rewrite docs/skins/index.html
 ```
 
 `tools/skin-specimen.mjs` writes extra pages (forms, events, network and partners, people, members only) into each

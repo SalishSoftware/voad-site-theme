@@ -1,0 +1,8 @@
+/* Light/dark switch in the header (public/js/theme-toggle.js) and the light override. The dark colors are in dark.css and skins/<skin>.dark.css. */
+:root[data-theme="light"] { color-scheme: light; }
+.theme-toggle { border: 0; background: none; padding: 0; font: inherit; }
+.theme-toggle:focus-visible { outline: 3px solid var(--sk-focus, var(--orange)); outline-offset: 2px; }
+.theme-toggle .icon-sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+@media print { .theme-toggle { display: none; } }
