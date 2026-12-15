@@ -77,3 +77,8 @@
 /* ---- Chips and highlights that carry their own light colors ---- */
 :root[data-theme="dark"] .incident-needs li { background: var(--d-need-bg); color: var(--d-need-ink); }
 :root[data-theme="dark"] .search-results mark { background: var(--d-mark); color: var(--ink); }
+
+/* ---- Network view and map (0.15.0) ---- */
+:root[data-theme="dark"] .level-monitoring { background: var(--d-warn-bg); color: var(--d-warn-ink); }
+:root[data-theme="dark"] .level-activated { background: #b3261e; color: #fff; }
+:root[data-theme="dark"] .tile.none { background: #4a5263; }

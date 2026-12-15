@@ -394,3 +394,54 @@ main .wide-text > :first-child { margin-top: 0; }
 /* Members-only pages: a band at the top says where you are (Base.astro, pages under /members/ or /internal/). */
 .members-band { background: #1f2430; color: #fff; font-size: .9rem; font-weight: 700; padding: .4rem 0; letter-spacing: .03em; }
 .members-band span { font-weight: 400; opacity: .9; }
+
+/* State and territory map (show: states) and the network view (show: network, public/js/network.js), 0.15.0 */
+/* Tile map of the 56 state and territory VOADs: 12 columns x 9 rows, one square per VOAD */
+.tile-map { list-style: none; padding: 0; margin: 1.5rem 0 .5rem; display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: repeat(9, auto); gap: 4px; max-width: 640px; }
+.tile { aspect-ratio: 1; margin: 0; }
+.tile a, .tile.none { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 6px; background: var(--navy); color: #fff; text-decoration: none; font: 700 clamp(.55rem, 1.4vw, .85rem)/1 var(--font-head); transition: transform .15s, background .15s; }
+.tile.none { background: #8a94a6; }
+.tile.rebuilt a { background: var(--orange); color: #1d1300; }
+.tile a:hover, .tile a:focus-visible { background: var(--blue); color: #fff; transform: scale(1.18); position: relative; z-index: 1; }
+.map-key { font-size: .85rem; color: var(--muted); }
+.tile-swatch { display: inline-block; width: .9em; height: .9em; border-radius: 3px; background: var(--navy); vertical-align: -1px; }
+.tile-swatch.rebuilt { background: var(--orange); }
+.tile.r0 { grid-row: 1; }
+.tile.r1 { grid-row: 2; }
+.tile.r2 { grid-row: 3; }
+.tile.r3 { grid-row: 4; }
+.tile.r4 { grid-row: 5; }
+.tile.r5 { grid-row: 6; }
+.tile.r6 { grid-row: 7; }
+.tile.r7 { grid-row: 8; }
+.tile.r8 { grid-row: 9; }
+.tile.c0 { grid-column: 1; }
+.tile.c1 { grid-column: 2; }
+.tile.c2 { grid-column: 3; }
+.tile.c3 { grid-column: 4; }
+.tile.c4 { grid-column: 5; }
+.tile.c5 { grid-column: 6; }
+.tile.c6 { grid-column: 7; }
+.tile.c7 { grid-column: 8; }
+.tile.c8 { grid-column: 9; }
+.tile.c9 { grid-column: 10; }
+.tile.c10 { grid-column: 11; }
+.tile.c11 { grid-column: 12; }
+.state-list { columns: 3 220px; padding-left: 1.1rem; }
+.state-list li { break-inside: avoid; margin-bottom: .3rem; }
+.network-controls { background: var(--tint); padding: .7rem 1rem; border-radius: var(--radius); }
+.network-section { margin: 2.5rem 0; }
+.network-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.network-table th, .network-table td { text-align: left; vertical-align: top; padding: .45rem .6rem; border-bottom: 1px solid var(--line); }
+.network-table thead th { background: var(--tint); }
+.table-scroll { overflow-x: auto; }
+.matrix td { text-align: center; }
+.gap { color: var(--muted); }
+.level { display: inline-block; padding: .05rem .6rem; border-radius: 99px; background: var(--tint); font-weight: 600; }
+.level-monitoring { background: #fff2d6; color: var(--orange-dark); }
+.level-activated { background: #b3261e; color: #fff; }
+.incident + .incident { margin-top: 1rem; }
+.offer-list { margin: 0; padding-left: 1rem; }
+.shared-orgs { columns: 2 18rem; }
+.state-chips { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.state-chips li { border: 1px solid var(--line); border-radius: 6px; padding: .1rem .5rem; }

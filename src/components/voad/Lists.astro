@@ -75,6 +75,13 @@ const unconfirmed = caps.filter((c) => !c.confirmed).length;
 const allIncidents = show === 'incidents' ? incidentList(data('incidents'), { closed: true }) : [];
 const openIncidents = allIncidents.filter((i) => i.status !== 'closed');
 const closedIncidents = allIncidents.filter((i) => i.status === 'closed');
+// Network view (0.15.0): one live page across the state VOADs. The feeds to read, the optional exercise and the states not
+// yet on the platform come from src/data/network.json and src/data/states.json; /js/network.js does the reading in the visitor's browser.
+const stateFile = data('states'), netFile = data('network');
+const stateList = (show === 'states' || show === 'network') ? ((netFile.states ?? stateFile.states ?? []) as { abbr: string; state?: string; name: string; url?: string; preview?: string; row?: number; col?: number }[]) : [];
+const networkConfig = show === 'network'
+  ? JSON.stringify({ feeds: netFile.feeds ?? [], example: netFile.example ?? null, states: stateList.map((s) => ({ abbr: s.abbr, state: s.state ?? s.name, name: s.name, url: s.url ?? '', preview: s.preview ?? '' })) }).replace(/</g, '\\u003c')
+  : '';
 const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` : c);
 ---
 {show === 'members' && groups.map((g) => (
@@ -200,5 +207,33 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
       </details>
     )}
     {nwsArea && <script is:inline src="/js/nws-alerts.js" type="module"></script>}
+  </>
+)}
+
+{show === 'states' && (
+  <>
+    <ol class="tile-map" aria-label="State and territory VOADs">
+      {stateList.map((s) => {
+        const pos = `r${s.row ?? 0} c${s.col ?? 0}`;
+        return s.url
+          ? <li class={`tile ${s.preview ? 'rebuilt' : ''} ${pos}`}><a href={s.preview || s.url} title={`${s.name}${s.preview ? ' (on the shared platform)' : ''}`}><b>{s.abbr}</b><span class="visually-hidden"> {s.name}</span></a></li>
+          : <li class={`tile none ${pos}`} title={s.name}><b>{s.abbr}</b><span class="visually-hidden"> {s.name}</span></li>;
+      })}
+    </ol>
+    <p class="map-key"><span class="tile-swatch"></span> State or territory VOAD &nbsp; <span class="tile-swatch rebuilt"></span> On the shared platform</p>
+    <h2>All state and territory VOADs</h2>
+    <ul class="state-list">
+      {stateList.map((s) => <li>{s.url ? <a href={s.url} {...tab(s.url)}>{s.name}</a> : s.name}{s.preview && <> · <a href={s.preview}>on the shared platform</a></>}</li>)}
+    </ul>
+  </>
+)}
+
+{show === 'network' && (
+  <>
+    <p class="network-controls"><label><input type="checkbox" id="network-example" /> Show an exercise (a made-up flood in Washington) to see how requests and offers line up</label></p>
+    <div id="network-app" aria-live="polite"><p class="quiet">Reading the state feeds…</p></div>
+    <noscript><p>This page needs JavaScript to read the state feeds.</p></noscript>
+    <script type="application/json" id="network-config" set:html={networkConfig}></script>
+    <script is:inline src="/js/network.js" defer></script>
   </>
 )}

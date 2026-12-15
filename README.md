@@ -238,3 +238,21 @@ it and is remembered (`localStorage` key `theme`, shared with Site tools). `publ
 `<head>` so there is no flash of the wrong colors. Dark colors per skin are in `src/styles/dark.css` and
 `src/styles/skins/*.dark.css`; `tools/check-skins.mjs` checks contrast in both modes. Search (Pagefind, with PDF text)
 was already on every theme site; 0.14.0 checks it on WA, NC and a preview. See `docs/skins.md`.
+
+## Network view and state map (0.15.0)
+
+Two more lists a page can show (*Show after the text*), for National and any regional or state site:
+
+- **`show: states`**: a tile map of every state and territory VOAD (one square each, linked to its site, orange where it is
+  on the shared platform) with the full list under it. Reads `src/data/states.json`:
+  `{ "states": [{ "abbr", "state", "name", "url", "preview", "row", "col" }] }` (`row` 0-8 and `col` 0-11 place the tile;
+  `preview` is the address of a rebuilt site on the shared platform).
+- **`show: network`**: the live network view. The visitor's browser reads each listed site's
+  [`/voad-feed/v1.json`](docs/voad-feed-v1.md) and live activation status (`public/js/network.js`; feed text is set
+  with `textContent` only) and shows a status board, incidents beside the offers from other states (exercises are
+  labelled "not a real commitment"), capabilities by state, organizations that belong to more than one state VOAD, and
+  the states not on the platform yet. Reads `src/data/network.json`:
+  `{ "feeds": ["https://wa.voad.net/voad-feed/v1.json", ...], "example": { "state", "incident" } }`; `example` is optional
+  (the "Show an exercise" switch); the not-on-the-platform list comes from `network.json`'s `states` or, if that is
+  missing, `states.json`. The CSP's `connect-src` allows `https://*.voad.net`; a feed on another host needs a copy of
+  `public/_headers` in the site. A site on the platform is added by one line in `feeds`.

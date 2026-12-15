@@ -164,6 +164,8 @@ collections:
           - { label: News posts, value: news }
           - { label: Capabilities (what members can do), value: capabilities }
           - { label: Incidents, value: incidents }
+          - { label: Network view (live status across the states), value: network }
+          - { label: State and territory map, value: states }
           - { label: Contact form, value: contact_form }
           - { label: Membership form, value: membership_form }
       - { name: form, label: Form after the text, widget: select, required: false, options: %%FORM_OPTIONS%%, hint: "One of the site's own forms (Lists > Forms). A new form shows here after the site next publishes." }
