@@ -89,7 +89,7 @@ export default function voad(o) {
     BACKEND_EXTRA: o.editor === 'email' ? `  api_root: ${site}/api/github\n  graphql_api_root: ${site}/api/github/graphql` : '',
     // Site tools > State sites (D5): only on a site that lists the state VOADs (src/data/states.json, i.e. National's).
     SITE_STATUS_ITEM: existsSync(join(root, 'src/data/states.json'))
-      ? '<li><a href="/admin/site-status/"><b>State sites</b><span>Is each state VOAD\'s own website up? Checked about every half hour; only people who look after this site see it.</span></a></li>'
+      ? '<li><a href="/admin/site-status/"><b>State sites</b><span>Is each state VOAD\'s own website up? Checked about every 45 minutes; only people who look after this site see it.</span></a></li>'
       : '',
     PAPERS_SECTION: o.papers?.length
       ? `  <section>\n  <h3>Project papers</h3>\n  <ul>\n${o.papers.map((p) => `    <li><a href="${esc(p.path)}"><b>${esc(p.title)}</b><span>${esc(p.blurb ?? '')}</span></a></li>`).join('\n')}\n  </ul>\n  </section>`

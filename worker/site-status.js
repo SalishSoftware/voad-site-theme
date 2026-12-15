@@ -5,7 +5,7 @@
 // webmaster, not for the public pages.
 
 const LIST = 'https://assets.local/admin/site-status-list.json';
-const PER_RUN = 40; // Stays well inside the Worker's subrequest limit; the cron runs every 15 minutes, so each site is checked about every half hour.
+const PER_RUN = 20; // Workers Free allows 50 subrequests per run: 20 sites, a retry each and a redirect or two stay inside it. Every 15 minutes, so each site about every 45 minutes.
 const TIMEOUT_MS = 15000;
 const SAMPLE = 60000; // Characters of each home page read for the spam and parked-domain checks.
 const SPAM = /\b(casino|slot gacor|togel|judi online|sbobet|situs slot|bandar)\b/i;

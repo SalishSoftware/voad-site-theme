@@ -41,9 +41,16 @@ export default {
     return env.ASSETS.fetch(request);
   },
   // Cron trigger (wrangler.jsonc "triggers"): the quarterly access report to the site's admins (ADR-0026).
-  // A second, frequent cron (us.voad.net: every 15 minutes) checks the state VOAD sites listed in /admin/site-status-list.json.
+  // The State sites check (us.voad.net): one cron every 15 minutes checks the state VOAD sites in /admin/site-status-list.json.
   async scheduled(controller, env, ctx) {
-    if (controller.cron === SITE_CHECK_CRON) return ctx.waitUntil(checkSites(env));
+    if (controller.cron === SITE_CHECK_CRON) {
+      ctx.waitUntil(checkSites(env));
+      // Workers Free allows 5 cron schedules per account, so a site with the State sites check runs only this one
+      // and sends the quarterly report from it: 1 Jan, Apr, Jul and Oct, at the 15:00 UTC run (as "0 15 1 1,4,7,10 *").
+      const t = new Date(controller.scheduledTime);
+      if (t.getUTCDate() === 1 && [0, 3, 6, 9].includes(t.getUTCMonth()) && t.getUTCHours() === 15 && t.getUTCMinutes() < 15) ctx.waitUntil(sendReport(env, editorEntries(env)));
+      return;
+    }
     ctx.waitUntil(sendReport(env, editorEntries(env)));
   },
 };
