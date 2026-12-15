@@ -18,7 +18,8 @@ import { applyFlair } from './tools/flair.mjs';
 import { checkLocalLinks } from './tools/local-links.mjs';
 import { writeEditorDemo } from './tools/editor-demo.mjs';
 import { fixedPages } from './tools/fixed-pages.mjs';
-import { readRoster, syncEditors } from './tools/roster.mjs';
+import { readRoster, syncEditors, readMembers, syncMembers } from './tools/roster.mjs';
+import { findLeaks } from './tools/check-members-leak.mjs';
 import { readForms, writeFormSettings } from './tools/forms.mjs';
 import { stateCode } from './src/lib/nws.mjs';
 import { CATEGORIES, REACH, INCIDENT_STATUS, INCIDENT_TYPES, editorOptions } from './src/lib/network.mjs';
@@ -151,7 +152,8 @@ export default function voad(o) {
           // /about-us/ keeps its trailing slash, matching the WordPress addresses people bookmarked.
           trailingSlash: 'always',
           build: { format: 'directory' },
-          integrations: [sitemap()],
+          // The members area (/members/) is for signed-in members: not in the sitemap, not in search.
+          integrations: [sitemap({ filter: (page) => !/^https?:\/\/[^/]+\/(members|internal)(\/|$)/.test(page) })],
           // Line breaks (Shift+Enter) and extra space (&nbsp;) as written in the editor.
           markdown: { processor: satteri({ mdastPlugins: [editorRules] }) },
           vite: {
@@ -171,6 +173,10 @@ export default function voad(o) {
         const roster = readRoster(root);
         for (const w of roster.warnings) logger.warn(`Roster: ${w}`);
         if (roster.errors.length) throw new Error(`Roster check failed (src/data/leadership.json):\n${roster.errors.join('\n')}`);
+        // Members (0.16.0): member-people.json is checked the same way; a mistake stops the build.
+        const members = readMembers(root);
+        for (const w of members.warnings) logger.warn(`Members: ${w}`);
+        if (members.errors.length) throw new Error(`Members check failed (src/data/member-people.json):\n${members.errors.join('\n')}`);
         // The site's own forms: a mistake stops the build, so a form never quietly loses answers.
         const forms = readForms(root);
         for (const w of forms.warnings) logger.warn(`Forms: ${w}`);
@@ -228,12 +234,18 @@ export default function voad(o) {
         // The Worker's EDITORS list comes from the roster; Workers Builds deploys right after this build.
         const editorsSync = syncEditors(root);
         if (editorsSync !== 'none') logger.info(`Roster: EDITORS in wrangler.jsonc ${editorsSync === 'changed' ? 'updated from' : 'matches'} the Leadership list`);
+        const membersSync = syncMembers(root);
+        if (membersSync !== 'none') logger.info(`Members: MEMBERS in wrangler.jsonc ${membersSync === 'changed' ? 'updated from' : 'matches'} src/data/member-people.json`);
         const flair = applyFlair({ root, out, siteName: o.name });
         if (flair) logger.info(`State touches (${flair.state}) on ${flair.pages} Site tools pages and the map page`);
         const found = await buildSearch({ root, out });
         const broken = checkLocalLinks(out);
         for (const b of broken) logger.warn(`Broken link to ${b.href} on ${b.pages.slice(0, 3).join(', ')}${b.pages.length > 3 ? ` and ${b.pages.length - 3} more` : ''}`);
         if (!broken.length) logger.info('Local links: all land on a page, file or redirect');
+        // Personnel contacts (member-people.json) must not appear anywhere in dist/, including the network feed.
+        const leaks = findLeaks(root, out);
+        if (leaks.length) throw new Error(`Members-only contacts leaked into the public site:\n${leaks.slice(0, 20).map((l) => `  ${l.who}'s ${l.what} is in ${l.file}`).join('\n')}`);
+        logger.info('Members: no personnel contacts in dist/ or the network feed');
         logger.info(`Search: ${found.pages} pages and ${found.pdfs} PDFs indexed${found.noText ? `; ${found.noText} scanned PDFs have no text to search` : ''}`);
       },
     },

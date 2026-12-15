@@ -48,7 +48,7 @@ export async function buildSearch({ root, out }) {
 
     let pdfs = 0, noText = 0;
     // Every PDF except Site tools (admin/) files.
-    for (const file of walk(out).filter((f) => /\.pdf$/i.test(f) && !relative(out, f).replace(/\\/g, "/").startsWith("admin/"))) {
+    for (const file of walk(out).filter((f) => /\.pdf$/i.test(f) && !/^(admin|members)\//.test(relative(out, f).replace(/\\/g, "/")))) {
       const hash = createHash("sha1").update(readFileSync(file)).digest("hex");
       let text = cache[hash];
       if (text === undefined) {

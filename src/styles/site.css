@@ -445,3 +445,13 @@ main .wide-text > :first-child { margin-top: 0; }
 .shared-orgs { columns: 2 18rem; }
 .state-chips { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
 .state-chips li { border: 1px solid var(--line); border-radius: 6px; padding: .1rem .5rem; }
+/* Members area (0.16.0): the signed-in strip, the members-only directory. */
+.member-bar { background: var(--tint); border-bottom: 1px solid var(--line); font-size: .92rem; }
+.member-bar .container { display: flex; justify-content: flex-end; align-items: center; gap: .8rem; padding-top: .3rem; padding-bottom: .3rem; }
+.member-bar form { margin: 0; }
+.member-bar button { font: inherit; font-weight: 700; background: none; border: 0; padding: 0; color: var(--blue); text-decoration: underline; cursor: pointer; }
+.member-bar[hidden], .member-people [hidden] { display: none !important; }
+.member-people { margin-bottom: 2.5rem; }
+.member-people input[type=search] { width: 100%; max-width: 28rem; font: inherit; padding: .55rem .7rem; border: 2px solid var(--line); border-radius: 6px; margin-bottom: 1rem; }
+.member-contacts .contact { display: flex; flex-wrap: wrap; gap: .2rem .8rem; margin-top: .3rem; font-size: .95rem; overflow-wrap: anywhere; }
+.dir-org .can { display: block; color: var(--muted); font-weight: 400; font-size: .85rem; }

@@ -10,6 +10,12 @@
 //    and forwards them to GitHub with a GitHub App installation token limited to this site's repo. Editors need
 //    no GitHub account; each commit message ends with "Edited by <name> <email>".
 //
+// Members (0.16.0, D4): the same code flow with a lower role. The MEMBERS var (written from src/data/member-people.json by
+// voad-roster sync) lists who may sign in to /members/ and who shows in the member directory; editors are members too. Member
+// codes and sessions are signed with different prefixes, so a member code or cookie is never an editor's, and a member
+// session opens nothing under /admin or the editor's GitHub calls. Personnel contacts are served only from here
+// (/api/members/people), never from static files.
+//
 // Worker settings (wrangler.jsonc): vars SIGNIN "email", SIGNIN_FROM (a sender address on an Email Service
 // domain), EDITORS (JSON: [{ "email": "...", "name": "..." }]); bindings send_email EMAIL and ratelimits
 // SIGNIN_LIMIT; secrets SESSION_SECRET, GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY, optional GITHUB_APP_INSTALLATION_ID.
@@ -50,11 +56,31 @@ export function editors(env) {
 }
 const findEditor = (env, email) => editors(env).find((e) => e.email === String(email || '').trim().toLowerCase());
 
+/** Everyone in the MEMBERS var (written from member-people.json): [{ email?, name, role?, org?, phone?, until?, listed? }]. */
+export function memberEntries(env) {
+  try {
+    return (JSON.parse(env.MEMBERS || '[]')).filter((e) => e?.name).map((e) => ({ ...e, email: e.email ? String(e.email).trim().toLowerCase() : '', name: String(e.name).trim() }));
+  } catch {
+    console.error('MEMBERS is not valid JSON');
+    return [];
+  }
+}
+const currentMembers = (env) => {
+  const today = new Date().toISOString().slice(0, 10);
+  return memberEntries(env).filter((e) => !e.until || e.until >= today);
+};
+/** Who may sign in to the members area: members with an email, and every current editor (editors are members too). */
+const findMember = (env, email) => {
+  const address = String(email || '').trim().toLowerCase();
+  if (!address) return undefined;
+  return currentMembers(env).find((e) => e.email === address) ?? findEditor(env, address);
+};
+
 // ---- sessions --------------------------------------------------------------------------------------
-async function makeSession(env, email) {
+async function makeSession(env, email, area = 'editor') {
   const exp = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
   const body = `${b64uText(email)}.${exp}`;
-  return `v1.${body}.${await mac(env, `session|${body}`)}`;
+  return area === 'member' ? `m1.${body}.${await mac(env, `msession|${body}`)}` : `v1.${body}.${await mac(env, `session|${body}`)}`;
 }
 /** The editor a session token or cookie value belongs to, or null. Removed editors lose access at once. */
 export async function readSession(env, value) {
@@ -64,9 +90,24 @@ export async function readSession(env, value) {
   try { return findEditor(env, unb64uText(who)) ?? null; } catch { return null; }
 }
 export const SESSION_COOKIE = 'admin_session';
+export const MEMBER_COOKIE = 'member_session';
+const cookieValue = (request, name) => (request.headers.get('Cookie') ?? '').match(new RegExp(`(?:^|; )${name}=([^;]+)`))?.[1];
 export async function cookieSession(request, env) {
-  const value = (request.headers.get('Cookie') ?? '').match(new RegExp(`(?:^|; )${SESSION_COOKIE}=([^;]+)`))?.[1];
-  return readSession(env, value);
+  return readSession(env, cookieValue(request, SESSION_COOKIE));
+}
+/** The member a members-area session value belongs to, or null. Removed or lapsed members lose access at once. */
+async function readMemberSession(env, value) {
+  const [v, who, exp, sig] = String(value || '').split('.');
+  if (v !== 'm1' || !who || !(Number(exp) > Date.now() / 1000) || !env.SESSION_SECRET) return null;
+  if (!same(sig, await mac(env, `msession|${who}.${exp}`))) return null;
+  try { return findMember(env, unb64uText(who)) ?? null; } catch { return null; }
+}
+/** Who is signed in to the members area: a member's own cookie, or an editor's (editors are members). Null when nobody. */
+export async function memberSession(request, env) {
+  const member = await readMemberSession(env, cookieValue(request, MEMBER_COOKIE));
+  if (member) return { ...member, via: 'member' };
+  const editor = await cookieSession(request, env);
+  return editor ? { ...editor, via: 'editor' } : null;
 }
 
 // ---- codes -----------------------------------------------------------------------------------------
@@ -75,7 +116,7 @@ function sixDigits() {
   do crypto.getRandomValues(n); while (n[0] >= 4_294_000_000); // no bias toward low codes
   return String(n[0] % 1_000_000).padStart(6, '0');
 }
-const challengeFor = async (env, email, exp, code) => `${exp}.${await mac(env, `code|${email}|${exp}|${code}`)}`;
+const challengeFor = async (env, email, exp, code, area = 'editor') => `${exp}.${await mac(env, `${area === 'member' ? 'mcode' : 'code'}|${email}|${exp}|${code}`)}`;
 
 const seen = new Map(); // fallback limiter for one Worker instance when no SIGNIN_LIMIT binding is set
 async function allowed(env, key, perMinute = 5) {
@@ -86,7 +127,9 @@ async function allowed(env, key, perMinute = 5) {
   return list.length <= perMinute;
 }
 
-async function sendCode(request, env, siteName) {
+async function sendCode(request, env, siteName, area = 'editor') {
+  const member = area === 'member';
+  const find = member ? findMember : findEditor;
   const { email } = await request.json().catch(() => ({}));
   const address = String(email || '').trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) return Response.json({ ok: false, message: 'Please type a whole email address.' }, { status: 400 });
@@ -95,10 +138,10 @@ async function sendCode(request, env, siteName) {
     return Response.json({ ok: false, message: 'Too many codes asked for. Please wait a minute and try again.' }, { status: 429 });
   }
   const exp = Math.floor(Date.now() / 1000) + CODE_MINUTES * 60;
-  const editor = findEditor(env, address);
+  const editor = find(env, address);
   const code = sixDigits();
   // Not an editor: the same answer and a challenge no code can match, and no email.
-  const challenge = await challengeFor(env, address, exp, editor ? code : crypto.randomUUID());
+  const challenge = await challengeFor(env, address, exp, editor ? code : crypto.randomUUID(), area);
   if (editor) {
     if (!env.EMAIL?.send || !env.SIGNIN_FROM) {
       console.error('Email sign-in: the EMAIL binding or SIGNIN_FROM is missing');
@@ -109,35 +152,39 @@ async function sendCode(request, env, siteName) {
         from: { email: env.SIGNIN_FROM, name: siteName },
         to: { email: editor.email, name: editor.name },
         subject: `${code} is your ${siteName} sign-in code`,
-        text: `Hello ${editor.name},\n\nYour code to sign in to the ${siteName} website editor is:\n\n    ${code}\n\nIt works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email; nobody can sign in without the code.\n\n${new URL(request.url).host}`,
+        text: `Hello ${editor.name},\n\nYour code to sign in to ${member ? `the ${siteName} members area` : `the ${siteName} website editor`} is:\n\n    ${code}\n\nIt works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email; nobody can sign in without the code.\n\n${new URL(request.url).host}`,
       });
     } catch (e) {
       console.error('Email sign-in: sending failed', e);
       return Response.json({ ok: false, message: 'The code could not be sent. Please try again, or email webmaster@voad.net.' }, { status: 502 });
     }
   }
-  return Response.json({ ok: true, challenge, message: `If ${address} can edit this site, a code is on its way. It works for ${CODE_MINUTES} minutes.` });
+  return Response.json({ ok: true, challenge, message: `If ${address} ${member ? 'is on the members list' : 'can edit this site'}, a code is on its way. It works for ${CODE_MINUTES} minutes.` });
 }
 
-async function verifyCode(request, env) {
+async function verifyCode(request, env, area = 'editor') {
+  const member = area === 'member';
   const { email, code, challenge } = await request.json().catch(() => ({}));
   const address = String(email || '').trim().toLowerCase();
   const typed = String(code || '').replace(/\D/g, '');
   const [exp] = String(challenge || '').split('.');
   if (!(await allowed(env, `verify:${address}`))) return Response.json({ ok: false, message: 'Too many tries. Please wait a minute.' }, { status: 429 });
   if (!(Number(exp) > Date.now() / 1000)) return Response.json({ ok: false, message: 'That code has run out. Ask for a new one.' }, { status: 400 });
-  const editor = findEditor(env, address);
-  if (!editor || typed.length !== 6 || !same(challenge, await challengeFor(env, address, exp, typed))) {
+  const editor = (member ? findMember : findEditor)(env, address);
+  if (!editor || typed.length !== 6 || !same(challenge, await challengeFor(env, address, exp, typed, area))) {
     return Response.json({ ok: false, message: 'That code doesn\u2019t match. Check the newest email and try again.' }, { status: 400 });
   }
-  const token = await makeSession(env, editor.email);
-  return Response.json({ ok: true, token, name: editor.name }, {
-    headers: { 'Set-Cookie': `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}` },
+  const token = await makeSession(env, editor.email, area);
+  // A member's token stays in the cookie (HttpOnly): the page has no use for it.
+  return Response.json({ ok: true, ...(member ? {} : { token }), name: editor.name }, {
+    headers: { 'Set-Cookie': `${member ? MEMBER_COOKIE : SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}` },
   });
 }
 
 // ---- the sign-in page --------------------------------------------------------------------------------
-function signInPage(request, siteName, mode, next, ready = null) {
+function signInPage(request, siteName, mode, next, ready = null, area = 'editor') {
+  const member = area === 'member';
+  const base = member ? '/api/members' : '/api/auth';
   const nonce = b64u(crypto.getRandomValues(new Uint8Array(16)));
   const origin = new URL(request.url).origin;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -155,8 +202,8 @@ button { margin-top: 1rem; width: 100%; font: inherit; font-weight: 700; padding
 button[disabled] { opacity: .6; cursor: wait; } .link { background: none; color: #1f5fa8; width: auto; padding: 0; font-weight: 600; margin-top: .8rem; text-decoration: underline; }
 .msg { min-height: 1.5em; font-weight: 600; color: #1d2430; } .msg.bad { color: #b3261e; } [hidden] { display: none !important; }
 </style></head><body><main>
-<h1>Sign in to ${esc(siteName)}</h1>
-<form id="ask"><p>We'll email you a 6-digit code. No password or GitHub account needed.</p>
+<h1>${member ? `${esc(siteName)} members area` : `Sign in to ${esc(siteName)}`}</h1>
+<form id="ask"><p>${member ? 'This part of the site is for members. Type the email address your VOAD has on file and we will email you a 6-digit code. No password needed.' : "We'll email you a 6-digit code. No password or GitHub account needed."}</p>
 <label for="email">Your email address</label><input id="email" type="email" autocomplete="email" required autofocus>
 <button type="submit">Email me a code</button></form>
 <form id="check" hidden><p class="msg" id="sent" role="status"></p>
@@ -188,7 +235,7 @@ function handOver(token) {
 if (ready) { $('ask').hidden = true; handOver(ready); }
 $('ask').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const data = await post('/api/auth/email', { email: $('email').value }, e.submitter || $('ask').querySelector('button'));
+  const data = await post(${JSON.stringify(`${base}/email`)}, { email: $('email').value }, e.submitter || $('ask').querySelector('button'));
   if (!data.ok) return;
   challenge = data.challenge; $('sent').textContent = data.message;
   $('ask').hidden = true; $('check').hidden = false; $('code').focus();
@@ -196,7 +243,7 @@ $('ask').addEventListener('submit', async (e) => {
 $('again').addEventListener('click', () => { $('check').hidden = true; $('ask').hidden = false; $('code').value = ''; say(''); $('email').focus(); });
 $('check').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const data = await post('/api/auth/verify', { email: $('email').value, code: $('code').value, challenge }, $('check').querySelector('button[type=submit]'));
+  const data = await post(${JSON.stringify(`${base}/verify`)}, { email: $('email').value, code: $('code').value, challenge }, $('check').querySelector('button[type=submit]'));
   if (!data.ok) return;
   if (mode === 'page') { location.replace(next); return; }
   handOver(data.token);
@@ -342,6 +389,40 @@ export async function emailRoutes(request, env, { siteName, repo, adminPath }) {
     // Sveltia treats a custom API root like GitHub Enterprise and adds /api/v3 (REST); GraphQL comes as /graphql.
     const sub = pathname.slice('/api/github'.length).replace(/^\/api\/v3(?=\/|$)/, '').replace(/^\/api\/graphql$/, '/graphql') || '/';
     return githubProxy(request, env, repo, sub);
+  }
+  return null;
+}
+
+// ---- the members area (0.16.0) -----------------------------------------------------------------------
+/** Where to return after a members sign-in: only a plain path under /members/. */
+export const memberPath = (path) => (/^\/members(\/[A-Za-z0-9._-]+)*\/?$/.test(path ?? '') ? path : '/members/');
+
+/** The members-only people (name, role, org, email, phone): only ever returned to a signed-in member. */
+function peopleList(env) {
+  return currentMembers(env).filter((p) => p.listed !== false).map((p) => ({
+    name: p.name, role: p.role || '', org: p.org || '', email: p.email || '', phone: p.phone || '',
+  }));
+}
+
+/** /api/members/*: the members' sign-in page, code and session routes, and the member directory's people. Null for anything else. */
+export async function memberRoutes(request, env, { siteName }) {
+  const url = new URL(request.url);
+  const { pathname } = url;
+  if (pathname === '/api/members/login' && request.method === 'GET') {
+    return signInPage(request, siteName, 'page', memberPath(url.searchParams.get('next')), null, 'member');
+  }
+  if (pathname === '/api/members/email' && request.method === 'POST') return sendCode(request, env, siteName, 'member');
+  if (pathname === '/api/members/verify' && request.method === 'POST') return verifyCode(request, env, 'member');
+  if (pathname === '/api/members/logout') {
+    // Only a POST signs out, so link previews and prefetching can't.
+    if (request.method !== 'POST') return new Response(null, { status: 303, headers: { Location: '/members/' } });
+    return new Response(null, { status: 303, headers: { Location: '/', 'Set-Cookie': `${MEMBER_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` } });
+  }
+  if (pathname === '/api/members/me' || pathname === '/api/members/people') {
+    const who = await memberSession(request, env);
+    if (!who) return Response.json({ ok: false, message: 'Sign in to see this.' }, { status: 401 });
+    if (pathname === '/api/members/me') return Response.json({ ok: true, name: who.name, email: who.email, via: who.via });
+    return Response.json({ ok: true, people: peopleList(env) });
   }
   return null;
 }

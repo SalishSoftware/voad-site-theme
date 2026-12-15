@@ -2,7 +2,7 @@
 // site's own forms (worker/forms.js; sites may still post a sign-up form to Mailchimp), and the
 // latest events list from the site's calendar (worker/events.js) and the activation banner (worker/activation.js).
 
-import { emailRoutes, cookieSession, statusToken, editorEntries } from './email-signin.js';
+import { emailRoutes, memberRoutes, memberSession, memberPath, cookieSession, statusToken, editorEntries } from './email-signin.js';
 import { sendReport } from './roster-report.js';
 import { receiveForm, listAnswers } from './forms.js';
 import { serveEvents } from './events.js';
@@ -17,6 +17,14 @@ export default {
     if (pathname.startsWith('/api/forms/')) return lockDown(await receiveForm(request, env, { siteName: SITE_NAME }));
     if (pathname === '/api/events') return lockDown(await serveEvents(request, env, ctx));
     if (pathname === '/api/activation') return lockDown(await publicActivation(request, env, ctx));
+    // Members area (0.16.0): only when the site has a MEMBERS var (voad-roster sync writes it). Gated here, never by page script.
+    if (env.MEMBERS !== undefined) {
+      if (pathname.startsWith('/api/members/')) {
+        const answer = await memberRoutes(request, env, { siteName: SITE_NAME });
+        if (answer) return answer.headers.get('Content-Type')?.includes('text/html') ? answer : lockDown(answer);
+      }
+      if (inMembersArea(pathname)) return memberGate(request, env);
+    }
     // Emailed-code sign-in (vars SIGNIN = "email"): its own sign-in page, and the editor's GitHub calls go through here.
     if (env.SIGNIN === 'email' && pathname.startsWith('/api/')) {
       const answer = await emailRoutes(request, env, { siteName: SITE_NAME, repo: EDITOR_REPO, adminPath });
@@ -46,6 +54,26 @@ const SESSION_COOKIE = 'admin_session';
 const SESSION_DAYS = 14;
 const GATED = /^\/admin(\/|$)/;
 
+
+// Everything under /members/ (pages and documents) is for signed-in members. The check looks at the decoded, tidied path, so
+// %6Dembers, //members and /Members can't get round it.
+function inMembersArea(pathname) {
+  let path = pathname;
+  try { path = decodeURIComponent(pathname); } catch { return true; }
+  return /^\/+members(\/|$)/i.test(path.replace(/\/{2,}/g, '/').replace(/\\/g, '/'));
+}
+async function memberGate(request, env) {
+  if (await memberSession(request, env)) {
+    const response = await env.ASSETS.fetch(request);
+    const page = new Response(response.body, response);
+    page.headers.set('Cache-Control', 'private, no-store');
+    page.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    return page;
+  }
+  const { pathname } = new URL(request.url);
+  const next = encodeURIComponent(memberPath(pathname.replace(/\/{2,}/g, '/')));
+  return lockDown(new Response(null, { status: 302, headers: { Location: `/api/members/login?next=${next}` } }));
+}
 
 const STATUS_MEMO_MS = 12_000;
 let statusMemo = null;

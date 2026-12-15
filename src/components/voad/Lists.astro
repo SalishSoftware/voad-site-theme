@@ -82,6 +82,22 @@ const stateList = (show === 'states' || show === 'network') ? ((netFile.states ?
 const networkConfig = show === 'network'
   ? JSON.stringify({ feeds: netFile.feeds ?? [], example: netFile.example ?? null, states: stateList.map((s) => ({ abbr: s.abbr, state: s.state ?? s.name, name: s.name, url: s.url ?? '', preview: s.preview ?? '' })) }).replace(/</g, '\\u003c')
   : '';
+// Members area (0.16.0). Organizations come from Lists > Members and Lists > Capabilities (both already public); the people with
+// emails and phones are NOT here: /js/members.js asks the Worker for them (/api/members/people), which answers signed-in members only.
+const memberDocs = show === 'member_documents' ? ((data('member-documents').files ?? []) as { label: string; file?: string; note?: string }[]).map((f) => doc(f.label, f.file, f.note)) : [];
+const dirGroups = show === 'member_directory' ? (() => {
+  const caps = publicCapabilities(data('capabilities'));
+  const norm = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const byOrg = new Map<string, string[]>();
+  for (const c of caps) byOrg.set(norm(c.org), c.categories.map(categoryLabel));
+  const used = new Set<string>();
+  const groups = ((members.groups ?? []) as { heading: string; members: { name: string; link?: string | null }[] }[]).map((g) => ({
+    heading: g.heading,
+    orgs: (g.members ?? []).map((m) => { used.add(norm(m.name)); return { name: m.name, link: m.link, can: byOrg.get(norm(m.name)) ?? [] }; }),
+  }));
+  const others = caps.filter((c) => !used.has(norm(c.org))).map((c) => ({ name: c.org, link: '', can: c.categories.map(categoryLabel) }));
+  return others.length ? [...groups, { heading: 'Other organizations with listed capabilities', orgs: others }] : groups;
+})() : [];
 const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` : c);
 ---
 {show === 'members' && groups.map((g) => (
@@ -97,6 +113,35 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
     </ul>
   </>
 ))}
+
+{show === 'member_documents' && (memberDocs.length ? <DocList docs={memberDocs} /> : <p>There are no members-only documents yet.</p>)}
+
+{show === 'member_directory' && (
+  <>
+    <section class="member-people" id="member-people" data-endpoint="/api/members/people" aria-labelledby="people-h">
+      <h2 id="people-h">People</h2>
+      <p class="muted">Contact details are shown only to signed-in members. Please use them for VOAD business only.</p>
+      <label class="visually-hidden" for="people-filter">Filter people</label>
+      <input id="people-filter" type="search" placeholder="Filter by name, organization or role" autocomplete="off" hidden />
+      <p class="people-status" role="status">Loading people…</p>
+      <ul class="people member-contacts" hidden></ul>
+      <noscript><p>The people list needs JavaScript.</p></noscript>
+    </section>
+    {dirGroups.map((g) => (
+      <>
+        <h2>{g.heading}</h2>
+        <ul class="member-grid dir-orgs">
+          {g.orgs.map((o) => (
+            <li class="dir-org">
+              <span>{o.link ? <a href={o.link} {...tab(o.link)}>{o.name}{opensNewTab(o.link) && <span class="visually-hidden"> (opens in a new tab)</span>}</a> : o.name}
+              {o.can.length > 0 && <small class="can">Can help with: {o.can.join(', ')}</small>}</span>
+            </li>
+          ))}
+        </ul>
+      </>
+    ))}
+  </>
+)}
 
 {show === 'leadership' && (
   <ul class:list={['people', { 'with-photos': withPhotos }]}>
