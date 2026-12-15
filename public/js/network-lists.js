@@ -54,7 +54,7 @@
             s.preview ? [' · ', link(s.preview, s.live ? 'On the shared platform' : 'Rebuilt preview')] : null),
           officers.length
             ? el('ul', { class: 'officers' }, officers.map((o) => el('li', {}, el('b', {}, o.name), ` · ${o.role}`, o.org ? el('span', { class: 'quiet' }, ` (${o.org})`) : null)))
-            : el('p', { class: 'quiet' }, f ? 'No officers listed yet.' : s.feedUrl ? 'Feed not reachable just now.' : 'Not on the shared platform yet.'),
+            : el('p', { class: 'quiet' }, f ? 'No officers listed yet.' : s.error === '404' ? 'Officers not published by this preview yet.' : s.feedUrl ? 'Feed not reachable just now.' : 'Not on the shared platform yet.'),
           officers.length && !s.live ? el('p', { class: 'quiet small' }, 'From the rebuilt preview; not yet confirmed by the state.') : null,
           leadership ? el('p', { class: 'small' }, link(leadership, 'Leadership page')) : null,
         );
