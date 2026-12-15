@@ -153,6 +153,8 @@ export default function voad(o) {
         injectRoute({ pattern: '/robots.txt', entrypoint: page('robots.txt.ts') });
         // The state's network feed (ADR-0020): members, capabilities, incidents, for National and other states.
         injectRoute({ pattern: '/voad-feed/v1.json', entrypoint: page('voad-feed.ts') });
+        // Coming events as data (N7): a build-time snapshot for static-only sites; the Worker serves a fresh one where it runs.
+        injectRoute({ pattern: '/api/events.json', entrypoint: page('events-json.ts') });
         updateConfig({
           output: 'static',
           // /about-us/ keeps its trailing slash, matching the WordPress addresses people bookmarked.

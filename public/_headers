@@ -41,6 +41,11 @@
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
 
+# The build's events snapshot, for static-only sites (a site with the Worker answers /api/* itself).
+/api/events.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+
 # Site check results, read by the editor page and the build-alert workflow.
 /build-checks.json
   Cache-Control: no-cache
