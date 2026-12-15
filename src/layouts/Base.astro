@@ -1,6 +1,8 @@
 ---
 // Shared page frame (first built for WA VOAD from its prototype's layout.html).
 import '../styles/site.css';
+// The chosen skin's CSS (voad({ skin, level }); empty for classic at the state level). After site.css, before the site's custom.css.
+import 'virtual:voad-skin';
 import site from '../lib/site';
 import { encodeContact, markdown, tabAttrs } from '../lib/content';
 import { logo, footerLogo } from '../lib/data';
@@ -17,8 +19,10 @@ interface Props {
   home?: boolean;
   /** In the site search (default true; off for 404 and the search page). */
   search?: boolean;
+  /** 'internal' for members-only pages (a band and a plainer frame under a skin). Pages under /members/ and /internal/ are internal by default. */
+  area?: 'public' | 'internal';
 }
-const { title, description, heading, lede, image, home = false, search = true } = Astro.props;
+const { title, description, heading, lede, image, home = false, search = true, area } = Astro.props;
 const fullTitle = title ? `${title} | ${site.title}` : site.title;
 const summary = description || site.description;
 const here = Astro.url.pathname;
@@ -35,6 +39,10 @@ const inline = async (text?: string | null) => (await markdown(text)).replace(/^
 const alert = await inline(site.alert);
 const footerAbout = await inline(site.footer_about);
 const mc = site.mailchimp;
+// Skin and audience (docs/skins.md). Nothing is added to the page for classic at the state level, so those builds do not change.
+const skinned = __VOAD_SKIN__ !== '';
+const internal = (area ?? (/^\/(members|internal)(\/|$)/.test(here) ? 'internal' : 'public')) === 'internal';
+const skinAttrs = skinned ? { 'data-skin': __VOAD_SKIN__, 'data-level': __VOAD_LEVEL__, 'data-area': internal ? 'internal' : 'public' } : {};
 
 // Language menu (/js/translate.js): in-place translation on the device where the browser can, else Google
 // Translate. The most spoken languages at home in the US after English; Site Settings > languages can change the list.
@@ -45,7 +53,7 @@ const langCodes: string[] = (site.languages?.length ? site.languages : ['es', 'z
 const translateUrl = (c: string) => `https://translate.google.com/translate?sl=en&tl=${c}&hl=${c}&u=${encodeURIComponent(canonical)}`;
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" {...skinAttrs}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -63,14 +71,15 @@ const translateUrl = (c: string) => `https://translate.google.com/translate?sl=e
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="preload" href={manrope} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={montserrat} as="font" type="font/woff2" crossorigin />
+    {(!skinned || __VOAD_SKIN__ === 'classic') && <link rel="preload" href={manrope} as="font" type="font/woff2" crossorigin />}
+    {(!skinned || __VOAD_SKIN__ === 'classic') && <link rel="preload" href={montserrat} as="font" type="font/woff2" crossorigin />}
     <link rel="preload" href={wave.src} as="image" fetchpriority="high" />
     <script is:inline src="/js/translate.js" defer></script>
     {__VOAD_ANALYTICS__ && <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: __VOAD_ANALYTICS__ })}></script>}
   </head>
   <body class={home ? 'home' : 'inner'}>
     <a class="skip-link" href="#main">Skip to content</a>
+    {skinned && internal && <div class="members-band" role="note"><div class="container">Members only <span>This page is for members, not the public.</span></div></div>}
     <div id="activation-banner" role="region" aria-label="Disaster status" hidden></div>
     {alert && <div class="alert-bar"><div class="container" set:html={alert} /></div>}
     <header class="site-header">

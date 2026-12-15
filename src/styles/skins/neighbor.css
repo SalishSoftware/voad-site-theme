@@ -1,0 +1,38 @@
+/* neighbor: light, warm and simple, for a county VOAD, a COAD or a long-term recovery group. Rounded shapes,
+   soft color, system fonts, large readable type, a quiet header and a plain footer. */
+:root:where([data-skin="neighbor"]) {
+  --sk-font-body: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Segoe UI", system-ui, -apple-system, sans-serif; --sk-font-head: var(--sk-font-body);
+  --sk-fs: 1.125rem; --sk-lh: 1.7; --sk-h1: clamp(2rem, 4.6vw, 2.85rem); --sk-h2: clamp(1.45rem, 2.8vw, 1.95rem);
+  --sk-bg: #fffcf7; --sk-ink: #2b2620; --sk-muted: #5b5348; --sk-line: #e0d6c6; --sk-tint: #f7f0e4; --sk-surface: #ffffff;
+  --sk-head: #1f4f4b; --sk-link: #17625a; --sk-brand: #1f6b64; --sk-brand-strong: #164f4a;
+  --sk-accent: #f0a64a; --sk-on-accent: #2b1a00; --sk-accent-text: #8a4b00; --sk-focus: #17625a; --sk-focus-hero: #17625a; --sk-field: #6b6254;
+  --sk-header-bar: 0px; --sk-header-h: 76px; --sk-header-line: transparent; --sk-header-shadow: 0 2px 12px rgba(60, 40, 10, .08);
+  --sk-nav-weight: 600; --sk-nav-radius: 999px; --sk-nav-mark: 0px;
+  --sk-hero-bg: #f7f0e4; --sk-hero-ink: #2b2620; --sk-hero-sub: #4a4338; --sk-hero-eyebrow: #8a4b00; --sk-hero-rule: 0px; --sk-hero-pad: 3.75rem;
+  --sk-ph-bg: #f7f0e4; --sk-ph-pad: 2.25rem 0 1.75rem; --sk-ph-gap: 2.25rem;
+  --sk-radius: 18px; --sk-radius-btn: 999px; --sk-shadow: 0 2px 12px rgba(60, 40, 10, .08); --sk-pop-shadow: 0 10px 28px rgba(60, 40, 10, .16);
+  --sk-section: 3.25rem; --sk-btn-border: 2px; --sk-card-top: 0px; --sk-gap: 1.4rem; --sk-radius-field: 12px;
+  --sk-signup-bg: #f0a64a; --sk-signup-ink: #2b1a00; --sk-signup-btn: #1f4f4b;
+  --sk-footer-bg: #1f4f4b; --sk-footer-ink: #e0efec; --sk-footer-bottom-bg: #173c39; --sk-footer-bottom-ink: #bad6d2;
+  --sk-warn-bg: #fff0c9; --sk-warn-ink: #3d2c00; --sk-warn-line: #8a6100; --sk-alert-bg: #a31616;
+  --sk-int-band: #3a4744; --sk-int-bg: #f1f1ee;
+}
+:root:where([data-skin="neighbor"][data-level="national"]) {
+  --sk-head: #5a2a0a; --sk-link: #8a3a00; --sk-brand: #a84300; --sk-brand-strong: #7f3200; --sk-accent: #f58220; --sk-accent-text: #9a4a00; --sk-focus: #8a3a00; --sk-focus-hero: #8a3a00;
+  --sk-hero-bg: #ffe9d2; --sk-hero-ink: #3a1d06; --sk-hero-sub: #4d2a10; --sk-hero-eyebrow: #8a3a00; --sk-tint: #fbefe2;
+  --sk-signup-bg: #f58220; --sk-signup-ink: #1f1000; --sk-signup-btn: #3a1d06;
+  --sk-footer-bg: #3a2a1f; --sk-footer-ink: #eadccf; --sk-footer-bottom-bg: #2a1d14; --sk-footer-bottom-ink: #cdbba9; --sk-int-band: #3a2a1f;
+}
+:root:where([data-skin="neighbor"][data-level="regional"]) {
+  --sk-header-h: 68px; --sk-hero-pad: 2.5rem; --sk-h1: clamp(1.9rem, 4vw, 2.4rem); --sk-section: 2.25rem; --sk-shadow: none; --sk-ph-pad: 1.5rem 0 1.25rem; --sk-ph-gap: 1.75rem; --sk-footer-pad: 2rem; --sk-radius: 14px;
+}
+:where([data-skin="neighbor"]) .site-nav > ul > li.active > a { box-shadow: none; background: var(--sk-tint); border-radius: 999px; }
+:where([data-skin="neighbor"]) .btn { padding: .8rem 1.5rem; }
+:where([data-skin="neighbor"]) .eyebrow { text-transform: none; letter-spacing: .02em; font-size: 1rem; }
+:where([data-skin="neighbor"]) .hero-img { box-shadow: var(--sk-shadow); padding: .35rem; }
+:where([data-skin="neighbor"]) .card { border-color: var(--sk-line); }
+:where([data-skin="neighbor"]) .photo-card { overflow: hidden; }
+:where([data-skin="neighbor"]) .people li { border-top-width: 1px; border-top-color: var(--sk-line); }
+:where([data-skin="neighbor"]) .page-header { border-radius: 0 0 var(--sk-radius) var(--sk-radius); }
+:where([data-skin="neighbor"]) .event-date { border-radius: 50%; }
+:where([data-skin="neighbor"]) .incident { border-left-width: 6px; }

@@ -104,6 +104,20 @@
     `<li${i ? '' : ' class="out1"'}><a class="icon" href="${href}" target="_blank" rel="noopener" title="${tip} (new tab)" aria-label="${tip}">${svg}</a></li>`).join('')}
     ${links.filter(([href]) => href === '/').map(([href, label, tip]) => `<li><a href="${href}" title="${tip}">${label}</a></li>`).join('')}
     <li><form method="post" action="/admin/logout"><button type="submit" title="Signs you out of these pages and the editor on this browser. Use it on a shared or borrowed computer.">Sign out</button></form></li></ul></nav>`;
+  /* %%SKIN_ONLY%% */
+  // With a skin or level on (voad({ skin, level })): a band above the menu says this is the staff workspace, not the public site.
+  {
+    const band = document.createElement('div');
+    band.className = 'sk-band';
+    band.innerHTML = '<b>Site tools</b><span>%%LEVEL_LABEL%% staff only. Visitors do not see these pages.</span>';
+    const style = document.createElement('style');
+    style.textContent = '.sk-band { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; padding: 6px 16px; background: var(--sk-band-bg, #2b3442); color: var(--sk-band-ink, #fff);'
+      + ' border-bottom: 3px solid var(--sk-band-edge, #f5a112); font: 600 .78rem/1.3 var(--a-font, system-ui, sans-serif); } .sk-band b { letter-spacing: .08em; text-transform: uppercase; }'
+      + ' .sk-band span { font-weight: 400; font-size: .85rem; } @media print { .sk-band { display: none; } }';
+    root.prepend(style);
+    root.insertBefore(band, root.querySelector('nav'));
+  }
+  /* %%END_SKIN_ONLY%% */
   // Sign out: forget the editor's saved GitHub sign-in (its preferences and unsaved drafts stay),
   // then the form's POST makes the Worker (worker/index.js, signOut) delete the 14-day page cookie.
   root.querySelector('form').addEventListener('submit', signOutHere);

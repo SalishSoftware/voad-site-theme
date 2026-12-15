@@ -1,0 +1,37 @@
+/* civic: calm and formal, like a public agency's site. Serif headings from the system, square corners, thin rules,
+   a light hero. Best for a state VOAD that wants an institutional look. */
+:root:where([data-skin="civic"]) {
+  --sk-font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --sk-font-head: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --sk-fs: 1.0625rem; --sk-lh: 1.65; --sk-h1: clamp(1.85rem, 3.8vw, 2.6rem); --sk-h2: clamp(1.4rem, 2.4vw, 1.8rem);
+  --sk-bg: #ffffff; --sk-ink: #1b2430; --sk-muted: #465162; --sk-line: #c9d1dc; --sk-tint: #f1f4f8; --sk-surface: #ffffff;
+  --sk-head: #1d3557; --sk-link: #1456a0; --sk-brand: #1d3557; --sk-brand-strong: #12243c;
+  --sk-accent: #c9a227; --sk-on-accent: #1b1b1b; --sk-accent-text: #7a5c00; --sk-focus: #1456a0; --sk-focus-hero: #1456a0; --sk-field: #4b5563;
+  --sk-header-bar: 4px; --sk-header-h: 80px; --sk-nav-weight: 600;
+  --sk-hero-bg: #e8eef6; --sk-hero-ink: #1b2430; --sk-hero-sub: #2f3a4a; --sk-hero-eyebrow: #7a5c00; --sk-hero-rule: 3px; --sk-hero-pad: 3.5rem;
+  --sk-ph-bg: #e8eef6; --sk-ph-pad: 2.25rem 0 1.75rem;
+  --sk-radius: 4px; --sk-radius-btn: 4px; --sk-section: 3.25rem; --sk-btn-border: 1px; --sk-gap: 1.1rem; --sk-card-top: 3px;
+  --sk-signup-bg: #e8eef6; --sk-signup-ink: #1b2430; --sk-signup-btn: #1d3557;
+  --sk-footer-bg: #1d3557; --sk-footer-ink: #d9e2ef; --sk-footer-bottom-bg: #14284a; --sk-footer-bottom-ink: #b8c6db;
+  --sk-warn-bg: #fff4d1; --sk-warn-ink: #3d2c00; --sk-warn-line: #8a6100; --sk-alert-bg: #a31616;
+  --sk-int-band: #2b3442; --sk-int-bg: #eef1f5;
+}
+:root:where([data-skin="civic"][data-level="national"]) {
+  --sk-head: #1f2937; --sk-brand: #a84300; --sk-brand-strong: #7f3200; --sk-link: #0f4c92;
+  --sk-accent: #f58220; --sk-accent-text: #9a4a00; --sk-focus: #0f4c92; --sk-header-bar: 6px;
+  --sk-focus-hero: #ffd24a; --sk-hero-bg: #1f2937; --sk-hero-ink: #ffffff; --sk-hero-sub: #e5e7eb; --sk-hero-eyebrow: #f9a45a; --sk-hero-rule: 6px; --sk-hero-pad: 4.5rem; --sk-ph-bg: #1f2937;
+  --sk-signup-bg: #f58220; --sk-signup-ink: #111111; --sk-signup-btn: #1f2937;
+  --sk-footer-bg: #1f2937; --sk-footer-ink: #dfe4ec; --sk-footer-bottom-bg: #151c27; --sk-footer-bottom-ink: #b7c0cf;
+  --sk-int-band: #1f2937;
+}
+:root:where([data-skin="civic"][data-level="regional"]) {
+  --sk-header-bar: 2px; --sk-header-h: 66px; --sk-h1: clamp(1.7rem, 3.2vw, 2.2rem); --sk-hero-pad: 2.25rem; --sk-section: 2.25rem;
+  --sk-ph-pad: 1.5rem 0 1.1rem; --sk-ph-gap: 1.75rem; --sk-hero-rule: 0px; --sk-footer-pad: 2rem; --sk-brand: #2a5d8f; --sk-head: #23486f;
+}
+:where([data-skin="civic"]) .section h2 { padding-bottom: .35rem; border-bottom: 1px solid var(--sk-line); }
+:where([data-skin="civic"]) .hero h1 { font-weight: 700; }
+:where([data-skin="civic"]) .card, :where([data-skin="civic"]) .people li { box-shadow: none; }
+:where([data-skin="civic"]) .eyebrow { font-family: var(--sk-font-body); }
+:where([data-skin="civic"]) .site-nav > ul > li > a { letter-spacing: .01em; }
+:where([data-skin="civic"][data-level="regional"]) .section h2 { border-bottom: 0; padding-bottom: 0; }
+:where([data-skin="civic"][data-level="national"]) .hero-img { box-shadow: none; border: 4px solid var(--sk-accent); }

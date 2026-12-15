@@ -1,0 +1,47 @@
+/* beacon: bold and easy to see. Self-hosted Atkinson Hyperlegible (SIL Open Font License, made for low vision),
+   large type, thick rules, strong color bands, capital-letter buttons. Best for National and for states that want
+   to stand out in an emergency. */
+@font-face { font-family: "Atkinson Hyperlegible"; font-style: normal; font-weight: 400; font-display: swap; src: url("../../assets/site/atkinson-latin-400.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible"; font-style: normal; font-weight: 700; font-display: swap; src: url("../../assets/site/atkinson-latin-700.woff2") format("woff2"); }
+:root:where([data-skin="beacon"]) {
+  --sk-font-body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif; --sk-font-head: var(--sk-font-body);
+  --sk-fs: 1.125rem; --sk-lh: 1.6; --sk-h1: clamp(2.1rem, 5vw, 3.2rem); --sk-h2: clamp(1.5rem, 3vw, 2.1rem);
+  --sk-bg: #ffffff; --sk-ink: #0f172a; --sk-muted: #334155; --sk-line: #64748b; --sk-tint: #eaf0f9; --sk-surface: #ffffff;
+  --sk-head: #0b2a5b; --sk-link: #0a4fb4; --sk-brand: #0b3d91; --sk-brand-strong: #082a66;
+  --sk-accent: #ffb000; --sk-on-accent: #111111; --sk-accent-text: #7a4a00; --sk-accent-strong: #ffc233; --sk-focus: #0a4fb4;
+  --sk-field: #334155;
+  --sk-header-bar: 8px; --sk-header-h: 88px; --sk-border: 2px; --sk-nav-case: uppercase; --sk-nav-track: .04em; --sk-nav-size: .82rem; --sk-nav-mark: 4px; --sk-nav-radius: 3px;
+  --sk-hero-bg: #0b2a5b; --sk-hero-ink: #ffffff; --sk-hero-sub: #dbe5f7; --sk-hero-eyebrow: #ffc933; --sk-hero-rule: 8px; --sk-hero-pad: 4.5rem;
+  --sk-hero-image: url("../../assets/site/wave-texture.svg");
+  --sk-radius: 6px; --sk-radius-btn: 4px; --sk-btn-case: uppercase; --sk-btn-track: .04em; --sk-section: 4rem; --sk-card-top: 6px; --sk-gap: 1.5rem;
+  --sk-signup-bg: #ffb000; --sk-signup-ink: #111111; --sk-signup-btn: #0b2a5b;
+  --sk-footer-bg: #07183a; --sk-footer-ink: #d8e2f5; --sk-footer-bottom-bg: #040f27; --sk-footer-bottom-ink: #b6c4e0;
+  --sk-warn-bg: #ffe9a8; --sk-warn-ink: #2e2000; --sk-warn-line: #7a5200; --sk-alert-bg: #a50e0e;
+  --sk-int-band: #0b2a5b; --sk-int-band-ink: #ffffff; --sk-int-bg: #e8edf4; --sk-focus-ring: 4px;
+}
+:root:where([data-skin="beacon"][data-level="national"]) {
+  --sk-head: #111827; --sk-brand: #a84300; --sk-brand-strong: #7f3200; --sk-link: #0a4fb4;
+  --sk-accent: #f58220; --sk-accent-strong: #ff9a3d; --sk-accent-text: #9a4a00; --sk-header-bar: 10px;
+  --sk-hero-bg: #111827; --sk-hero-sub: #e5e7eb; --sk-hero-eyebrow: #ffa24d; --sk-hero-rule: 10px; --sk-hero-pad: 5.5rem;
+  --sk-signup-bg: #f58220; --sk-signup-btn: #111827; --sk-footer-bg: #111827; --sk-footer-ink: #dde2ea; --sk-footer-bottom-bg: #0a0f1a; --sk-footer-bottom-ink: #b5bdcb;
+  --sk-int-band: #111827;
+}
+:root:where([data-skin="beacon"][data-level="regional"]) {
+  --sk-fs: 1.0625rem; --sk-header-bar: 4px; --sk-header-h: 72px; --sk-nav-case: none; --sk-nav-track: 0; --sk-nav-size: .95rem; --sk-border: 1px;
+  --sk-focus-hero: #0a4fb4; --sk-hero-bg: #dfe9f7; --sk-hero-ink: #0b2a5b; --sk-hero-sub: #1e3358; --sk-hero-eyebrow: #7a4a00; --sk-hero-rule: 4px; --sk-hero-pad: 2.75rem; --sk-hero-image: none;
+  --sk-ph-bg: #dfe9f7; --sk-ph-pad: 1.75rem 0 1.4rem; --sk-ph-gap: 2rem; --sk-section: 2.75rem; --sk-btn-case: none; --sk-btn-track: 0; --sk-footer-pad: 2rem; --sk-h1: clamp(1.9rem, 4vw, 2.6rem);
+}
+:where([data-skin="beacon"]) .eyebrow { display: inline-block; background: var(--sk-accent); color: var(--sk-on-accent); padding: .15rem .65rem; border-radius: 3px; letter-spacing: .1em; }
+:where([data-skin="beacon"]) .hero .eyebrow { color: var(--sk-on-accent); }
+:where([data-skin="beacon"]) .hero h1 { font-size: clamp(2.4rem, 6vw, 3.8rem); line-height: 1.1; }
+:where([data-skin="beacon"]) .page-header h1 { font-size: clamp(2rem, 4.5vw, 3rem); }
+:where([data-skin="beacon"]) .page-header .lede { font-size: 1.2rem; }
+:where([data-skin="beacon"]) .activation-banner { font-size: 1.15rem; padding: .9rem 0; font-weight: 700; }
+:where([data-skin="beacon"]) .card, :where([data-skin="beacon"]) .people li, :where([data-skin="beacon"]) .incident, :where([data-skin="beacon"]) .partner-card { border-color: var(--sk-ink); }
+:where([data-skin="beacon"]) .section h2:not(.center) { border-left: 8px solid var(--sk-accent); padding-left: .6rem; }
+:where([data-skin="beacon"]) .footer-main h2, :where([data-skin="beacon"]) .signup h2 { font-size: 1.6rem; }
+:where([data-skin="beacon"]) .btn { padding: .85rem 1.5rem; }
+:where([data-skin="beacon"][data-level="regional"]) .section h2:not(.center) { border-left: 0; padding-left: 0; }
+:where([data-skin="beacon"][data-level="regional"]) .eyebrow { background: none; padding: 0; color: var(--sk-accent-text); }
+:where([data-skin="beacon"][data-level="regional"]) .hero .eyebrow { color: var(--sk-hero-eyebrow); }
+@media (max-width: 699px) { :where([data-skin="beacon"]) .section h2:not(.center) { border-left-width: 6px; } }

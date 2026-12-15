@@ -21,6 +21,7 @@ import { fixedPages } from './tools/fixed-pages.mjs';
 import { readRoster, syncEditors } from './tools/roster.mjs';
 import { readForms, writeFormSettings } from './tools/forms.mjs';
 import { CATEGORIES, REACH, INCIDENT_STATUS, INCIDENT_TYPES, editorOptions } from './src/lib/network.mjs';
+import { adminCss, resolveSkin, skinBlocks, skinModule, LEVELS } from './tools/skins.mjs';
 import { copyNationalFiles, fetchNational, nationalFile, nationalOptions, readNational } from './tools/national.mjs';
 
 const THEME = dirname(fileURLToPath(import.meta.url));
@@ -61,10 +62,14 @@ function listFiles(dir, base = dir) {
  * @param {boolean|string|{repo?: string, ref?: string, dir?: string}} [o.national] National VOAD's shared pages (ADR-0005):
  *   true for National's repo (SalishSoftware/nvoad-shared), or another repo / branch / local folder. Env NATIONAL_DIR
  *   (a local folder) overrides it, for working on National's pages. Off when left out.
+ * @param {'classic'|'civic'|'beacon'|'neighbor'} [o.skin] The look (docs/skins.md). Default 'classic', the original. Env VOAD_SKIN overrides it, to try a skin.
+ * @param {'national'|'state'|'regional'} [o.level] Whose site this is: 'national' (National VOAD), 'state' (default), 'regional' (county VOADs, COADs,
+ *   long-term recovery groups: lighter and simpler; 'local' also works). Env VOAD_LEVEL overrides it.
  */
 export default function voad(o) {
   for (const k of ['repo', 'worker', 'name']) if (!o?.[k]) throw new Error(`voad(): "${k}" is required`);
   const preview = o.preview ?? process.env.PREVIEW !== '0';
+  const look = resolveSkin(o);
   let root, site, pages = {}, national = { pages: [] };
 
   const values = () => ({
@@ -92,10 +97,15 @@ export default function voad(o) {
     REACH_OPTIONS: editorOptions(REACH),
     INCIDENT_STATUS_OPTIONS: editorOptions(INCIDENT_STATUS),
     INCIDENT_TYPE_OPTIONS: editorOptions(INCIDENT_TYPES),
+    SKIN: look.skin,
+    LEVEL: look.level,
+    LEVEL_LABEL: LEVELS[look.level],
     PAPERS_NAV: (o.papers ?? []).filter((p) => p.nav).map((p) => JSON.stringify([p.path, p.nav, p.blurb ?? p.title]) + ',').join('\n    '),
   });
   // %%NAME%% in a theme file becomes the site's value.
-  const fill = (text) => text
+  const fill = (text) => skinBlocks(text, look.active)
+    // Site tools: the skin's workspace colors, only when a skin or level other than the default is on.
+    .replace(/^[ \t]*%%ADMIN_SKIN%%\r?\n/m, look.active ? adminCss(look.skin, look.level) : '')
     // The noindex header line, only while the site is a preview.
     .replace(/^[ \t]*%%ROBOTS_HEADER%%\r?\n/m, preview ? '  X-Robots-Tag: noindex, nofollow\n' : '')
     .replace(/%%([A-Z0-9_]+)%%/g, (m, k) => values()[k] ?? m);
@@ -142,10 +152,12 @@ export default function voad(o) {
           // Line breaks (Shift+Enter) and extra space (&nbsp;) as written in the editor.
           markdown: { processor: satteri({ mdastPlugins: [editorRules] }) },
           vite: {
+            // "virtual:voad-skin": the chosen skin's CSS (nothing for classic at the state level), imported by the page layout.
+            plugins: [{ name: 'voad-skin', resolveId: (id) => (id === 'virtual:voad-skin' ? '\0virtual:voad-skin' : undefined), load: (id) => (id === '\0virtual:voad-skin' ? skinModule(THEME, look) : undefined) }],
             // Keep scripts in files so the Content-Security-Policy can stay script-src 'self'.
             build: { assetsInlineLimit: 0 },
             ssr: { noExternal: ['@voad/site-theme'] },
-            define: { __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name),
+            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name),
               __VOAD_NATIONAL__: JSON.stringify(national.source ? { ...national.meta, date: national.source.date, pages: national.pages } : null) },
           },
         });

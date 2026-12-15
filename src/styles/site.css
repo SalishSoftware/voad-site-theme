@@ -363,3 +363,18 @@ main .wide-text > :first-child { margin-top: 0; }
 .incident-needs ul { display: inline-flex; flex-wrap: wrap; gap: .3rem; list-style: none; padding: 0; margin: 0 0 0 .3rem; }
 .incident-needs li { background: #fde8e8; color: #8a1c1c; border-radius: 99px; padding: .05rem .6rem; font-size: .9rem; }
 .incident-archive { margin-top: 2rem; }
+
+/* Partner and integration blocks (generic "provided by <partner>" card; see docs/skins.md): Crisis Cleanup links,
+   211 listings, EOC status and other future embeds. <aside class="partner-card" data-partner="crisis-cleanup">
+   <p class="partner-by">Provided by <a>Partner</a></p> <h3>..</h3> <div class="partner-body">..</div> <p class="partner-note">..</p></aside> */
+.partner-card { border: 1px solid var(--line); border-left: 6px solid var(--blue); border-radius: var(--radius); padding: 1rem 1.25rem; margin: 1.5rem 0; background: #fff; max-width: 46rem; }
+.partner-by { margin: 0 0 .4rem; font-size: .85rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.partner-card h3 { margin: 0 0 .4rem; }
+.partner-body > :last-child { margin-bottom: 0; }
+.partner-note { margin: .75rem 0 0; font-size: .88rem; color: var(--muted); }
+.partner-card iframe { display: block; width: 100%; border: 0; border-radius: 6px; }
+/* Network feed embeds (another VOAD's capabilities or incidents shown on this site) use the same card. */
+.partner-card.feed-embed { border-left-color: var(--orange); }
+/* Members-only pages: a band at the top says where you are (Base.astro, pages under /members/ or /internal/). */
+.members-band { background: #1f2430; color: #fff; font-size: .9rem; font-weight: 700; padding: .4rem 0; letter-spacing: .03em; }
+.members-band span { font-weight: 400; opacity: .9; }

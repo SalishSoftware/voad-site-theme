@@ -1,0 +1,203 @@
+/* Skins, shared part (not used by "classic"). Every skin sets the --sk-* design tokens (its own file); this file turns the
+   tokens into the look of each part of the site, so a new skin is mostly a token list. Selectors start with
+   :where([data-skin]) so they weigh the same as site.css and a state's src/custom.css (loaded last) still wins. */
+
+/* ---- Tokens: defaults a skin can leave out ---- */
+:root:where([data-skin]) {
+  --sk-font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sk-font-head: var(--sk-font-body);
+  --sk-fs: 1.0625rem; --sk-lh: 1.65; --sk-head-weight: 700; --sk-head-case: none; --sk-head-track: 0;
+  --sk-h1: clamp(1.9rem, 4vw, 2.75rem); --sk-h2: clamp(1.4rem, 2.6vw, 1.9rem);
+  --sk-radius: 8px; --sk-radius-btn: 8px; --sk-border: 1px; --sk-shadow: none; --sk-max: 1160px;
+  --sk-section: 3.5rem; --sk-hero-pad: 4rem; --sk-header-h: 84px; --sk-gap: 1.25rem;
+  --sk-header-bar: 0px; --sk-btn-case: none; --sk-btn-weight: 700; --sk-hero-rule: 0px;
+  --sk-on-brand: #ffffff; --sk-on-accent: #111111; --sk-focus-ring: 3px; --sk-field: #5b6475; --sk-focus-dark: #ffd24a; --sk-focus-hero: #ffd24a; --sk-alert-link: #ffe08a;
+  --sk-warn-bg: #fff3cd; --sk-warn-ink: #3d2c00; --sk-warn-line: #8a6100;
+  --sk-alert-bg: #b71c1c; --sk-alert-ink: #ffffff;
+  --sk-ok-bg: #eef7ee; --sk-ok-ink: #1b5e20; --sk-ok-line: #2e7d32;
+  --sk-err: #8a1c1c; --sk-ex: #5b3fa8; --sk-ex-bg: #f4f1fb;
+  --sk-int-bg: #eef0f3; --sk-int-ink: #1f2430; --sk-int-band: #1f2430; --sk-int-band-ink: #fff;
+}
+
+/* ---- Legacy variables (site.css, custom.css and the pages' own CSS use these) ---- */
+:root:where([data-skin]) {
+  --navy: var(--sk-head); --blue: var(--sk-link); --orange: var(--sk-accent); --orange-dark: var(--sk-accent-text);
+  --ink: var(--sk-ink); --muted: var(--sk-muted); --line: var(--sk-line); --tint: var(--sk-tint); --paper: var(--sk-bg);
+  --radius: var(--sk-radius); --max: var(--sk-max); --font-body: var(--sk-font-body); --font-head: var(--sk-font-head);
+}
+
+/* ---- Type ---- */
+:where([data-skin]) body { font: 400 var(--sk-fs)/var(--sk-lh) var(--sk-font-body); background: var(--sk-bg); color: var(--sk-ink); }
+:where([data-skin]) h1, :where([data-skin]) h2, :where([data-skin]) h3 { font-family: var(--sk-font-head); color: var(--sk-head); font-weight: var(--sk-head-weight); text-transform: var(--sk-head-case); letter-spacing: var(--sk-head-track); }
+:where([data-skin]) h1 { font-size: var(--sk-h1); font-weight: var(--sk-head-weight); }
+:where([data-skin]) h2 { font-size: var(--sk-h2); }
+:where([data-skin]) a { color: var(--sk-link); }
+:where([data-skin]) a:hover { color: var(--sk-head); }
+:where([data-skin]) :focus-visible { outline: var(--sk-focus-ring) solid var(--sk-focus); outline-offset: 2px; }
+:where([data-skin]) .skip-link { background: var(--sk-head); }
+
+/* ---- Notices: activation banner (No banner = nothing shown, Monitoring, Activated) and the alert bar ---- */
+:where([data-skin]) .activation-banner { font-family: var(--sk-font-body); }
+:where([data-skin]) .activation-banner.monitoring { background: var(--sk-warn-bg); color: var(--sk-warn-ink); border-bottom: 4px solid var(--sk-warn-line); }
+:where([data-skin]) .activation-banner.monitoring b::before { content: "\25CF\00a0"; color: var(--sk-warn-line); }
+:where([data-skin]) .activation-banner.activated { background: var(--sk-alert-bg); color: var(--sk-alert-ink); border-bottom: 4px solid #000; }
+:where([data-skin]) .activation-banner.activated b::before { content: "\25B2\00a0"; }
+:where([data-skin]) .alert-bar { background: var(--sk-head); color: #fff; }
+:where([data-skin]) .alert-bar a { color: var(--sk-alert-link); }
+
+/* ---- Header and menus ---- */
+:where([data-skin]) .site-header { background: var(--sk-header-bg, #fff); border-bottom: var(--sk-border) solid var(--sk-header-line, var(--sk-line)); border-top: var(--sk-header-bar) solid var(--sk-accent); box-shadow: var(--sk-header-shadow, none); }
+:where([data-skin]) .header-inner { min-height: var(--sk-header-h); }
+:where([data-skin]) .nav-toggle { border-color: var(--sk-head); color: var(--sk-head); border-radius: var(--sk-radius-btn); font-family: var(--sk-font-body); }
+:where([data-skin]) .site-nav { background: var(--sk-header-bg, #fff); border-color: var(--sk-line); }
+:where([data-skin]) .site-nav a { color: var(--sk-ink); font-family: var(--sk-nav-font, var(--sk-font-body)); text-transform: var(--sk-nav-case, none); letter-spacing: var(--sk-nav-track, 0); font-weight: var(--sk-nav-weight, 700); }
+:where([data-skin]) .site-nav a:hover, :where([data-skin]) .site-nav a[aria-current="page"] { color: var(--sk-link); }
+:where([data-skin]) .site-nav li ul a { font-weight: 400; text-transform: none; letter-spacing: 0; }
+@media (min-width: 1100px) {
+  :where([data-skin]) .site-nav > ul > li > a { font-size: var(--sk-nav-size, .95rem); border-radius: var(--sk-nav-radius, 6px); }
+  :where([data-skin]) .site-nav > ul > li.active > a { color: var(--sk-link); box-shadow: inset 0 calc(-1 * var(--sk-nav-mark, 3px)) 0 var(--sk-accent); border-radius: 0; }
+  :where([data-skin]) .site-nav li ul { background: var(--sk-surface, #fff); border-color: var(--sk-line); border-radius: var(--sk-radius); box-shadow: var(--sk-pop-shadow, 0 12px 24px rgba(20, 30, 70, .12)); }
+}
+:where([data-skin]) .tool-btn { color: var(--sk-head); border-radius: var(--sk-radius-btn); }
+:where([data-skin]) .tool-btn:hover, :where([data-skin]) .lang-menu[open] > summary { background: var(--sk-tint); color: var(--sk-link); }
+:where([data-skin]) .lang-panel { background: var(--sk-surface, #fff); border-color: var(--sk-line); border-radius: var(--sk-radius); color: var(--sk-ink); }
+:where([data-skin]) .lang-panel a, :where([data-skin]) .lang-panel button { color: var(--sk-ink); }
+:where([data-skin]) .lang-panel a:hover, :where([data-skin]) .lang-panel button:hover, :where([data-skin]) .lang-panel a[aria-current="true"] { background: var(--sk-tint); color: var(--sk-link); }
+:where([data-skin]) .lang-head, :where([data-skin]) .lang-status { color: var(--sk-head); }
+
+/* ---- Buttons ---- */
+:where([data-skin]) .btn { border-radius: var(--sk-radius-btn); text-transform: var(--sk-btn-case); font-weight: var(--sk-btn-weight); letter-spacing: var(--sk-btn-track, 0); font-family: var(--sk-font-body); border-width: var(--sk-btn-border, 2px); }
+:where([data-skin]) .btn-primary { background: var(--sk-brand); color: var(--sk-on-brand); border-color: var(--sk-brand); }
+:where([data-skin]) .btn-primary:hover { background: var(--sk-brand-strong); border-color: var(--sk-brand-strong); color: var(--sk-on-brand); }
+:where([data-skin]) .btn-accent { background: var(--sk-accent); color: var(--sk-on-accent); border-color: var(--sk-accent); }
+:where([data-skin]) .btn-accent:hover { background: var(--sk-accent-strong, var(--sk-accent)); color: var(--sk-on-accent); filter: brightness(1.08); }
+:where([data-skin]) .btn-ghost { border-color: var(--sk-hero-ink); color: var(--sk-hero-ink); }
+:where([data-skin]) .btn-ghost:hover { background: var(--sk-hero-ink); color: var(--sk-hero-bg); }
+:where([data-skin]) .btn-ghost-dark { border-color: var(--sk-head); color: var(--sk-head); }
+:where([data-skin]) .btn-ghost-dark:hover { background: var(--sk-head); color: #fff; }
+
+/* ---- Hero, page header, sections ---- */
+:where([data-skin]) .hero { background: var(--sk-hero-bg) var(--sk-hero-image, none) center / cover no-repeat; color: var(--sk-hero-ink); padding: var(--sk-hero-pad) 0; border-bottom: var(--sk-hero-rule) solid var(--sk-accent); }
+:where([data-skin]) .hero h1, :where([data-skin]) .page-header h1 { color: var(--sk-hero-ink); }
+:where([data-skin]) .hero .lede, :where([data-skin]) .page-header .lede { color: var(--sk-hero-sub); }
+:where([data-skin]) .hero .eyebrow { color: var(--sk-hero-eyebrow, var(--sk-accent)); }
+:where([data-skin]) .hero-img { border-radius: var(--sk-radius); box-shadow: var(--sk-shadow); background: var(--sk-surface, #fff); }
+:where([data-skin]) .page-header { background: var(--sk-ph-bg, var(--sk-hero-bg)) var(--sk-hero-image, none) center / cover no-repeat; color: var(--sk-hero-ink); padding: var(--sk-ph-pad, 2.75rem 0 2.25rem); border-bottom: var(--sk-hero-rule) solid var(--sk-accent); margin-bottom: var(--sk-ph-gap, 2.5rem); }
+:where([data-skin]) .eyebrow { color: var(--sk-accent-text); }
+:where([data-skin]) .section { padding: var(--sk-section) 0; }
+:where([data-skin]) .section:nth-of-type(even), :where([data-skin]) .resources-band { background: var(--sk-tint); }
+:where([data-skin]) .rounded { border-radius: var(--sk-radius); }
+
+/* ---- Cards, callouts, leadership, members, documents ---- */
+:where([data-skin]) .card-grid { gap: var(--sk-gap); }
+:where([data-skin]) .card { background: var(--sk-surface, #fff); border: var(--sk-border) solid var(--sk-line); border-radius: var(--sk-radius); box-shadow: var(--sk-shadow); }
+:where([data-skin]) .four-cs .card { border-top: var(--sk-card-top, 4px) solid var(--sk-accent); }
+:where([data-skin]) .callout, :where([data-skin]) .prose blockquote, :where([data-skin]) .after blockquote { background: var(--sk-tint); border-left: 4px solid var(--sk-link); border-radius: 0 var(--sk-radius) var(--sk-radius) 0; }
+:where([data-skin]) .callout.warn { background: var(--sk-warn-bg); border-left-color: var(--sk-warn-line); }
+:where([data-skin]) .prose img { border-radius: var(--sk-radius); }
+:where([data-skin]) .pill-list li { background: var(--sk-head); }
+:where([data-skin]) .link-cards a { border: var(--sk-border) solid var(--sk-line); border-radius: var(--sk-radius); background: var(--sk-surface, #fff); }
+:where([data-skin]) .link-cards a:hover { border-color: var(--sk-link); background: var(--sk-tint); }
+:where([data-skin]) .member-grid li { border: var(--sk-border) solid var(--sk-line); border-radius: var(--sk-radius); background: var(--sk-surface, #fff); }
+:where([data-skin]) .people li { border: var(--sk-border) solid var(--sk-line); border-top: var(--sk-card-top, 4px) solid var(--sk-link); border-radius: var(--sk-radius); background: var(--sk-surface, #fff); box-shadow: var(--sk-shadow); }
+:where([data-skin]) .people strong { color: var(--sk-head); font-family: var(--sk-font-head); }
+:where([data-skin]) .people .role { color: var(--sk-accent-text); }
+:where([data-skin]) .people .reveal { background: var(--sk-brand); color: var(--sk-on-brand); }
+:where([data-skin]) .people .reveal:hover, :where([data-skin]) .people .reveal:focus-visible { background: var(--sk-brand-strong); }
+:where([data-skin]) .people .bio summary { color: var(--sk-link); }
+:where([data-skin]) .year-links a { border: var(--sk-border) solid var(--sk-line); border-radius: var(--sk-radius-btn); color: var(--sk-link); }
+:where([data-skin]) .doc-list, :where([data-skin]) .doc-list li { border-color: var(--sk-line); }
+:where([data-skin]) .update { border: var(--sk-border) solid var(--sk-line); border-radius: var(--sk-radius); background: var(--sk-surface, #fff); }
+:where([data-skin]) .update-date { color: var(--sk-accent-text); }
+:where([data-skin]) .facts { background: var(--sk-tint); border-radius: var(--sk-radius); }
+:where([data-skin]) main .prose th, :where([data-skin]) main .prose td, :where([data-skin]) main .wide-text th, :where([data-skin]) main .wide-text td { border-color: var(--sk-line); }
+:where([data-skin]) main .prose th, :where([data-skin]) main .wide-text th { background: var(--sk-tint); }
+:where([data-skin]) main .prose tr:has(> td:only-child) td, :where([data-skin]) main .wide-text tr:has(> td:only-child) td { background: var(--sk-tint); }
+
+/* ---- Events calendar (show: calendar) ---- */
+:where([data-skin]) .events-month { color: var(--sk-head); }
+:where([data-skin]) .event { border-color: var(--sk-line); }
+:where([data-skin]) .event-date { background: var(--sk-tint); border: var(--sk-border) solid var(--sk-line); border-radius: var(--sk-radius); }
+:where([data-skin]) .event-date span { color: var(--sk-accent-text); }
+:where([data-skin]) .event-date b { color: var(--sk-head); font-family: var(--sk-font-head); }
+:where([data-skin]) .event-join { border-color: var(--sk-link); border-radius: var(--sk-radius-btn); color: var(--sk-link); }
+:where([data-skin]) .event-join:hover { background: var(--sk-link); color: #fff; }
+:where([data-skin]) details.event-details summary, :where([data-skin]) .event-add { color: var(--sk-link); }
+
+/* ---- News posts ---- */
+:where([data-skin]) .news-list li { border-color: var(--sk-line); }
+:where([data-skin]) .news-list h2 a, :where([data-skin]) .news-list h3 a { color: var(--sk-head); }
+
+/* ---- Forms: contact and membership (Mailchimp and the site's own), Turnstile, Sending / Sent / Not sent ---- */
+:where([data-skin]) .mc-form { background: var(--sk-tint); border: var(--sk-border) solid var(--sk-line); border-radius: var(--sk-radius); }
+:where([data-skin]) .mc-form input, :where([data-skin]) .mc-form textarea, :where([data-skin]) .site-form select { border: 2px solid var(--sk-field); border-radius: var(--sk-radius-field, var(--sk-radius-btn)); background: #fff; color: var(--sk-ink); }
+:where([data-skin]) .mc-form input:focus, :where([data-skin]) .mc-form textarea:focus, :where([data-skin]) .site-form select:focus, :where([data-skin]) .site-form .choice input:focus { outline: var(--sk-focus-ring) solid var(--sk-focus); outline-offset: 1px; border-color: var(--sk-head); }
+:where([data-skin]) .mc-form .help { color: var(--sk-muted); }
+:where([data-skin]) .site-form .cf-turnstile { min-height: 65px; max-width: 300px; margin: .25rem 0; }
+:where([data-skin]) .site-form .form-status { color: var(--sk-err); }
+:where([data-skin]) .site-form .form-status:not(:empty) { padding: .5rem .8rem; border-left: 4px solid var(--sk-err); background: #fff; border-radius: 0 var(--sk-radius-btn) var(--sk-radius-btn) 0; }
+:where([data-skin]) .site-form button.is-busy { opacity: 1; background: var(--sk-muted); border-color: var(--sk-muted); color: #fff; }
+:where([data-skin]) .form-thanks { background: var(--sk-ok-bg); border-left: 6px solid var(--sk-ok-line); border-radius: var(--sk-radius); }
+:where([data-skin]) .form-thanks-head { color: var(--sk-ok-ink); }
+:where([data-skin]) .form-thanks-head span { background: var(--sk-ok-line); }
+:where([data-skin]) .form-again { color: var(--sk-link); }
+
+/* ---- Search (Pagefind) ---- */
+:where([data-skin]) .search-form label { color: var(--sk-head); }
+:where([data-skin]) .search-row input { border: 2px solid var(--sk-field); border-radius: var(--sk-radius-btn); background: #fff; color: var(--sk-ink); }
+:where([data-skin]) .search-row input:focus-visible { border-color: var(--sk-link); }
+:where([data-skin]) .search-results li { border-color: var(--sk-line); }
+:where([data-skin]) .search-results a { font-family: var(--sk-font-head); }
+:where([data-skin]) .search-results mark { background: var(--sk-mark, #ffe4a8); color: var(--sk-ink); }
+
+/* ---- Capabilities, incidents, Exercise labels ---- */
+:where([data-skin]) .cap-draft { background: var(--sk-warn-bg); border-left: 4px solid var(--sk-warn-line); color: var(--sk-warn-ink); }
+:where([data-skin]) .cap-list li { border: var(--sk-border) solid var(--sk-line); border-radius: var(--sk-radius); background: var(--sk-surface, #fff); }
+:where([data-skin]) .cap-reach, :where([data-skin]) .incident-tags span { background: var(--sk-tint); color: var(--sk-ink); border: 1px solid var(--sk-line); }
+:where([data-skin]) .cap-reach.reach-region, :where([data-skin]) .cap-reach.reach-national { background: var(--sk-head); color: #fff; border-color: var(--sk-head); }
+:where([data-skin]) .cap-unconfirmed { background: var(--sk-warn-bg); color: var(--sk-warn-ink); border: 1px solid var(--sk-warn-line); }
+:where([data-skin]) .cap-note, :where([data-skin]) .feed-note, :where([data-skin]) .incident-area { color: var(--sk-muted); }
+:where([data-skin]) .incident { border: var(--sk-border) solid var(--sk-line); border-left: 8px solid var(--sk-warn-line); border-radius: var(--sk-radius); background: var(--sk-surface, #fff); box-shadow: var(--sk-shadow); }
+:where([data-skin]) .incident.status-recovery { border-left-color: var(--sk-link); }
+:where([data-skin]) .incident.exercise { border-left-color: var(--sk-ex); background: repeating-linear-gradient(135deg, var(--sk-surface, #fff), var(--sk-surface, #fff) 14px, var(--sk-ex-bg) 14px, var(--sk-ex-bg) 28px); }
+:where([data-skin]) .incident-tags .tag-exercise { background: var(--sk-ex); color: #fff; border-color: var(--sk-ex); }
+:where([data-skin]) .incident-tags .tag-exercise::after { content: ", not a real commitment"; font-weight: 400; text-transform: none; letter-spacing: 0; }
+:where([data-skin]) .incident-tags .tag-status { background: var(--sk-head); color: #fff; border-color: var(--sk-head); }
+:where([data-skin]) .incident-needs li { background: #fde8e8; color: #7a1717; }
+
+/* ---- National shared pages note, partner and integration blocks, network feed embeds ---- */
+:where([data-skin]) .owner-note { background: var(--sk-tint); color: var(--sk-ink); border-left: 4px solid var(--sk-accent); border-radius: 0 var(--sk-radius) var(--sk-radius) 0; }
+:where([data-skin]) .owner-note::before { content: "National VOAD"; display: block; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--sk-accent-text); }
+:where([data-skin]) .partner-card { background: var(--sk-surface, #fff); border: var(--sk-border) solid var(--sk-line); border-left: 6px solid var(--sk-link); border-radius: var(--sk-radius); box-shadow: var(--sk-shadow); }
+:where([data-skin]) .partner-card.feed-embed { border-left-color: var(--sk-accent); }
+:where([data-skin]) .partner-by, :where([data-skin]) .partner-note { color: var(--sk-muted); }
+
+/* ---- Sign-up band and footer ---- */
+:where([data-skin]) .signup { background: var(--sk-signup-bg); color: var(--sk-signup-ink); }
+:where([data-skin]) .signup h2 { color: var(--sk-signup-ink); }
+:where([data-skin]) .signup-form input { border-color: var(--sk-signup-ink); border-radius: var(--sk-radius-btn); }
+:where([data-skin]) .signup-form .btn-accent { background: var(--sk-signup-btn); color: #fff; border-color: var(--sk-signup-btn); }
+:where([data-skin]) .signup-form .btn-accent:hover { background: var(--sk-footer-bg); }
+:where([data-skin]) .footer-main { background: var(--sk-footer-bg); color: var(--sk-footer-ink); padding: var(--sk-footer-pad, 3rem) 0 2rem; }
+:where([data-skin]) .footer-main a { color: var(--sk-footer-link, #fff); }
+:where([data-skin]) .footer-bottom { background: var(--sk-footer-bottom-bg); color: var(--sk-footer-bottom-ink); }
+
+/* ---- Members-only pages (public pages that only members see): a neutral workspace frame, denser ---- */
+:where([data-skin]) .members-band { background: var(--sk-int-band); color: var(--sk-int-band-ink); border-bottom: 3px solid var(--sk-accent); }
+:where([data-skin][data-area="internal"]) body { background: var(--sk-int-bg); color: var(--sk-int-ink); font-size: 1rem; line-height: 1.5; }
+:where([data-skin][data-area="internal"]) .site-header { background: #fff; border-top: 0; }
+:where([data-skin][data-area="internal"]) .page-header { background: #fff; color: var(--sk-int-ink); border-bottom: var(--sk-border) solid var(--sk-line); margin-bottom: 1.5rem; padding: 1.25rem 0; }
+:where([data-skin][data-area="internal"]) .page-header h1 { color: var(--sk-int-ink); font-size: 1.6rem; }
+:where([data-skin][data-area="internal"]) .page-header .lede { color: var(--sk-muted); }
+:where([data-skin][data-area="internal"]) .prose, :where([data-skin][data-area="internal"]) .card { background: #fff; }
+:where([data-skin][data-area="internal"]) .card, :where([data-skin][data-area="internal"]) .btn, :where([data-skin][data-area="internal"]) .mc-form { border-radius: 4px; }
+
+/* ---- Motion ---- */
+@media (prefers-reduced-motion: reduce) {
+  :where([data-skin]) *, :where([data-skin]) *::before, :where([data-skin]) *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
+@media print { :where([data-skin]) .members-band { display: none; } }
+
+/* ---- Focus on dark areas ---- */
+:where([data-skin]) :is(.footer-main, .footer-bottom, .alert-bar, .members-band, .activation-banner.activated) :focus-visible { outline-color: var(--sk-focus-dark); }
+:where([data-skin]) :is(.hero, .page-header) :focus-visible { outline-color: var(--sk-focus-hero); }

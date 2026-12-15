@@ -73,3 +73,4 @@ body { font-family: var(--a-font); }
 }
 @media print { .sf-toc { display: none !important; } .sf-toc-layout { display: block !important; } }
 
+%%ADMIN_SKIN%%

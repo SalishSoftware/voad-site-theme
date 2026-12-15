@@ -1,0 +1,8 @@
+/* "classic" is the original look (site.css) and needs nothing here at the state level. Other levels only change a few
+   of its colors and spaces, through the same variables a state's src/custom.css uses. */
+:root:where([data-skin="classic"][data-level="national"]) { --orange: #f58220; --orange-dark: #9a4a00; --navy: #1f2a44; }
+:root:where([data-skin="classic"][data-level="national"]) .site-header { border-top: 6px solid var(--orange); }
+:root:where([data-skin="classic"][data-level="regional"]) .header-inner { min-height: 68px; }
+:root:where([data-skin="classic"][data-level="regional"]) .hero { padding: 2.5rem 0; background-image: none; }
+:root:where([data-skin="classic"][data-level="regional"]) .page-header { padding: 1.5rem 0 1.25rem; margin-bottom: 1.75rem; background-image: none; }
+:root:where([data-skin="classic"][data-level="regional"]) .section { padding: 2.25rem 0; }

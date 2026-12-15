@@ -76,6 +76,7 @@ After changing the theme, run `npm install` in the site again (or copy the chang
 | `papers` | The site's own papers in `public/admin/docs/`, listed on Site tools: `{ path, title, blurb, nav }` |
 | `analytics` | Cloudflare Web Analytics token (cookieless) |
 | `national` | National VOAD's shared pages: `true` (SalishSoftware/nvoad-shared), or `{ repo, ref, dir }` (below) |
+| `skin`, `level` | The look and whose site it is: `skin` `classic` (default), `civic`, `beacon`, `neighbor`; `level` `state` (default), `national`, `regional`. See `docs/skins.md` and the gallery `docs/skins/index.html` |
 
 ## Emailed-code sign-in (`editor: 'email'`)
 
