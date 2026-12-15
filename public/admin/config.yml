@@ -166,6 +166,8 @@ collections:
           - { label: Incidents, value: incidents }
           - { label: Network view (live status across the states), value: network }
           - { label: State and territory map, value: states }
+          - { label: State VOAD directory (officers from each state's feed), value: state_directory }
+          - { label: Events across the states (combined calendar), value: network_events }
           - { label: Members only - directory of organizations and people (needs the /members/ area), value: member_directory }
           - { label: Members only - documents (needs the /members/ area), value: member_documents }
           - { label: Contact form, value: contact_form }

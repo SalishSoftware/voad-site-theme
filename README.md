@@ -267,3 +267,11 @@ A lower role than editor: a **member** signs in with an emailed code (the same f
 - **Pages:** a page whose file is `members.md` (or has `path: members/...`) is a members-only page and gets the "Members only" band and a "Signed in as ... Sign out" strip. Page settings `show: member_documents` (list from `src/data/member-documents.json`, Lists > Members area - documents) and `show: member_directory`. A News page is `show: news` plus posts, as before.
 - **Sessions and codes** use their own signing prefixes: a member code or cookie never opens `/admin` or the editor's GitHub calls, and an editor code does not sign in a member.
 - The public demo editor (`editor: 'demo'`) is seeded with member names and roles only, never emails or phones.
+
+## National's quick wins: directory, combined calendar, state sites (0.17.0)
+
+- **Officers in the feed:** `/voad-feed/v1.json` has `officers` (`{ name, role, org }` from Lists > Leadership, the same people the leadership page shows; never email, phone or photo) and `links.leadership`.
+- **Events as data:** `/api/events.json` gives the coming events (`{ tz, events: [{ title, start, end, all_day, location, link }] }`, CORS `*`, cached 10 minutes); the feed links it as `links.events_json`.
+- **Page settings** `show: state_directory` (every state and territory from `src/data/states.json`, with officers from each live feed in `network.json` or, for a rebuilt preview, its preview's feed, marked "not yet confirmed") and `show: network_events` (the next 90 days of every state calendar, by month). Both read the feeds in the visitor's browser (`/js/network-lists.js`).
+- **Site tools > State sites** (`/admin/site-status/`), only on a site with `src/data/states.json`: a cron in the Worker checks each state VOAD's own website and records Up, Down, Spam (gambling pages) or Parked, with since-when, in the site's D1 (`FORMS_DB`, table `site_checks`). Behind the admin sign-in only: it is a tool for helping states, not a public scoreboard. Needs a D1 `FORMS_DB` binding and the cron `"*/15 * * * *"` in `triggers.crons` (40 sites per run, so each is checked about every half hour; one retry after a dropped connection).
+

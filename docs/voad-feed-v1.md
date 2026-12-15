@@ -10,10 +10,12 @@ members-only entries (`visibility: network`) stay out until member sign-in exist
 | `generated` | When the site was built (ISO time) |
 | `name`, `state`, `state_name`, `site` | The VOAD's name, two-letter code, state name and web address |
 | `links.activation` | Live activation status, `{ level: none / monitoring / activated, message, link }`; changes without a publish |
-| `links.events` | The site's events as JSON, when it has a calendar |
-| `links.capabilities`, `links.incidents`, `links.members` | The site's pages for each list (empty when it has none) |
+| `links.events` | The site's events list as HTML (`{ html }`), when it has a calendar or typed events |
+| `links.events_json` | The same events as data, `{ tz, events: [{ title, start, end, all_day, location, link }] }`, up to 100 coming events; CORS `*` (0.17.0) |
+| `links.capabilities`, `links.incidents`, `links.members`, `links.leadership` | The site's pages for each list (empty when it has none) |
 | `national_pages` | Whether the site shows National VOAD's shared pages |
 | `categories` | The shared capability categories: `{ id, label }`. Ids are stable; the same in every state |
+| `officers` | `{ name, role, org }`: the people on the site's leadership page (not pending, ended or hidden). Never email, phone or photo (0.17.0) |
 | `members` | `{ name, link, group }` from the member list |
 | `capabilities` | `{ org, categories[], reach, area, note, contact, confirmed }`. `reach`: `local`, `state`, `region` (neighboring states), `national` |
 | `incidents` | Newest first, up to 25: `{ id, name, type, status, exercise, started, ended, area, summary, link, needs[], needs_note, updated }`. `status`: `active`, `recovery`, `closed`; `needs` uses the category ids |

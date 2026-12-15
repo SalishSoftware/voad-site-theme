@@ -23,6 +23,8 @@ export const GET: APIRoute = async ({ site }) => {
     members: data('members'),
     capabilities: data('capabilities'),
     incidents: data('incidents'),
+    leadership: data('leadership'),
+    hasTyped: (data('events')?.events ?? []).length > 0,
     national: __VOAD_NATIONAL__,
     siteSettings: data('site'),
     pages,

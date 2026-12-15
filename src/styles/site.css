@@ -429,6 +429,17 @@ main .wide-text > :first-child { margin-top: 0; }
 .tile.c11 { grid-column: 12; }
 .state-list { columns: 3 220px; padding-left: 1.1rem; }
 .state-list li { break-inside: avoid; margin-bottom: .3rem; }
+/* State VOAD directory and events across the states (D5) */
+.state-directory { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
+.state-card { border: 1px solid var(--line, #ddd); border-radius: var(--radius); padding: .9rem 1rem; }
+.state-card h3 { margin: 0 0 .25rem; font-size: 1.1rem; }
+.state-card p { margin: .25rem 0; }
+.state-card .officers { margin: .4rem 0; padding-left: 1.1rem; font-size: .95rem; }
+.state-card .small, .network-events .quiet { font-size: .9rem; }
+.network-events { list-style: none; padding: 0; }
+.network-events li { padding: .45rem 0; border-top: 1px solid var(--line, #ddd); }
+.ev-state { display: inline-block; min-width: 2.4em; text-align: center; font-weight: 700; font-size: .85rem; padding: 0 .35em; border-radius: 4px; background: var(--tint); }
+.ev-when { display: inline-block; min-width: 13em; }
 .network-controls { background: var(--tint); padding: .7rem 1rem; border-radius: var(--radius); }
 .network-section { margin: 2.5rem 0; }
 .network-table { width: 100%; border-collapse: collapse; font-size: .95rem; }

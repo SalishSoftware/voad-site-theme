@@ -95,8 +95,20 @@ export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[^
  * view and other states read it. Live status (the activation banner) is a separate address so it can change
  * without a publish.
  */
-export function buildFeed({ site, name, flair, members, capabilities, incidents: incidentFile, national, siteSettings, pages = {} }) {
+/**
+ * Officers as the feed shows them (N6, ADR-0026): name, role and organization only, the same as the site's
+ * public leadership page. Never email, phone, photo or notes: personnel contacts stay in the members area.
+ */
+export function publicOfficers(file) {
+  return (file?.people ?? [])
+    // The same people the leadership page shows (Lists.astro): not pending, not replaced, not hidden.
+    .filter((p) => p?.name && p.role && p.show !== false && !['pending', 'ended'].includes(p.status ?? ''))
+    .map((p) => ({ name: String(p.name).trim(), role: String(p.role).trim(), org: String(p.org ?? '').trim() }));
+}
+
+export function buildFeed({ site, name, flair, members, capabilities, incidents: incidentFile, leadership, national, siteSettings, hasTyped = false, pages = {} }) {
   const abs = (p) => (p ? new URL(p, site).href : '');
+  const hasEvents = Boolean(siteSettings?.calendar_ics || siteSettings?.calendar_embed || hasTyped);
   return {
     $schema: 'https://github.com/SalishSoftware/voad-site-theme/blob/main/docs/voad-feed-v1.md',
     format: 'voad-feed',
@@ -108,7 +120,10 @@ export function buildFeed({ site, name, flair, members, capabilities, incidents:
     site,
     links: {
       activation: abs('/api/activation'),
-      events: siteSettings?.calendar_ics || siteSettings?.calendar_embed ? abs('/api/events') : '',
+      events: hasEvents ? abs('/api/events') : '',
+      // The same events as data (title, start, end, all_day, location, link), for National's combined calendar (N7).
+      events_json: hasEvents ? abs('/api/events.json') : '',
+      leadership: abs(pages.leadership),
       // The site's own pages that show each list (a page's "Show after the text"), when it has one.
       capabilities: abs(pages.capabilities),
       incidents: abs(pages.incidents),
@@ -116,6 +131,7 @@ export function buildFeed({ site, name, flair, members, capabilities, incidents:
     },
     national_pages: Boolean(national),
     categories: CATEGORIES,
+    officers: publicOfficers(leadership),
     members: (members?.groups ?? []).flatMap((g) => (g.members ?? []).map((m) => ({ name: m.name, link: m.link || '', group: g.heading || '' }))),
     capabilities: publicCapabilities(capabilities).map((c) => ({ ...c, contact: c.contact.startsWith('/') ? abs(c.contact) : c.contact })),
     // Links in the feed are full addresses: National and other states show them on their own sites.

@@ -18,7 +18,7 @@ const changed = owner?.date ? new Date(`${owner.date}T12:00:00Z`).toLocaleDateSt
 const body = await finishHtml(page.rendered?.html ?? '');
 const after = await markdown(data.after);
 // Wide lists use the full width; the others sit in the text column.
-const wide = ['members', 'leadership', 'network', 'states'].includes(data.show ?? '');
+const wide = ['members', 'leadership', 'network', 'states', 'state_directory'].includes(data.show ?? '');
 ---
 <Base title={fill(data.title)} heading={data.heading ? fill(data.heading) : undefined} lede={data.lede ? fill(data.lede) : undefined} description={data.description}>
   {body.trim() && <div class:list={['container', { prose: !data.wide, 'wide-text': data.wide }]} set:html={body} />}

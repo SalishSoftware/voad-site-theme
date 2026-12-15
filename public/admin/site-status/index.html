@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>State sites · %%SITE_NAME%%</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/admin/nav.js" defer></script>
+<script src="/admin/site-status/site-status.js" defer></script>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 var(--a-font, system-ui, sans-serif); }
+main { max-width: 1000px; margin: 0 auto; padding: 4px max(16px, env(safe-area-inset-left, 0px)) 56px; }
+.sub, .quiet { color: var(--muted); }
+.counts { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; padding: 0; list-style: none; }
+.counts li { border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; background: var(--panel); }
+.counts b { font-size: 1.4rem; margin-right: 6px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+td, th { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+th { white-space: nowrap; }
+.st { display: inline-block; min-width: 5.5em; padding: 1px 8px; border-radius: 10px; font-weight: 700; font-size: .85rem; text-align: center; }
+.st.up { background: #d8f0dc; color: #14532d; }
+.st.down { background: #fbd5d5; color: #7f1d1d; }
+.st.spam, .st.parked { background: #fff3cd; color: #4a3500; }
+.st.unchecked, .st.no-site { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+@media (prefers-color-scheme: dark) { .st.up { background: #14532d; color: #d8f0dc; } .st.down { background: #7f1d1d; color: #fde2e2; } .st.spam, .st.parked { background: #5c4400; color: #fff3cd; } }
+label.filter { display: inline-flex; gap: 6px; align-items: center; margin: 4px 0 10px; }
+</style>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<main>
+  <h1>State sites</h1>
+  <p class="sub">Each state and territory VOAD's own website, checked by this site about every half hour: <b>Up</b>, <b>Down</b> (an error or no answer), <b>Spam</b> (gambling pages injected into the site) or <b>Parked</b> (the domain lapsed or is for sale). Only people who look after %%SITE_NAME%% see this page; it is a tool for helping states, not for publishing.</p>
+  <ul class="counts" id="counts"></ul>
+  <label class="filter"><input type="checkbox" id="problems"> Show only sites with a problem</label>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">State</th><th scope="col">Status</th><th scope="col">Since</th><th scope="col">Detail</th><th scope="col">Last checked</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="5" class="quiet">Loading…</td></tr></tbody>
+  </table></div>
+  <p class="quiet">The list of sites comes from <code>src/data/states.json</code>. "Since" is when the site last changed status, as far as these checks know (they started when this page was added).</p>
+</main>
+</body>
+</html>

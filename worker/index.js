@@ -5,7 +5,8 @@
 import { emailRoutes, memberRoutes, memberSession, memberPath, cookieSession, statusToken, editorEntries } from './email-signin.js';
 import { sendReport } from './roster-report.js';
 import { receiveForm, listAnswers } from './forms.js';
-import { serveEvents } from './events.js';
+import { serveEvents, serveEventsJson } from './events.js';
+import { checkSites, siteStatusReport } from './site-status.js';
 import { publicActivation, adminActivation } from './activation.js';
 
 export default {
@@ -16,6 +17,7 @@ export default {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith('/api/forms/')) return lockDown(await receiveForm(request, env, { siteName: SITE_NAME }));
     if (pathname === '/api/events') return lockDown(await serveEvents(request, env, ctx));
+    if (pathname === '/api/events.json') return lockDown(await serveEventsJson(request, env, ctx));
     if (pathname === '/api/activation') return lockDown(await publicActivation(request, env, ctx));
     // Members area (0.16.0): only when the site has a MEMBERS var (voad-roster sync writes it). Gated here, never by page script.
     if (env.MEMBERS !== undefined) {
@@ -39,7 +41,9 @@ export default {
     return env.ASSETS.fetch(request);
   },
   // Cron trigger (wrangler.jsonc "triggers"): the quarterly access report to the site's admins (ADR-0026).
+  // A second, frequent cron (us.voad.net: every 15 minutes) checks the state VOAD sites listed in /admin/site-status-list.json.
   async scheduled(controller, env, ctx) {
+    if (controller.cron === SITE_CHECK_CRON) return ctx.waitUntil(checkSites(env));
     ctx.waitUntil(sendReport(env, editorEntries(env)));
   },
 };
@@ -53,6 +57,7 @@ let SITE_NAME = 'State VOAD';
 const SESSION_COOKIE = 'admin_session';
 const SESSION_DAYS = 14;
 const GATED = /^\/admin(\/|$)/;
+const SITE_CHECK_CRON = '*/15 * * * *';
 
 
 // Everything under /members/ (pages and documents) is for signed-in members. The check looks at the decoded, tidied path, so
@@ -87,6 +92,7 @@ async function adminGate(request, env, ctx) {
       const who = signedIn?.email ?? request.headers.get('Cf-Access-Authenticated-User-Email') ?? (typeof signedIn === 'string' ? signedIn : '');
       return lockDown(await adminActivation(request, env, ctx, who));
     }
+    if (new URL(request.url).pathname === '/admin/site-status.json') return lockDown(await siteStatusReport(request, env));
     if (new URL(request.url).pathname === '/admin/status.json') {
       // The editor page asks every 15 seconds while a change publishes; reuse one answer that long.
       if (!statusMemo || Date.now() - statusMemo.at > STATUS_MEMO_MS) statusMemo = { at: Date.now(), status: siteStatus(env) };

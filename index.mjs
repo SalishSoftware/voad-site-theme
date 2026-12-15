@@ -4,7 +4,7 @@
 //
 //   import voad from '@voad/site-theme';
 //   export default defineConfig({ site: 'https://xx.voad.net', integrations: [voad({ repo: 'your-org/xx-voad', worker: 'xx-voad', name: 'Example VOAD' })] });
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -87,6 +87,10 @@ export default function voad(o) {
     TURNSTILE_CSP: o.turnstile ? ' https://challenges.cloudflare.com' : '',
     // Emailed-code sign-in: the editor's GitHub calls go to the site's Worker, which saves through a GitHub App.
     BACKEND_EXTRA: o.editor === 'email' ? `  api_root: ${site}/api/github\n  graphql_api_root: ${site}/api/github/graphql` : '',
+    // Site tools > State sites (D5): only on a site that lists the state VOADs (src/data/states.json, i.e. National's).
+    SITE_STATUS_ITEM: existsSync(join(root, 'src/data/states.json'))
+      ? '<li><a href="/admin/site-status/"><b>State sites</b><span>Is each state VOAD\'s own website up? Checked about every half hour; only people who look after this site see it.</span></a></li>'
+      : '',
     PAPERS_SECTION: o.papers?.length
       ? `  <section>\n  <h3>Project papers</h3>\n  <ul>\n${o.papers.map((p) => `    <li><a href="${esc(p.path)}"><b>${esc(p.title)}</b><span>${esc(p.blurb ?? '')}</span></a></li>`).join('\n')}\n  </ul>\n  </section>`
       : '',
@@ -232,6 +236,13 @@ export default function voad(o) {
           writeFileSync(join(out, 'admin/events-source.json'), JSON.stringify({ ics, tz: siteJson.timezone || '', typed }));
           logger.info(`Events: ${ics ? 'calendar feed' : 'no calendar feed'}, ${typed.length} typed (admin/events-source.json)`);
         }
+        // State sites status (D5): the list the Worker's cron checks, from src/data/states.json. Elsewhere the page is removed.
+        const stateFile = readJson(join(root, 'src/data/states.json'));
+        if (stateFile.states?.length) {
+          const sites = stateFile.states.map((s) => ({ abbr: s.abbr, name: s.name, url: s.url ?? '', preview: s.preview ?? '' }));
+          writeFileSync(join(out, 'admin/site-status-list.json'), JSON.stringify({ sites }));
+          logger.info(`State sites: ${sites.filter((s) => s.url).length} addresses for the status check (admin/site-status-list.json)`);
+        } else rmSync(join(out, 'admin/site-status'), { recursive: true, force: true });
         if (o.editor === 'demo') logger.info(`Editor demo (saving off), seeded with ${writeEditorDemo({ root, out, name: o.name })} content files`);
         // The Worker's EDITORS list comes from the roster; Workers Builds deploys right after this build.
         const editorsSync = syncEditors(root);

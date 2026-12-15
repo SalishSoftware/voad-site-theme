@@ -26,3 +26,26 @@ export async function serveEvents(request, env, ctx) {
   ctx.waitUntil(cache.put(key, response.clone()));
   return response;
 }
+
+/**
+ * /api/events.json: the same coming events as data, for National's combined calendar (N7) and other sites.
+ * Public (the events page already shows them), CORS open, cached 10 minutes. Details are left out: the
+ * calendar view only needs the title, time, place and link.
+ */
+export async function serveEventsJson(request, env, ctx) {
+  const url = new URL(request.url);
+  const key = new Request(`${url.origin}/api/events.json`);
+  const cache = caches.default;
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const cors = { 'Access-Control-Allow-Origin': '*' };
+  const src = await env.ASSETS.fetch(new Request(`${url.origin}${SOURCE}`));
+  if (!src.ok) return Response.json({ error: 'no events on this site', events: [] }, { status: 404, headers: cors });
+  const { ics, tz, typed } = await src.json();
+  const r = await loadEvents({ ics, typed, tz, fetcher: (u, init) => fetch(u, { ...init, cf: { cacheTtl: TTL, cacheEverything: true } }) });
+  const events = r.events.slice(0, 100).map(({ title, start, end, all_day, location, link }) => ({ title, start, end, all_day, location, link }));
+  const body = { tz: r.tz, events, ...(r.error ? { error: r.error } : {}) };
+  const response = Response.json(body, { headers: { ...cors, 'Cache-Control': `public, max-age=${r.error ? 60 : TTL}` } });
+  ctx.waitUntil(cache.put(key, response.clone()));
+  return response;
+}

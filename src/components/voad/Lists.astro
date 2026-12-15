@@ -78,7 +78,11 @@ const closedIncidents = allIncidents.filter((i) => i.status === 'closed');
 // Network view (0.15.0): one live page across the state VOADs. The feeds to read, the optional exercise and the states not
 // yet on the platform come from src/data/network.json and src/data/states.json; /js/network.js does the reading in the visitor's browser.
 const stateFile = data('states'), netFile = data('network');
-const stateList = (show === 'states' || show === 'network') ? ((netFile.states ?? stateFile.states ?? []) as { abbr: string; state?: string; name: string; url?: string; preview?: string; row?: number; col?: number }[]) : [];
+const stateList = (['states', 'network', 'state_directory', 'network_events'].includes(show)) ? ((netFile.states ?? stateFile.states ?? []) as { abbr: string; state?: string; name: string; url?: string; preview?: string; row?: number; col?: number }[]) : [];
+// Directory and combined calendar (D5): every live feed, plus each rebuilt preview's feed (marked "preview" on the page).
+const listConfig = ['state_directory', 'network_events'].includes(show)
+  ? JSON.stringify({ feeds: netFile.feeds ?? [], states: stateList.map((s) => ({ abbr: s.abbr, state: s.state ?? s.name, name: s.name, url: s.url ?? '', preview: s.preview ?? '' })) }).replace(/</g, '\\u003c')
+  : '';
 const networkConfig = show === 'network'
   ? JSON.stringify({ feeds: netFile.feeds ?? [], example: netFile.example ?? null, states: stateList.map((s) => ({ abbr: s.abbr, state: s.state ?? s.name, name: s.name, url: s.url ?? '', preview: s.preview ?? '' })) }).replace(/</g, '\\u003c')
   : '';
@@ -280,5 +284,24 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
     <noscript><p>This page needs JavaScript to read the state feeds.</p></noscript>
     <script type="application/json" id="network-config" set:html={networkConfig}></script>
     <script is:inline src="/js/network.js" defer></script>
+  </>
+)}
+
+{show === 'state_directory' && (
+  <>
+    <p class="quiet">Officers' names and roles as each state VOAD publishes them on its own site. States on the shared platform keep this current themselves; contact details stay with each state.</p>
+    <div id="state-directory" aria-live="polite"><p class="quiet">Reading the state feeds…</p></div>
+    <noscript><ul class="state-list">{stateList.map((s) => <li>{s.url ? <a href={s.url}>{s.name}</a> : s.name}</li>)}</ul></noscript>
+    <script type="application/json" id="network-lists-config" set:html={listConfig}></script>
+    <script is:inline src="/js/network-lists.js" defer></script>
+  </>
+)}
+
+{show === 'network_events' && (
+  <>
+    <div id="network-events" aria-live="polite"><p class="quiet">Reading the state calendars…</p></div>
+    <noscript><p>This page needs JavaScript to read the state calendars.</p></noscript>
+    <script type="application/json" id="network-lists-config" set:html={listConfig}></script>
+    <script is:inline src="/js/network-lists.js" defer></script>
   </>
 )}
