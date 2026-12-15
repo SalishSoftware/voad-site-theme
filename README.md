@@ -230,3 +230,11 @@ visitor's browser reads `https://api.weather.gov/alerts/active?area=<ST>` (publi
 `connect-src`) and refreshes every 5 minutes while the page is open. The state comes from `state` or the site's
 `<st>.voad.net` address (`src/lib/nws.mjs`); all 50 states, DC and the five territories work. Without a state code
 (National) the section is left out. Script: `public/js/nws-alerts.js`.
+
+## Light and dark mode, search everywhere (0.14.0)
+
+Every page follows the visitor's device setting (`prefers-color-scheme`); a sun/moon switch in the header overrides
+it and is remembered (`localStorage` key `theme`, shared with Site tools). `public/js/theme-init.js` runs first in
+`<head>` so there is no flash of the wrong colors. Dark colors per skin are in `src/styles/dark.css` and
+`src/styles/skins/*.dark.css`; `tools/check-skins.mjs` checks contrast in both modes. Search (Pagefind, with PDF text)
+was already on every theme site; 0.14.0 checks it on WA, NC and a preview. See `docs/skins.md`.
