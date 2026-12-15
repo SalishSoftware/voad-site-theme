@@ -74,7 +74,7 @@ export default function voad(o) {
   for (const k of ['repo', 'worker', 'name']) if (!o?.[k]) throw new Error(`voad(): "${k}" is required`);
   const preview = o.preview ?? process.env.PREVIEW !== '0';
   const look = resolveSkin(o);
-  let root, site, pages = {}, national = { pages: [] };
+  let root, site, pages = {}, national = { pages: [] }, membersOn = false;
 
   const values = () => ({
     REPO: o.repo,
@@ -139,6 +139,8 @@ export default function voad(o) {
         if (national.errors.length) throw new Error(`National pages check failed:\n${national.errors.join('\n')}`);
         if (national.source) logger.info(`National pages: ${national.pages.filter((p) => !p.hidden).length} shown, ${national.pages.filter((p) => p.hidden).length} hidden, from ${national.source.repo} ${String(national.source.commit).slice(0, 7)} (${national.source.date})`);
         pages = fixedPages(root, o.redirects ?? [], national.pages.map((p) => p.path));
+        // The members area (0.16.0) is on only for a site with src/data/member-people.json; elsewhere /members/ is an ordinary public page.
+        membersOn = existsSync(join(root, 'src/data/member-people.json'));
         const page = (p) => join(THEME, 'src/pages', p);
         injectRoute({ pattern: '/', entrypoint: page('index.astro') });
         injectRoute({ pattern: '/[...path]', entrypoint: page('[...path].astro') });
@@ -152,8 +154,8 @@ export default function voad(o) {
           // /about-us/ keeps its trailing slash, matching the WordPress addresses people bookmarked.
           trailingSlash: 'always',
           build: { format: 'directory' },
-          // The members area (/members/) is for signed-in members: not in the sitemap, not in search.
-          integrations: [sitemap({ filter: (page) => !/^https?:\/\/[^/]+\/(members|internal)(\/|$)/.test(page) })],
+          // The members area (/members/, when on) and /internal/ are for signed-in members: not in the sitemap, not in search.
+          integrations: [sitemap({ filter: (page) => !(membersOn ? /^https?:\/\/[^/]+\/(members|internal)(\/|$)/ : /^https?:\/\/[^/]+\/internal(\/|$)/).test(page) })],
           // Line breaks (Shift+Enter) and extra space (&nbsp;) as written in the editor.
           markdown: { processor: satteri({ mdastPlugins: [editorRules] }) },
           vite: {
@@ -162,7 +164,7 @@ export default function voad(o) {
             // Keep scripts in files so the Content-Security-Policy can stay script-src 'self'.
             build: { assetsInlineLimit: 0 },
             ssr: { noExternal: ['@voad/site-theme'] },
-            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name), __VOAD_STATE__: JSON.stringify(stateCode(o.state, site)),
+            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name), __VOAD_STATE__: JSON.stringify(stateCode(o.state, site)), __VOAD_MEMBERS__: JSON.stringify(membersOn),
               __VOAD_NATIONAL__: JSON.stringify(national.source ? { ...national.meta, date: national.source.date, pages: national.pages } : null) },
           },
         });
@@ -238,7 +240,7 @@ export default function voad(o) {
         if (membersSync !== 'none') logger.info(`Members: MEMBERS in wrangler.jsonc ${membersSync === 'changed' ? 'updated from' : 'matches'} src/data/member-people.json`);
         const flair = applyFlair({ root, out, siteName: o.name });
         if (flair) logger.info(`State touches (${flair.state}) on ${flair.pages} Site tools pages and the map page`);
-        const found = await buildSearch({ root, out });
+        const found = await buildSearch({ root, out, membersOn });
         const broken = checkLocalLinks(out);
         for (const b of broken) logger.warn(`Broken link to ${b.href} on ${b.pages.slice(0, 3).join(', ')}${b.pages.length > 3 ? ` and ${b.pages.length - 3} more` : ''}`);
         if (!broken.length) logger.info('Local links: all land on a page, file or redirect');

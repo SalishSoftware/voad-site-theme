@@ -34,7 +34,7 @@ async function pdfText(file) {
   }
 }
 
-export async function buildSearch({ root, out }) {
+export async function buildSearch({ root, out, membersOn = false }) {
   const cacheFile = join(root, ".cache", "pdf-text.json");
   const cache = existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, "utf8")) : {};
   const fresh = {};
@@ -48,7 +48,7 @@ export async function buildSearch({ root, out }) {
 
     let pdfs = 0, noText = 0;
     // Every PDF except Site tools (admin/) files.
-    for (const file of walk(out).filter((f) => /\.pdf$/i.test(f) && !/^(admin|members)\//.test(relative(out, f).replace(/\\/g, "/")))) {
+    for (const file of walk(out).filter((f) => /\.pdf$/i.test(f) && !(membersOn ? /^(admin|members)\// : /^admin\//).test(relative(out, f).replace(/\\/g, "/")))) {
       const hash = createHash("sha1").update(readFileSync(file)).digest("hex");
       let text = cache[hash];
       if (text === undefined) {

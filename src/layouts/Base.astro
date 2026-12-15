@@ -44,7 +44,8 @@ const footerAbout = await inline(site.footer_about);
 const mc = site.mailchimp;
 // Skin and audience (docs/skins.md). Nothing is added to the page for classic at the state level, so those builds do not change.
 const skinned = __VOAD_SKIN__ !== '';
-const internal = (area ?? (/^\/(members|internal)(\/|$)/.test(here) ? 'internal' : 'public')) === 'internal';
+// /members/ is internal only on a site with the members area on (src/data/member-people.json); elsewhere it is the public member list.
+const internal = (area ?? ((__VOAD_MEMBERS__ ? /^\/(members|internal)(\/|$)/ : /^\/internal(\/|$)/).test(here) ? 'internal' : 'public')) === 'internal';
 // Members-only pages stay out of the site search (Pagefind only reads pages with data-pagefind-body).
 const inSearch = search && !internal;
 const skinAttrs = skinned ? { 'data-skin': __VOAD_SKIN__, 'data-level': __VOAD_LEVEL__, 'data-area': internal ? 'internal' : 'public' } : {};
