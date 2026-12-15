@@ -71,7 +71,7 @@ async function adminGate(request, env, ctx) {
     page.headers.set('X-Robots-Tag', 'noindex, nofollow');
     return page;
   }
-  if (viaAccess) return reply(request, 403, 'This page is only for people who look after the site. Ask Vashon Software (voad@VashonSoftware.com) if you need access.');
+  if (viaAccess) return reply(request, 403, 'This page is only for people who look after the site. Ask the VOAD site webmaster (webmaster@voad.net) if you need access.');
   const { pathname } = new URL(request.url);
   const next = encodeURIComponent(pathname);
   return lockDown(new Response(null, { status: 302, headers: { Location: `/api/login?next=${next}` } }));
@@ -302,7 +302,7 @@ async function pageLoginFinish(request, env, token, next) {
     });
   } catch { /* Revoking is tidy-up only; GitHub drops unused extra tokens itself. */ }
   if (!canEdit || !login || !/^[A-Za-z0-9-]+$/.test(login)) {
-    return reply(request, 403, 'This page is only for people who edit the site. Ask Vashon Software (voad@VashonSoftware.com) if you need access.');
+    return reply(request, 403, 'This page is only for people who edit the site. Ask the VOAD site webmaster (webmaster@voad.net) if you need access.');
   }
   const expires = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
   const value = `${login}.${expires}.${await sign(env, `${login}.${expires}`)}`;

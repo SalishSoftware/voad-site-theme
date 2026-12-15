@@ -12,7 +12,7 @@
   }
   function show(data) {
     if (!data.connected) {
-      $('f').innerHTML = '<p class="quiet">The banner needs the site\'s database (FORMS_DB), which this site doesn\'t have yet. Ask Vashon Software (voad@VashonSoftware.com).</p>';
+      $('f').innerHTML = '<p class="quiet">The banner needs the site\'s database (FORMS_DB), which this site doesn\'t have yet. Ask the VOAD site webmaster (webmaster@voad.net).</p>';
       $('log').innerHTML = '';
       return;
     }

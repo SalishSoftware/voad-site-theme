@@ -43,7 +43,7 @@ export function writeEditorDemo({ root, out, name }) {
   writeFileSync(page, readFileSync(page, 'utf8')
     .replace('<link href="/admin/config.yml" type="application/yaml" rel="cms-config-url" />', '<link href="/admin/edit/config.yml" type="application/yaml" rel="cms-config-url" />\n    <link href="/admin/edit/seed/files.json" rel="cms-seed-url" />')
     .replace('</head>', bar)
-    .replace('<body>', `<body>\n    <div class="demo-bar" role="status"><b>Demo: saving is off.</b> <span>Changes stay in this browser only. To get a login that saves, email <a href="mailto:voad@VashonSoftware.com?subject=${subject}">voad@VashonSoftware.com</a>.</span></div>\n    <div id="nc-root"></div>`));
+    .replace('<body>', `<body>\n    <div class="demo-bar" role="status"><b>Demo: saving is off.</b> <span>Changes stay in this browser only. To get a login that saves, email <a href="mailto:webmaster@voad.net?subject=${subject}">webmaster@voad.net</a>.</span></div>\n    <div id="nc-root"></div>`));
 
   const tools = join(out, 'admin', 'index.html');
   writeFileSync(tools, readFileSync(tools, 'utf8')

@@ -102,7 +102,7 @@ async function sendCode(request, env, siteName) {
   if (editor) {
     if (!env.EMAIL?.send || !env.SIGNIN_FROM) {
       console.error('Email sign-in: the EMAIL binding or SIGNIN_FROM is missing');
-      return Response.json({ ok: false, message: 'Sign-in by email is not connected yet. Please email voad@VashonSoftware.com.' }, { status: 503 });
+      return Response.json({ ok: false, message: 'Sign-in by email is not connected yet. Please email webmaster@voad.net.' }, { status: 503 });
     }
     try {
       await env.EMAIL.send({
@@ -113,7 +113,7 @@ async function sendCode(request, env, siteName) {
       });
     } catch (e) {
       console.error('Email sign-in: sending failed', e);
-      return Response.json({ ok: false, message: 'The code could not be sent. Please try again, or email voad@VashonSoftware.com.' }, { status: 502 });
+      return Response.json({ ok: false, message: 'The code could not be sent. Please try again, or email webmaster@voad.net.' }, { status: 502 });
     }
   }
   return Response.json({ ok: true, challenge, message: `If ${address} can edit this site, a code is on its way. It works for ${CODE_MINUTES} minutes.` });

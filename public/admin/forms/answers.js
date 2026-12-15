@@ -7,7 +7,7 @@
   function draw() {
     const list = shown();
     $('count').textContent = `${list.length} shown · ${data.counts?.kept ?? 0} kept, ${data.counts?.spam ?? 0} marked spam in all`;
-    if (!data.connected) { $('list').innerHTML = '<p class="quiet">Answers are not being kept yet: the site has no FORMS_DB database. Ask Vashon Software (voad@VashonSoftware.com).</p>'; return; }
+    if (!data.connected) { $('list').innerHTML = '<p class="quiet">Answers are not being kept yet: the site has no FORMS_DB database. Ask the VOAD site webmaster (webmaster@voad.net).</p>'; return; }
     if (!list.length) { $('list').innerHTML = `<p class="quiet">${spam ? 'No spam.' : 'No answers yet.'}</p>`; return; }
     $('list').innerHTML = list.map((a) => `<article class="answer">
       <header><b>${esc(a.title)}</b><span>${esc(new Date(a.created).toLocaleString())}</span><span>${esc(a.page)}</span>

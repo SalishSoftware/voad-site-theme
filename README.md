@@ -158,7 +158,7 @@ Member sign-in, rebuild records (missing files, sources).
 
 ## License
 
-MIT. Questions and changes: voad@VashonSoftware.com.
+MIT. Questions and changes: webmaster@voad.net.
 
 ## Forms (0.7.0)
 
