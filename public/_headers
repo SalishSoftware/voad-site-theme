@@ -6,7 +6,7 @@
 /*
 %%ROBOTS_HEADER%%
   Strict-Transport-Security: max-age=31536000
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com%%TURNSTILE_CSP%%; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src https://calendar.google.com%%TURNSTILE_CSP%%; object-src 'none'; base-uri 'self'; form-action 'self'%%FORM_HOSTS%%; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com%%TURNSTILE_CSP%%; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com https://api.weather.gov; frame-src https://calendar.google.com%%TURNSTILE_CSP%%; object-src 'none'; base-uri 'self'; form-action 'self'%%FORM_HOSTS%%; frame-ancestors 'none'
   Cross-Origin-Opener-Policy: same-origin
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

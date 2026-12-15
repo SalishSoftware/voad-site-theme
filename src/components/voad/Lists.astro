@@ -11,12 +11,15 @@ import site from '../../lib/site';
 import { findImage, markdown, finishHtml, opensNewTab } from '../../lib/content';
 import { doc, meetingsByYear } from '../../lib/voad';
 import { data } from '../../lib/data';
+import { STATES } from '../../lib/nws.mjs';
 import { CATEGORIES, publicCapabilities, incidents as incidentList, categoryLabel, reachLabel, statusLabel } from '../../lib/network.mjs';
 
 const members = data('members'), leadership = data('leadership'), minutes = data('minutes'), downloads = data('downloads');
 
 interface Props { show: string }
 const { show } = Astro.props;
+// Live NWS alerts for the site's state on the incidents page (public/js/nws-alerts.js fills them in).
+const nwsArea = __VOAD_STATE__;
 const tab = (href?: string | null) => (opensNewTab(href) ? { target: '_blank', rel: 'noopener' } : {});
 
 // Members: optional logos (uploaded under src/assets/members), shown small beside the name.
@@ -164,6 +167,15 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
 
 {show === 'incidents' && (
   <>
+    {nwsArea && (
+      <section class="nws-alerts" data-area={nwsArea} aria-labelledby="nws-alerts-h">
+        <h2 id="nws-alerts-h">Weather alerts for {STATES[nwsArea]}</h2>
+        <p class="nws-status" role="status">Loading current alerts from the National Weather Service…</p>
+        <div class="nws-list"></div>
+        <p class="nws-source">Live from the <a href="https://www.weather.gov/alerts" target="_blank" rel="noopener">National Weather Service</a>; refreshed every 5 minutes while this page is open. For life-safety decisions, follow official alerts and local emergency managers.</p>
+        <noscript><p>See current alerts on the <a href="https://www.weather.gov/alerts">National Weather Service alerts map</a>.</p></noscript>
+      </section>
+    )}
     {openIncidents.length ? openIncidents.map((i) => (
       <article class:list={['incident', `status-${i.status}`, { exercise: i.exercise }]} id={i.id}>
         <p class="incident-tags">
@@ -187,5 +199,6 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
         <ul>{closedIncidents.map((i) => <li id={i.id}><b>{i.exercise ? `EXERCISE: ${i.name}` : i.name}</b> {i.started}{i.ended && `–${i.ended}`}{i.area && ` · ${i.area}`}{i.link && <> · <a href={i.link} {...tab(i.link)}>more</a></>}</li>)}</ul>
       </details>
     )}
+    {nwsArea && <script is:inline src="/js/nws-alerts.js" type="module"></script>}
   </>
 )}

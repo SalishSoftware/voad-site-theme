@@ -164,6 +164,12 @@
 :where([data-skin]) .incident-tags .tag-exercise::after { content: ", not a real commitment"; font-weight: 400; text-transform: none; letter-spacing: 0; }
 :where([data-skin]) .incident-tags .tag-status { background: var(--sk-head); color: #fff; border-color: var(--sk-head); }
 :where([data-skin]) .incident-needs li { background: #fde8e8; color: #7a1717; }
+:where([data-skin]) .nws-alerts { border: var(--sk-border) solid var(--sk-line); border-radius: var(--sk-radius); background: var(--sk-surface, #fff); box-shadow: var(--sk-shadow); }
+:where([data-skin]) .nws-status, :where([data-skin]) .nws-source, :where([data-skin]) .nws-meta, :where([data-skin]) .nws-area { color: var(--sk-muted); }
+:where([data-skin]) .nws-alert { border-left-color: var(--sk-line); }
+:where([data-skin]) .nws-alert.nws-warning { border-left-color: var(--sk-warn-line); }
+:where([data-skin]) .nws-alert.nws-watch { border-left-color: var(--sk-link); }
+:where([data-skin]) .nws-instruction { background: var(--sk-tint); border-radius: var(--sk-radius); }
 
 /* ---- National shared pages note, partner and integration blocks, network feed embeds ---- */
 :where([data-skin]) .owner-note { background: var(--sk-tint); color: var(--sk-ink); border-left: 4px solid var(--sk-accent); border-radius: 0 var(--sk-radius) var(--sk-radius) 0; }

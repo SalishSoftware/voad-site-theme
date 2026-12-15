@@ -360,6 +360,22 @@ main .wide-text > :first-child { margin-top: 0; }
 .incident-tags .tag-exercise { background: #6b4fbb; color: #fff; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .incident-tags .tag-status { background: var(--navy); color: #fff; }
 .incident-area { color: var(--muted); margin-top: -.4rem; }
+/* Live NWS alerts on the incidents page (public/js/nws-alerts.js). Colors from the skin's tokens, so they follow light/dark. */
+.nws-alerts { border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem 1.2rem; margin-bottom: 1.6rem; }
+.nws-alerts h2 { margin: .2rem 0 .4rem; }
+.nws-status, .nws-source, .nws-meta, .nws-area { color: var(--muted); }
+.nws-source { font-size: .85rem; margin-bottom: .2rem; }
+.nws-alert { border-left: 5px solid var(--line); padding: .3rem 0 .3rem .8rem; margin: .5rem 0; }
+.nws-alert.nws-warning { border-left-color: var(--orange); }
+.nws-alert.nws-watch { border-left-color: var(--blue); }
+.nws-alert summary { cursor: pointer; }
+.nws-alert .nws-area { display: block; font-size: .9rem; }
+.nws-alert[open] > p, .nws-instruction { max-width: 70ch; }
+.nws-headline { font-weight: 600; }
+.nws-instruction { background: var(--tint); border-radius: var(--radius); padding: .4rem .8rem; }
+.nws-instruction p { margin: .3rem 0; }
+.nws-meta { font-size: .85rem; }
+.nws-other > summary { cursor: pointer; margin: .6rem 0 .2rem; font-weight: 600; }
 .incident-needs ul { display: inline-flex; flex-wrap: wrap; gap: .3rem; list-style: none; padding: 0; margin: 0 0 0 .3rem; }
 .incident-needs li { background: #fde8e8; color: #8a1c1c; border-radius: 99px; padding: .05rem .6rem; font-size: .9rem; }
 .incident-archive { margin-top: 2rem; }

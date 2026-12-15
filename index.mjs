@@ -20,6 +20,7 @@ import { writeEditorDemo } from './tools/editor-demo.mjs';
 import { fixedPages } from './tools/fixed-pages.mjs';
 import { readRoster, syncEditors } from './tools/roster.mjs';
 import { readForms, writeFormSettings } from './tools/forms.mjs';
+import { stateCode } from './src/lib/nws.mjs';
 import { CATEGORIES, REACH, INCIDENT_STATUS, INCIDENT_TYPES, editorOptions } from './src/lib/network.mjs';
 import { adminCss, resolveSkin, skinBlocks, skinModule, LEVELS } from './tools/skins.mjs';
 import { copyNationalFiles, fetchNational, nationalFile, nationalOptions, readNational } from './tools/national.mjs';
@@ -63,6 +64,8 @@ function listFiles(dir, base = dir) {
  *   true for National's repo (SalishSoftware/nvoad-shared), or another repo / branch / local folder. Env NATIONAL_DIR
  *   (a local folder) overrides it, for working on National's pages. Off when left out.
  * @param {'classic'|'civic'|'beacon'|'neighbor'} [o.skin] The look (docs/skins.md). Default 'classic', the original. Env VOAD_SKIN overrides it, to try a skin.
+ * @param {string} [o.state] Two-letter state or territory code (e.g. 'WA'), for the live National Weather Service alerts on the
+ *   incidents page. Default: the <st> of an <st>.voad.net address. None (National, most regional sites): no alerts.
  * @param {'national'|'state'|'regional'} [o.level] Whose site this is: 'national' (National VOAD), 'state' (default), 'regional' (county VOADs, COADs,
  *   long-term recovery groups: lighter and simpler; 'local' also works). Env VOAD_LEVEL overrides it.
  */
@@ -157,7 +160,7 @@ export default function voad(o) {
             // Keep scripts in files so the Content-Security-Policy can stay script-src 'self'.
             build: { assetsInlineLimit: 0 },
             ssr: { noExternal: ['@voad/site-theme'] },
-            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name),
+            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name), __VOAD_STATE__: JSON.stringify(stateCode(o.state, site)),
               __VOAD_NATIONAL__: JSON.stringify(national.source ? { ...national.meta, date: national.source.date, pages: national.pages } : null) },
           },
         });

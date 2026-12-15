@@ -4,6 +4,8 @@ declare const __VOAD_TURNSTILE__: string;
 /** voad({ name }): the short site name. */
 declare const __VOAD_NAME__: string;
 declare const __VOAD_SKIN__: string;
+/** Two-letter state code for NWS alerts (src/lib/nws.mjs), or null. */
+declare const __VOAD_STATE__: string | null;
 declare const __VOAD_LEVEL__: string;
 declare module 'virtual:voad-skin';
 /** National VOAD's shared pages for this site (tools/national.mjs), or null when the site doesn't show them. */

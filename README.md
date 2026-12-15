@@ -76,6 +76,7 @@ After changing the theme, run `npm install` in the site again (or copy the chang
 | `papers` | The site's own papers in `public/admin/docs/`, listed on Site tools: `{ path, title, blurb, nav }` |
 | `analytics` | Cloudflare Web Analytics token (cookieless) |
 | `national` | National VOAD's shared pages: `true` (SalishSoftware/nvoad-shared), or `{ repo, ref, dir }` (below) |
+| `state` | Two-letter state or territory code for the live weather alerts on the incidents page; default: the `<st>` of an `<st>.voad.net` address. None means no alerts (National) |
 | `skin`, `level` | The look and whose site it is: `skin` `classic` (default), `civic`, `beacon`, `neighbor`; `level` `state` (default), `national`, `regional`. See `docs/skins.md` and the gallery `docs/skins/index.html` |
 
 ## Emailed-code sign-in (`editor: 'email'`)
@@ -220,3 +221,12 @@ State-to-state sharing, first steps (ROADMAP H.1-H.3, ADR-0020):
 - **`/voad-feed/v1.json`**: the site's public members, capabilities and incidents plus links to live activation status
   and events, open to any site (CORS). Format: [docs/voad-feed-v1.md](docs/voad-feed-v1.md). `/api/activation` is
   open to other sites too, so a network view shows each state's banner level live.
+
+## Weather alerts (0.13.0)
+
+The incidents page (*Show: Incidents*) opens with the state's live **National Weather Service alerts**: warnings and
+watches first, advisories and statements folded under *Other alerts*, each with the NWS text and *What to do*. The
+visitor's browser reads `https://api.weather.gov/alerts/active?area=<ST>` (public, no key; allowed in the CSP's
+`connect-src`) and refreshes every 5 minutes while the page is open. The state comes from `state` or the site's
+`<st>.voad.net` address (`src/lib/nws.mjs`); all 50 states, DC and the five territories work. Without a state code
+(National) the section is left out. Script: `public/js/nws-alerts.js`.
