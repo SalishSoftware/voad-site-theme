@@ -9,7 +9,7 @@
     {
       "target": "section.edit",
       "title": "Change the words on a page",
-      "text": ["Open the editor, choose Fixed pages or Your own pages, pick a page, change it and press Save. The change is usually live in a minute or two.", "Every save is kept, so a mistake can always be undone."],
+      "text": ["Open the editor, choose Fixed pages or Your own pages, pick a page, change it and press Save. Or, on the website itself, press Edit this page at the bottom left. The change is usually live in a minute or two.", "Every save is kept, so a mistake can always be undone."],
       "demo_text": ["Open the editor demo, choose Fixed pages or Your own pages, pick a page and change it. Saving is turned off on this site for now, so try anything: nothing on the site changes.", "Once saving is on, a change is usually live in a minute or two, and every save is kept so mistakes can be undone."],
       "link": { "href": "/admin/docs/editing-guide/", "label": "Open the step-by-step guide" }
     },

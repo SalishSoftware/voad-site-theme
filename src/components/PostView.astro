@@ -4,6 +4,7 @@ import type { CollectionEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { finishHtml } from '../lib/content';
 import { longDate, newsPage } from '../lib/news';
+import { editLinks } from '../lib/edit-links';
 
 interface Props { post: CollectionEntry<'posts'> }
 const { post } = Astro.props;
@@ -11,7 +12,7 @@ const body = await finishHtml(post.rendered?.html ?? '');
 const all = await newsPage();
 const description = post.data.excerpt ?? undefined;
 ---
-<Base title={post.data.title} lede={longDate(post.data.date)} description={description}>
+<Base title={post.data.title} lede={longDate(post.data.date)} description={description} edit={editLinks(post.filePath)}>
   <div class="container prose">
     <Fragment set:html={body} />
     <p class="after-grid"><a href={all}>← All news</a></p>

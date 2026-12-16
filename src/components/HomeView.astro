@@ -9,6 +9,7 @@ import NewsList from './voad/NewsList.astro';
 import { newsPage, showPage } from '../lib/news';
 import EventList from './voad/EventList.astro';
 import { findImage, markdown, finishHtml, tabAttrs } from '../lib/content';
+import { editLinks } from '../lib/edit-links';
 
 interface Props { page: CollectionEntry<'pages'> }
 const { page } = Astro.props;
@@ -30,7 +31,7 @@ const body = await finishHtml(page.rendered?.html ?? '');
 const heroButtonClass = (i: number) => (i === 0 ? 'btn btn-accent' : 'btn btn-ghost');
 const bandButtonClass = (i: number) => (i === 0 ? 'btn btn-primary' : 'btn btn-ghost-dark');
 ---
-<Base description={description} home image={heroImg?.src}>
+<Base description={description} home image={heroImg?.src} edit={editLinks(page.filePath)}>
   {hero && (
     <section class="hero">
       <div class="container hero-inner">

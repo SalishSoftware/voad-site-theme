@@ -9,6 +9,7 @@ import 'virtual:voad-dark.css';
 import site from '../lib/site';
 import { encodeContact, markdown, tabAttrs } from '../lib/content';
 import { logo, footerLogo } from '../lib/data';
+import type { EditLink } from '../lib/edit-links';
 import manrope from '../assets/site/manrope-latin.woff2?url';
 import montserrat from '../assets/site/montserrat-latin.woff2?url';
 import wave from '../assets/site/wave-texture.svg';
@@ -24,8 +25,10 @@ interface Props {
   search?: boolean;
   /** 'internal' for members-only pages (a band and a plainer frame under a skin). Pages under /members/ and /internal/ are internal by default. */
   area?: 'public' | 'internal';
+  /** Where this page is edited (src/lib/edit-links.ts), for the signed-in editors' "Edit this page" button. */
+  edit?: EditLink[];
 }
-const { title, description, heading, lede, image, home = false, search = true, area } = Astro.props;
+const { title, description, heading, lede, image, home = false, search = true, area, edit } = Astro.props;
 const fullTitle = title ? `${title} | ${site.title}` : site.title;
 const summary = description || site.description;
 const here = Astro.url.pathname;
@@ -183,5 +186,6 @@ const translateUrl = (c: string) => `https://translate.google.com/translate?sl=e
     <script is:inline src="/js/activation.js" defer></script>
     <script is:inline src="/js/theme-toggle.js" defer></script>
     <script is:inline src="/js/to-top.js" defer></script>
+    {edit?.length ? <script is:inline src="/js/edit-page.js" data-edit={JSON.stringify(edit)} defer></script> : null}
   </body>
 </html>

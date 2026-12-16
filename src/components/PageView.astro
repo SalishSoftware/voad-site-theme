@@ -5,6 +5,7 @@ import Lists from './voad/Lists.astro';
 import Cards from './Cards.astro';
 import SiteForm from './SiteForm.astro';
 import { fill, finishHtml, markdown, tabAttrs } from '../lib/content';
+import { editLinks } from '../lib/edit-links';
 
 interface Props { page: CollectionEntry<'pages'> | CollectionEntry<'national'>; national?: boolean }
 const { page, national } = Astro.props;
@@ -20,7 +21,7 @@ const after = await markdown(data.after);
 // Wide lists use the full width; the others sit in the text column.
 const wide = ['members', 'leadership', 'network', 'states', 'state_directory', 'exercise'].includes(data.show ?? '');
 ---
-<Base title={fill(data.title)} heading={data.heading ? fill(data.heading) : undefined} lede={data.lede ? fill(data.lede) : undefined} description={data.description}>
+<Base title={fill(data.title)} heading={data.heading ? fill(data.heading) : undefined} lede={data.lede ? fill(data.lede) : undefined} description={data.description} edit={national ? [] : editLinks(page.filePath, data)}>
   {body.trim() && <div class:list={['container', { prose: !data.wide, 'wide-text': data.wide }]} set:html={body} />}
   {data.show && (
     <div class:list={['container', { prose: !wide }]}>

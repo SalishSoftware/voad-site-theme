@@ -63,6 +63,10 @@ let EDITOR_REPO = '';
 let SITE_NAME = 'State VOAD';
 const SESSION_COOKIE = 'admin_session';
 const SESSION_DAYS = 14;
+// Readable by the public pages (/js/edit-page.js), so they can offer "Edit this page". It holds no name and opens nothing.
+const EDITOR_HINT = 'voad_editor';
+const hasHint = (request) => new RegExp(`(?:^|; )${EDITOR_HINT}=1(?:;|$)`).test(request.headers.get('Cookie') ?? '');
+const hintCookie = (seconds) => `${EDITOR_HINT}=${seconds ? 1 : ''}; Path=/; Secure; SameSite=Lax; Max-Age=${seconds}`;
 const GATED = /^\/admin(\/|$)/;
 const SITE_CHECK_CRON = '*/15 * * * *';
 
@@ -110,12 +114,16 @@ async function adminGate(request, env, ctx) {
     const page = new Response(response.body, response);
     page.headers.set('Cache-Control', 'private, no-store');
     page.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    // Every kind of sign-in lands here, so this is the one place that turns the public pages' edit button on.
+    if (!hasHint(request)) page.headers.append('Set-Cookie', hintCookie(SESSION_DAYS * 86400));
     return page;
   }
   if (viaAccess) return reply(request, 403, 'This page is only for people who look after the site. Ask the VOAD site webmaster (webmaster@voad.net) if you need access.');
   const { pathname } = new URL(request.url);
   const next = encodeURIComponent(pathname);
-  return lockDown(new Response(null, { status: 302, headers: { Location: `/api/login?next=${next}` } }));
+  const headers = new Headers({ Location: `/api/login?next=${next}` });
+  if (hasHint(request)) headers.append('Set-Cookie', hintCookie(0)); // signed out, lapsed or removed: no button either
+  return lockDown(new Response(null, { status: 302, headers }));
 }
 
 // Cloudflare Access in front of /admin (vars ACCESS_TEAM, e.g. "team.cloudflareaccess.com", and ACCESS_AUD,
@@ -157,6 +165,7 @@ function signOut(request) {
   for (const path of ['/admin', '/']) {
     headers.append('Set-Cookie', `${SESSION_COOKIE}=; Path=${path}; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
   }
+  headers.append('Set-Cookie', hintCookie(0));
   return new Response(null, { status: 303, headers });
 }
 
