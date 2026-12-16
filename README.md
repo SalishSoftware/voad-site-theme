@@ -211,6 +211,8 @@ Visitors see nothing, and National's shared pages have no button. `src/lib/edit-
 the page's file; `public/js/edit-page.js` draws the button when the cookie `voad_editor=1` is there. The Worker sets that
 cookie on any signed-in `/admin` page and clears it on sign-out or when the sign-in has lapsed. It is readable by scripts, says nothing about who the
 person is and grants nothing: `/admin` checks the real sign-in as before. Static-only sites (no Worker) never show the button.
+The cookie belongs to the address people sign in at: if a site also answers at a second address whose `/admin` redirects to the first
+(wavoad.org and wa.voad.net), the button shows only at the first.
 
 ## National shared pages (0.10.0)
 
