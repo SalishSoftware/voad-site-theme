@@ -36,6 +36,15 @@ const TEXT = new Set(['.html', '.js', '.css', '.yml', '.json', '.webmanifest', '
 const readJson = (path) => (existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {});
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+// The page where a site posts disaster updates, best first: the example link on Site tools > Activation banner.
+const UPDATE_PAGES = ['situational-awareness', 'current-situation', 'current-responses', 'incidents'];
+function updatesPage(root) {
+  const slug = UPDATE_PAGES.find((s) => existsSync(join(root, `src/content/pages/${s}.md`)));
+  if (!slug) return undefined;
+  const title = readFileSync(join(root, `src/content/pages/${slug}.md`), 'utf8').match(/^title:[ \t]*(.+?)[ \t]*\r?$/m)?.[1].replace(/^(["'])(.*)\1$/, '$2');
+  return { path: `/${slug}/`, title: title || slug };
+}
+
 /** Every file under dir, as paths relative to it. */
 function listFiles(dir, base = dir) {
   if (!existsSync(dir)) return [];
@@ -91,6 +100,9 @@ export default function voad(o) {
     SITE_STATUS_ITEM: existsSync(join(root, 'src/data/states.json'))
       ? '<li><a href="/admin/site-status/"><b>State sites</b><span>Is each state VOAD\'s own website up? Checked about every 45 minutes; only people who look after this site see it.</span></a></li>'
       : '',
+    // Site tools > Activation banner: an example link that exists on this site.
+    UPDATES_LINK: updatesPage(root) ? `${updatesPage(root).path} or https://...` : 'https://...',
+    UPDATES_HELP: updatesPage(root) ? `such as the ${esc(updatesPage(root).title)} page or a situation report` : 'such as a situation report',
     PAPERS_SECTION: o.papers?.length
       ? `  <section>\n  <h3>Project papers</h3>\n  <ul>\n${o.papers.map((p) => `    <li><a href="${esc(p.path)}"><b>${esc(p.title)}</b><span>${esc(p.blurb ?? '')}</span></a></li>`).join('\n')}\n  </ul>\n  </section>`
       : '',
