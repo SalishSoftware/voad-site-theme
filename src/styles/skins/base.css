@@ -99,6 +99,7 @@
 :where([data-skin]) .link-cards a { border: var(--sk-border) solid var(--sk-line); border-radius: var(--sk-radius); background: var(--sk-surface, #fff); }
 :where([data-skin]) .link-cards a:hover { border-color: var(--sk-link); background: var(--sk-tint); }
 :where([data-skin]) .member-grid li { border: var(--sk-border) solid var(--sk-line); border-radius: var(--sk-radius); background: var(--sk-surface, #fff); }
+:where([data-skin]) .org-card { border: var(--sk-border) solid var(--sk-line); border-radius: var(--sk-radius); background: var(--sk-surface, #fff); }
 :where([data-skin]) .people li { border: var(--sk-border) solid var(--sk-line); border-top: var(--sk-card-top, 4px) solid var(--sk-link); border-radius: var(--sk-radius); background: var(--sk-surface, #fff); box-shadow: var(--sk-shadow); }
 :where([data-skin]) .people strong { color: var(--sk-head); font-family: var(--sk-font-head); }
 :where([data-skin]) .people .role { color: var(--sk-accent-text); }

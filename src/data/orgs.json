@@ -1,0 +1,1236 @@
+{
+ "note": "National VOAD's member organizations (nvoad.org/current-members, read 2026-12-16). can: what each says it mainly does: 'matrix' is National VOAD's own Member Capabilities Matrix (Primary columns); 'website' is from the organization's site. A site's own member list always wins over this file. Logos belong to the organizations.",
+ "checked": "2026-12-16",
+ "organizations": [
+  {
+   "id": "adventist-community-services",
+   "name": "Adventist Community Services",
+   "aliases": [
+    "Adventist Disaster Response",
+    "ACS Disaster Response"
+   ],
+   "link": "https://communityservices.org",
+   "byline": "Seventh-day Adventist volunteers who manage donated goods and offer emotional and spiritual care",
+   "can": [
+    "emotional-spiritual-care",
+    "distribution"
+   ],
+   "can_source": "matrix",
+   "logo": "adventist-community-services.webp"
+  },
+  {
+   "id": "all-hands-and-hearts",
+   "name": "All Hands and Hearts",
+   "aliases": [
+    "All Hands and Hearts-Smart Response"
+   ],
+   "link": "https://www.allhandsandhearts.org/",
+   "byline": "Volunteers who clear debris, repair homes and rebuild schools after disasters",
+   "can": [
+    "cleanup",
+    "rebuild"
+   ],
+   "can_source": "matrix",
+   "logo": "all-hands-and-hearts.webp"
+  },
+  {
+   "id": "american-radio-relay-league",
+   "name": "American Radio Relay League (ARRL)",
+   "aliases": [
+    "ARRL",
+    "American Radio Relay League",
+    "Amateur Radio Emergency Service",
+    "ARES"
+   ],
+   "link": "https://www.arrl.org/",
+   "byline": "The national association for amateur radio, whose operators help with emergency communications",
+   "can": [
+    "communications"
+   ],
+   "can_source": "website",
+   "logo": "american-radio-relay-league.webp"
+  },
+  {
+   "id": "american-red-cross",
+   "name": "American Red Cross",
+   "aliases": [
+    "America Red Cross",
+    "Red Cross",
+    "Oregon Red Cross"
+   ],
+   "link": "https://www.redcross.org/",
+   "byline": "Shelter, food, emergency supplies and recovery help after disasters, large and small",
+   "can": [
+    "case-management",
+    "emotional-spiritual-care",
+    "feeding",
+    "distribution",
+    "sheltering",
+    "donations"
+   ],
+   "can_source": "matrix",
+   "logo": "american-red-cross.webp"
+  },
+  {
+   "id": "americares",
+   "name": "Americares",
+   "aliases": [
+    "AmeriCares"
+   ],
+   "link": "https://www.americares.org/",
+   "byline": "Medicine, medical supplies and health programs for people affected by poverty or disaster",
+   "can": [
+    "donations",
+    "emotional-spiritual-care",
+    "health"
+   ],
+   "can_source": "matrix",
+   "logo": "americares.webp"
+  },
+  {
+   "id": "billy-graham-rapid-response-team",
+   "name": "Billy Graham Rapid Response Team",
+   "aliases": [
+    "Billy Graham Evangelistic Association"
+   ],
+   "link": "https://billygraham.org/what-we-do/evangelism-outreach/rapid-response-team/about/",
+   "byline": "Trained chaplains who offer emotional and spiritual care in a crisis",
+   "can": [
+    "emotional-spiritual-care"
+   ],
+   "can_source": "matrix",
+   "logo": "billy-graham-rapid-response-team.webp"
+  },
+  {
+   "id": "brethren-disaster-ministries",
+   "name": "Brethren Disaster Ministries",
+   "aliases": [
+    "Brethren Disaster Ministeries",
+    "Church of the Brethren"
+   ],
+   "link": "https://www.brethren.org/bdm/",
+   "byline": "Rebuilds homes and cares for children after disasters; a ministry of the Church of the Brethren",
+   "can": [
+    "child-care",
+    "rebuild"
+   ],
+   "can_source": "matrix",
+   "logo": "brethren-disaster-ministries.webp"
+  },
+  {
+   "id": "buddhist-tzu-chi-foundation",
+   "name": "Buddhist Tzu Chi Foundation",
+   "aliases": [
+    "Tzu Chi",
+    "Tzu Chi Foundation"
+   ],
+   "link": "https://tzuchi.us/",
+   "byline": "Emergency aid, medical care and case management from a Buddhist volunteer organization",
+   "can": [
+    "case-management",
+    "emotional-spiritual-care",
+    "financial",
+    "health",
+    "housing",
+    "feeding",
+    "distribution",
+    "long-term-recovery",
+    "donations"
+   ],
+   "can_source": "matrix",
+   "logo": ""
+  },
+  {
+   "id": "catholic-charities-usa",
+   "name": "Catholic Charities USA",
+   "aliases": [
+    "Catholic Charities"
+   ],
+   "link": "https://www.catholiccharitiesusa.org/",
+   "byline": "A national network of agencies that offers disaster relief, case management and long-term recovery help",
+   "can": [
+    "case-management",
+    "financial",
+    "housing",
+    "distribution",
+    "long-term-recovery"
+   ],
+   "can_source": "matrix",
+   "logo": "catholic-charities-usa.webp"
+  },
+  {
+   "id": "child-life-disaster-relief",
+   "name": "Child Life Disaster Relief",
+   "aliases": [
+    "Children's Disaster Relief"
+   ],
+   "link": "https://cldisasterrelief.org/",
+   "byline": "Child life specialists who help children cope through play after a disaster",
+   "can": [
+    "child-care"
+   ],
+   "can_source": "website",
+   "logo": "child-life-disaster-relief.webp"
+  },
+  {
+   "id": "christian-church",
+   "name": "Christian Church (Disciples of Christ)",
+   "aliases": [
+    "Week of Compassion",
+    "Christian Church-Disciples of Christ"
+   ],
+   "link": "https://disciples.org/",
+   "byline": "Grants and rebuilding support through the church's relief fund, Week of Compassion",
+   "can": [
+    "financial",
+    "rebuild"
+   ],
+   "can_source": "matrix",
+   "logo": "christian-church.webp"
+  },
+  {
+   "id": "the-church-of-jesus-christ-of-latter-day-saints",
+   "name": "The Church of Jesus Christ of Latter-day Saints",
+   "aliases": [
+    "Latter-day Saint Charities",
+    "LDS Charities",
+    "The Church of Jesus Christ & Latter-Day Saints",
+    "Church of Jesus Christ of Latter-day Saints"
+   ],
+   "link": "https://www.churchofjesuschrist.org/serve/caring",
+   "byline": "Relief supplies, food and local volunteers for communities in need",
+   "can": [
+    "volunteers",
+    "distribution"
+   ],
+   "can_source": "website",
+   "logo": "the-church-of-jesus-christ-of-latter-day-saints.webp"
+  },
+  {
+   "id": "church-world-service",
+   "name": "Church World Service",
+   "aliases": [
+    "CWS"
+   ],
+   "link": "https://cwsglobal.org/",
+   "byline": "Grants, supplies and support for long-term recovery from a faith-based humanitarian agency",
+   "can": [
+    "financial",
+    "long-term-recovery"
+   ],
+   "can_source": "matrix",
+   "logo": "church-world-service.webp"
+  },
+  {
+   "id": "churches-of-scientology-disaster-response",
+   "name": "Churches of Scientology Disaster Response",
+   "aliases": [
+    "Church of Scientology"
+   ],
+   "link": "http://csdr-us.org/",
+   "byline": "Volunteer Ministers who help with cleanup, supplies and emotional support",
+   "can": [
+    "cleanup",
+    "emotional-spiritual-care"
+   ],
+   "can_source": "matrix",
+   "logo": "churches-of-scientology-disaster-response.webp"
+  },
+  {
+   "id": "convoy-of-hope",
+   "name": "Convoy of Hope",
+   "aliases": [],
+   "link": "https://www.convoyofhope.org/",
+   "byline": "Food, water and supplies delivered by truck, with help from local churches and partners",
+   "can": [
+    "donations",
+    "distribution"
+   ],
+   "can_source": "matrix",
+   "logo": "convoy-of-hope.webp"
+  },
+  {
+   "id": "cooperative-baptist-fellowship",
+   "name": "Cooperative Baptist Fellowship",
+   "aliases": [
+    "CBF"
+   ],
+   "link": "https://cbf.net/",
+   "byline": "Baptist churches and partners that support communities through disaster response and recovery",
+   "can": [
+    "long-term-recovery"
+   ],
+   "can_source": "website",
+   "logo": "cooperative-baptist-fellowship.webp"
+  },
+  {
+   "id": "core",
+   "name": "CORE (Community Organized Relief Effort)",
+   "aliases": [
+    "CORE",
+    "CORE Response",
+    "CORE -Community Organized Relief Effort"
+   ],
+   "link": "https://www.coreresponse.org/",
+   "byline": "Works with local communities before, during and after a crisis",
+   "can": [],
+   "logo": ""
+  },
+  {
+   "id": "direct-relief",
+   "name": "Direct Relief",
+   "aliases": [],
+   "link": "https://www.directrelief.org/",
+   "byline": "Medicines and medical supplies for clinics and responders in an emergency",
+   "can": [
+    "donations",
+    "health"
+   ],
+   "can_source": "matrix",
+   "logo": "direct-relief.webp"
+  },
+  {
+   "id": "disaster-leadership-team",
+   "name": "Disaster Leadership Team",
+   "aliases": [
+    "The Disaster Leadership Team",
+    "DLT"
+   ],
+   "link": "https://www.thedlt.org/",
+   "byline": "Experienced recovery leaders who coach communities through long-term recovery",
+   "can": [
+    "long-term-recovery"
+   ],
+   "can_source": "website",
+   "logo": ""
+  },
+  {
+   "id": "endeavors",
+   "name": "Endeavors",
+   "aliases": [],
+   "link": "http://www.endeavors.org",
+   "byline": "Case management, shelter and child care for people in crisis, including disaster survivors",
+   "can": [
+    "case-management",
+    "child-care",
+    "sheltering"
+   ],
+   "can_source": "matrix",
+   "logo": ""
+  },
+  {
+   "id": "episcopal-relief-development",
+   "name": "Episcopal Relief & Development",
+   "aliases": [
+    "Episcopal Relief and Development"
+   ],
+   "link": "https://www.episcopalrelief.org/",
+   "byline": "Helps Episcopal dioceses and their partners prepare for disasters and recover from them",
+   "can": [
+    "case-management",
+    "communications",
+    "emotional-spiritual-care",
+    "financial"
+   ],
+   "can_source": "matrix",
+   "logo": "episcopal-relief-development.webp"
+  },
+  {
+   "id": "equal-justice-works",
+   "name": "Equal Justice Works",
+   "aliases": [],
+   "link": "https://www.equaljusticeworks.org/",
+   "byline": "Places lawyers in public service, including legal help for disaster survivors",
+   "can": [
+    "legal"
+   ],
+   "can_source": "website",
+   "logo": ""
+  },
+  {
+   "id": "feed-the-children",
+   "name": "Feed the Children",
+   "aliases": [],
+   "link": "https://www.feedthechildren.org/",
+   "byline": "Food, essentials and disaster supplies for children and families",
+   "can": [
+    "donations",
+    "distribution"
+   ],
+   "can_source": "matrix",
+   "logo": "feed-the-children.webp"
+  },
+  {
+   "id": "feeding-america",
+   "name": "Feeding America",
+   "aliases": [],
+   "link": "https://www.feedingamerica.org/",
+   "byline": "A national network of food banks that supplies food, including during disasters",
+   "can": [
+    "feeding",
+    "distribution"
+   ],
+   "can_source": "website",
+   "logo": "feeding-america.webp"
+  },
+  {
+   "id": "foundation-for-advancement-in-conservation",
+   "name": "Foundation for Advancement in Conservation (FAIC)",
+   "aliases": [
+    "National Heritage Responders",
+    "Foundation for Advancement in Conservation-FAIC"
+   ],
+   "link": "https://www.culturalheritage.org/resources/emergencies/national-heritage-responders",
+   "byline": "National Heritage Responders help museums, libraries and families save damaged treasures",
+   "can": [
+    "long-term-recovery",
+    "rebuild"
+   ],
+   "can_source": "matrix",
+   "logo": "foundation-for-advancement-in-conservation.webp"
+  },
+  {
+   "id": "friends-of-disabled-adults-and-children",
+   "name": "Friends of Disabled Adults and Children (FODAC)",
+   "aliases": [
+    "FODAC",
+    "Friends of Disabled Adults and Children",
+    "Friends of Disabled Adults and Children Too Inc-FODAC"
+   ],
+   "link": "https://www.fodac.org/",
+   "byline": "Wheelchairs and other medical equipment for people with disabilities, including after disasters",
+   "can": [
+    "health"
+   ],
+   "can_source": "website",
+   "logo": "friends-of-disabled-adults-and-children.webp"
+  },
+  {
+   "id": "fuller-center-disaster-rebuilders",
+   "name": "Fuller Center Disaster ReBuilders",
+   "aliases": [
+    "Fuller Center for Housing",
+    "Fuller Center Disaster ReBuilders Inc"
+   ],
+   "link": "https://fullercenter.org/disaster-rebuilders/",
+   "byline": "Volunteers who repair and rebuild homes after disasters",
+   "can": [
+    "rebuild"
+   ],
+   "can_source": "matrix",
+   "logo": "fuller-center-disaster-rebuilders.webp"
+  },
+  {
+   "id": "habitat-for-humanity-international",
+   "name": "Habitat for Humanity International",
+   "aliases": [
+    "Habitat for Humanity"
+   ],
+   "link": "https://www.habitat.org/impact/our-work/disaster-response",
+   "byline": "Repairs and builds homes with volunteers, and helps families recover after disasters",
+   "can": [
+    "rebuild"
+   ],
+   "can_source": "matrix",
+   "logo": "habitat-for-humanity-international.webp"
+  },
+  {
+   "id": "headwaters-relief-organization",
+   "name": "Headwaters Relief Organization",
+   "aliases": [
+    "Headwaters Disaster Relief Organization",
+    "Headwaters Relief Organizations"
+   ],
+   "link": "https://headwatersrelief.org/",
+   "byline": "Volunteers who help with cleanup, counseling and recovery after disasters",
+   "can": [
+    "cleanup",
+    "emotional-spiritual-care",
+    "child-care",
+    "health",
+    "long-term-recovery",
+    "volunteers"
+   ],
+   "can_source": "matrix",
+   "logo": ""
+  },
+  {
+   "id": "heart-to-heart-international",
+   "name": "Heart to Heart International",
+   "aliases": [
+    "Heart to Heart"
+   ],
+   "link": "https://www.hearttoheart.org/our-work/disaster-response/",
+   "byline": "Medical teams, medicines and health care access in a disaster",
+   "can": [
+    "health"
+   ],
+   "can_source": "matrix",
+   "logo": "heart-to-heart-international.webp"
+  },
+  {
+   "id": "hope-animal-assisted-crisis-response",
+   "name": "HOPE Animal-Assisted Crisis Response",
+   "aliases": [
+    "Hope Animal Assisted Crisis Response",
+    "HOPE AACR"
+   ],
+   "link": "https://www.hopeaacr.org/",
+   "byline": "Trained animal teams that bring comfort to people in a crisis, free of charge",
+   "can": [
+    "emotional-spiritual-care"
+   ],
+   "can_source": "matrix",
+   "logo": "hope-animal-assisted-crisis-response.webp"
+  },
+  {
+   "id": "hope-force-international",
+   "name": "Hope Force International",
+   "aliases": [],
+   "link": "https://www.hopeforce.org/",
+   "byline": "Trained reservists who help with cleanup, rebuilding and emotional and spiritual care",
+   "can": [
+    "cleanup"
+   ],
+   "can_source": "matrix",
+   "logo": "hope-force-international.webp"
+  },
+  {
+   "id": "hope-worldwide",
+   "name": "HOPE worldwide",
+   "aliases": [],
+   "link": "https://www.hopeww.org/",
+   "byline": "Volunteers and local chapters that serve people in need around the world",
+   "can": [],
+   "logo": "hope-worldwide.webp"
+  },
+  {
+   "id": "humane-world-for-animals",
+   "name": "Humane World for Animals",
+   "aliases": [
+    "Humane Society of the United States"
+   ],
+   "link": "https://www.humaneworld.org/",
+   "byline": "Animal rescue and care in disasters; formerly the Humane Society of the United States",
+   "can": [
+    "animal-care"
+   ],
+   "can_source": "matrix",
+   "logo": "humane-world-for-animals.webp"
+  },
+  {
+   "id": "icna-relief-usa",
+   "name": "ICNA Relief USA",
+   "aliases": [
+    "ICNA Relief"
+   ],
+   "link": "https://www.icnarelief.org/",
+   "byline": "Food, cleanup, supplies and family services from a Muslim relief organization",
+   "can": [
+    "donations",
+    "cleanup",
+    "feeding",
+    "distribution"
+   ],
+   "can_source": "matrix",
+   "logo": "icna-relief-usa.webp"
+  },
+  {
+   "id": "inform-usa",
+   "name": "Inform USA",
+   "aliases": [
+    "Alliance of Information and Referral Systems",
+    "AIRS"
+   ],
+   "link": "https://www.informusa.org/",
+   "byline": "The professional association for information and referral services such as 211",
+   "can": [
+    "case-management"
+   ],
+   "can_source": "matrix",
+   "logo": "inform-usa.webp"
+  },
+  {
+   "id": "information-technology-disaster-resource-center",
+   "name": "Information Technology Disaster Resource Center (ITDRC)",
+   "aliases": [
+    "ITDRC",
+    "Information Technology Disaster Response Center",
+    "Information Technology Disaster Resource Center"
+   ],
+   "link": "https://www.itdrc.org/",
+   "byline": "Volunteers who restore internet, phones and technology for communities in crisis",
+   "can": [
+    "communications"
+   ],
+   "can_source": "matrix",
+   "logo": "information-technology-disaster-resource-center.webp"
+  },
+  {
+   "id": "international-fellowship-of-chaplains",
+   "name": "International Fellowship of Chaplains (IFOC)",
+   "aliases": [
+    "IFOC",
+    "International Fellowship of Chaplains"
+   ],
+   "link": "https://www.ifoc.org/",
+   "byline": "Trained chaplains who offer emotional and spiritual care in a crisis",
+   "can": [
+    "emotional-spiritual-care"
+   ],
+   "can_source": "matrix",
+   "logo": "international-fellowship-of-chaplains.webp"
+  },
+  {
+   "id": "international-medical-corps",
+   "name": "International Medical Corps",
+   "aliases": [],
+   "link": "http://www.internationalmedicalcorps.org",
+   "byline": "Emergency medical care, training and health services after disasters",
+   "can": [
+    "health"
+   ],
+   "can_source": "website",
+   "logo": "international-medical-corps.webp"
+  },
+  {
+   "id": "international-orthodox-christian-charities",
+   "name": "International Orthodox Christian Charities (IOCC)",
+   "aliases": [
+    "IOCC",
+    "International Orthodox Christian Charities"
+   ],
+   "link": "https://iocc.org",
+   "byline": "Humanitarian aid, volunteer cleanup and rebuilding teams, and spiritual care",
+   "can": [
+    "cleanup",
+    "emotional-spiritual-care"
+   ],
+   "can_source": "matrix",
+   "logo": "international-orthodox-christian-charities.webp"
+  },
+  {
+   "id": "islamic-relief-usa",
+   "name": "Islamic Relief USA",
+   "aliases": [],
+   "link": "https://irusa.org/",
+   "byline": "Humanitarian relief and development, including help after disasters in the United States",
+   "can": [],
+   "logo": ""
+  },
+  {
+   "id": "israaid",
+   "name": "IsraAID",
+   "aliases": [],
+   "link": "https://www.israaid.org/",
+   "byline": "Emergency and long-term support for communities affected by crisis",
+   "can": [],
+   "logo": "israaid.webp"
+  },
+  {
+   "id": "jewish-federations-of-north-america",
+   "name": "Jewish Federations of North America",
+   "aliases": [
+    "Jewish Federation"
+   ],
+   "link": "https://www.jewishfederations.org/",
+   "byline": "A network of local federations that raises funds and supports people in crisis",
+   "can": [],
+   "can_source": "matrix",
+   "logo": "jewish-federations-of-north-america.webp"
+  },
+  {
+   "id": "legal-services-corporation",
+   "name": "Legal Services Corporation",
+   "aliases": [
+    "LSC"
+   ],
+   "link": "https://www.lsc.gov/",
+   "byline": "Funds civil legal aid, including help for low-income disaster survivors",
+   "can": [
+    "legal"
+   ],
+   "can_source": "matrix",
+   "logo": "legal-services-corporation.webp"
+  },
+  {
+   "id": "lutheran-disaster-response",
+   "name": "Lutheran Disaster Response",
+   "aliases": [
+    "LDR"
+   ],
+   "link": "https://www.elca.org/Our-Work/Relief-and-Development/Lutheran-Disaster-Response/",
+   "byline": "The disaster ministry of the Evangelical Lutheran Church in America, working through local partners",
+   "can": [
+    "case-management",
+    "emotional-spiritual-care",
+    "long-term-recovery",
+    "rebuild"
+   ],
+   "can_source": "matrix",
+   "logo": "lutheran-disaster-response.webp"
+  },
+  {
+   "id": "map-international",
+   "name": "MAP International",
+   "aliases": [],
+   "link": "https://www.map.org/",
+   "byline": "Medicines and health supplies for people in need and communities in disaster",
+   "can": [
+    "health",
+    "donations"
+   ],
+   "can_source": "website",
+   "logo": "map-international.webp"
+  },
+  {
+   "id": "mennonite-disaster-service",
+   "name": "Mennonite Disaster Service",
+   "aliases": [
+    "Mennonite Disaster Services",
+    "Mennonite Disaster Servie",
+    "MDS"
+   ],
+   "link": "https://mds.org",
+   "byline": "Volunteers who clean up, repair and rebuild homes",
+   "can": [
+    "cleanup",
+    "rebuild"
+   ],
+   "can_source": "matrix",
+   "logo": "mennonite-disaster-service.webp"
+  },
+  {
+   "id": "mercy-chefs",
+   "name": "Mercy Chefs",
+   "aliases": [],
+   "link": "https://mercychefs.com/",
+   "byline": "Professional chefs and volunteers who cook fresh meals for disaster survivors and responders",
+   "can": [
+    "feeding"
+   ],
+   "can_source": "website",
+   "logo": "mercy-chefs.webp"
+  },
+  {
+   "id": "world-vision",
+   "name": "World Vision",
+   "aliases": [
+    "World Vision US"
+   ],
+   "link": "https://www.worldvision.org/",
+   "byline": "A Christian humanitarian organization that provides relief supplies and support to families",
+   "can": [
+    "distribution",
+    "donations"
+   ],
+   "can_source": "website",
+   "logo": "world-vision.webp"
+  },
+  {
+   "id": "minuteman-disaster-response",
+   "name": "Minuteman Disaster Response",
+   "aliases": [],
+   "link": "http://www.minutemanresponse.org/",
+   "byline": "Volunteers who respond to communities in need after disasters",
+   "can": [],
+   "logo": "minuteman-disaster-response.webp"
+  },
+  {
+   "id": "mission-to-north-america-disaster-response",
+   "name": "Mission to North America Disaster Response (Presbyterian Church in America)",
+   "aliases": [
+    "Mission to North America-Presbyterian Church in America",
+    "PCA Mission to North America",
+    "Presbyterian Church in America"
+   ],
+   "link": "https://pcamna.org/",
+   "byline": "The disaster response ministry of the Presbyterian Church in America",
+   "can": [
+    "volunteers"
+   ],
+   "can_source": "website",
+   "logo": "mission-to-north-america-disaster-response.webp"
+  },
+  {
+   "id": "missionary-disaster-response",
+   "name": "Missionary Disaster Response",
+   "aliases": [
+    "MDR"
+   ],
+   "link": "https://www.mdisasterresponse.org/",
+   "byline": "Volunteers who help people get back to normal after a disaster",
+   "can": [
+    "volunteers"
+   ],
+   "can_source": "website",
+   "logo": "missionary-disaster-response.webp"
+  },
+  {
+   "id": "national-baptist-convention-usa",
+   "name": "National Baptist Convention, USA",
+   "aliases": [
+    "National Baptist Convention USA"
+   ],
+   "link": "https://nbcusainc.org",
+   "byline": "A national convention of Baptist churches that serve their communities",
+   "can": [],
+   "logo": "national-baptist-convention-usa.webp"
+  },
+  {
+   "id": "national-organization-for-victim-advocacy",
+   "name": "National Organization for Victim Advocacy (NOVA)",
+   "aliases": [
+    "National Organization for Victim Assistance",
+    "National Organization for Victim Assistance-NOVA",
+    "NOVA"
+   ],
+   "link": "https://www.trynova.org/",
+   "byline": "Trains crisis responders and advocates who support victims of crime and disaster",
+   "can": [
+    "emotional-spiritual-care"
+   ],
+   "can_source": "matrix",
+   "logo": "national-organization-for-victim-advocacy.webp"
+  },
+  {
+   "id": "nechama-jewish-response-to-disaster",
+   "name": "NECHAMA: Jewish Response to Disaster",
+   "aliases": [
+    "NECHAMA",
+    "NECHAMA - Jewish Response to Disaster"
+   ],
+   "link": "https://nechama.org/",
+   "byline": "Volunteers who help with cleanup and home repair after floods, storms and other disasters",
+   "can": [
+    "cleanup"
+   ],
+   "can_source": "matrix",
+   "logo": "nechama-jewish-response-to-disaster.webp"
+  },
+  {
+   "id": "new-york-disaster-interfaith-services",
+   "name": "New York Disaster Interfaith Services (NYDIS)",
+   "aliases": [
+    "NYDIS",
+    "New York Disaster Interfaith Services",
+    "New York Disaster Interfaith Services-NYDIS"
+   ],
+   "link": "https://www.nydis.org/",
+   "byline": "Faith communities in New York City working together on disaster recovery",
+   "can": [
+    "case-management",
+    "emotional-spiritual-care"
+   ],
+   "can_source": "website",
+   "logo": "new-york-disaster-interfaith-services.webp"
+  },
+  {
+   "id": "operation-bbq-relief",
+   "name": "Operation BBQ Relief",
+   "aliases": [
+    "Operation BBQ"
+   ],
+   "link": "https://operationbbqrelief.org/",
+   "byline": "Hot barbecue meals for disaster survivors and first responders",
+   "can": [
+    "feeding"
+   ],
+   "can_source": "matrix",
+   "logo": "operation-bbq-relief.webp"
+  },
+  {
+   "id": "operation-blessing",
+   "name": "Operation Blessing",
+   "aliases": [],
+   "link": "https://www.ob.org/",
+   "byline": "Cleanup, meals, supplies and volunteer teams from a faith-based relief organization",
+   "can": [
+    "cleanup",
+    "financial",
+    "feeding",
+    "distribution",
+    "volunteers",
+    "donations"
+   ],
+   "can_source": "matrix",
+   "logo": "operation-blessing.webp"
+  },
+  {
+   "id": "operation-hope",
+   "name": "Operation Hope",
+   "aliases": [],
+   "link": "https://operationhope.org/",
+   "byline": "Financial coaching and recovery help for people and small businesses",
+   "can": [
+    "case-management"
+   ],
+   "can_source": "matrix",
+   "logo": "operation-hope.webp"
+  },
+  {
+   "id": "partnership-with-native-americans",
+   "name": "Partnership with Native Americans",
+   "aliases": [],
+   "link": "http://www.nativepartnership.org/site/PageServer?pagename=pwna_home",
+   "byline": "Supplies and emergency services for Native communities, working with tribal partners",
+   "can": [
+    "donations",
+    "distribution"
+   ],
+   "can_source": "matrix",
+   "logo": "partnership-with-native-americans.webp"
+  },
+  {
+   "id": "points-of-light",
+   "name": "Points of Light",
+   "aliases": [],
+   "link": "https://www.pointsoflight.org/",
+   "byline": "Connects people and companies with volunteer work, including disaster response",
+   "can": [
+    "case-management",
+    "donations",
+    "communications",
+    "cleanup",
+    "financial",
+    "feeding",
+    "distribution",
+    "sheltering",
+    "long-term-recovery",
+    "rebuild",
+    "volunteers"
+   ],
+   "can_source": "matrix",
+   "logo": "points-of-light.webp"
+  },
+  {
+   "id": "presbyterian-disaster-assistance",
+   "name": "Presbyterian Disaster Assistance",
+   "aliases": [
+    "PDA",
+    "Presbyterian Disaster Assistance-Presbyterian Church USA"
+   ],
+   "link": "https://pda.pcusa.org/",
+   "byline": "Grants, spiritual care and volunteer hosting; a ministry of the Presbyterian Church (U.S.A.)",
+   "can": [
+    "emotional-spiritual-care",
+    "financial"
+   ],
+   "can_source": "matrix",
+   "logo": "presbyterian-disaster-assistance.webp"
+  },
+  {
+   "id": "reach-out-america",
+   "name": "Reach Out America",
+   "aliases": [],
+   "link": "https://www.reachoutamerica.org/",
+   "byline": "Supplies, volunteers and spiritual care for communities after a disaster",
+   "can": [
+    "donations",
+    "emotional-spiritual-care",
+    "distribution",
+    "volunteers"
+   ],
+   "can_source": "matrix",
+   "logo": "reach-out-america.webp"
+  },
+  {
+   "id": "reach-out-worldwide",
+   "name": "Reach Out WorldWide",
+   "aliases": [
+    "ROWW"
+   ],
+   "link": "https://roww.org/about-us/",
+   "byline": "Skilled volunteers who clear debris and roads after disasters; founded by Paul Walker",
+   "can": [
+    "cleanup",
+    "donations"
+   ],
+   "can_source": "matrix",
+   "logo": "reach-out-worldwide.webp"
+  },
+  {
+   "id": "rebuilding-together",
+   "name": "Rebuilding Together",
+   "aliases": [],
+   "link": "https://rebuildingtogether.org/",
+   "byline": "Volunteers who repair homes for neighbors in need, including after disasters",
+   "can": [
+    "rebuild"
+   ],
+   "can_source": "matrix",
+   "logo": "rebuilding-together.webp"
+  },
+  {
+   "id": "samaritan-s-purse",
+   "name": "Samaritan's Purse",
+   "aliases": [
+    "Samaritans Purse"
+   ],
+   "link": "https://www.samaritanspurse.org/",
+   "byline": "Volunteers who clear debris, tarp roofs and repair homes, from a Christian relief organization",
+   "can": [
+    "case-management",
+    "cleanup",
+    "emotional-spiritual-care",
+    "rebuild",
+    "volunteers"
+   ],
+   "can_source": "matrix",
+   "logo": "samaritan-s-purse.webp"
+  },
+  {
+   "id": "samu-first-response",
+   "name": "SAMU First Response",
+   "aliases": [
+    "SAMU Foundation"
+   ],
+   "link": "https://samufirstresponse.org",
+   "byline": "Emergency medical care, shelter and humanitarian help",
+   "can": [
+    "health",
+    "sheltering"
+   ],
+   "can_source": "website",
+   "logo": "samu-first-response.webp"
+  },
+  {
+   "id": "save-the-children",
+   "name": "Save the Children",
+   "aliases": [],
+   "link": "https://www.savethechildren.org/",
+   "byline": "Protects and supports children in emergencies, including child-friendly spaces in shelters",
+   "can": [
+    "child-care"
+   ],
+   "can_source": "website",
+   "logo": "save-the-children.webp"
+  },
+  {
+   "id": "southern-baptist-disaster-relief",
+   "name": "Southern Baptist Disaster Relief (Send Relief)",
+   "aliases": [
+    "Southern Baptist Disaster Relief",
+    "Southern Baptist Convention Disaster Relief",
+    "Southern Baptist Disaster Relief-Send Relief",
+    "Send Relief"
+   ],
+   "link": "https://www.namb.net/southern-baptist-disaster-relief/",
+   "byline": "Trained church volunteers who cook meals, clean up damage and offer spiritual care",
+   "can": [
+    "feeding",
+    "cleanup",
+    "emotional-spiritual-care"
+   ],
+   "can_source": "website",
+   "logo": "southern-baptist-disaster-relief.webp"
+  },
+  {
+   "id": "strongward",
+   "name": "Strongward (formerly SBP)",
+   "aliases": [
+    "SBP",
+    "Saint Bernard Project",
+    "St. Bernard Project",
+    "Strongward"
+   ],
+   "link": "https://sbpusa.org/",
+   "byline": "Rebuilds homes and helps communities recover faster after disasters",
+   "can": [
+    "cleanup",
+    "rebuild"
+   ],
+   "can_source": "matrix",
+   "logo": "strongward.webp"
+  },
+  {
+   "id": "team-rubicon",
+   "name": "Team Rubicon",
+   "aliases": [
+    "Team Rubicon (TR)",
+    "Team Rubicon Disaster Response"
+   ],
+   "link": "https://teamrubiconusa.org/",
+   "byline": "Veteran-led volunteers who clear debris, repair homes and provide medical care",
+   "can": [
+    "cleanup",
+    "health",
+    "rebuild",
+    "volunteers"
+   ],
+   "can_source": "matrix",
+   "logo": "team-rubicon.webp"
+  },
+  {
+   "id": "the-salvation-army",
+   "name": "The Salvation Army",
+   "aliases": [
+    "Salvation Army",
+    "Salvation Army Disaster Services"
+   ],
+   "link": "https://disaster.salvationarmyusa.org/",
+   "byline": "Meals, supplies, financial help and emotional and spiritual care after disasters",
+   "can": [
+    "case-management",
+    "donations",
+    "communications",
+    "emotional-spiritual-care",
+    "financial",
+    "feeding",
+    "distribution",
+    "long-term-recovery"
+   ],
+   "can_source": "matrix",
+   "logo": "the-salvation-army.webp"
+  },
+  {
+   "id": "society-of-st-vincent-de-paul-disaster-services",
+   "name": "Society of St. Vincent de Paul Disaster Services",
+   "aliases": [
+    "Disaster Services Corporation",
+    "The Society of St. Vincent de Paul",
+    "Society of St. Vincent de Paul",
+    "Society of St Vincent DePaul",
+    "St Vincent de Paul",
+    "Disaster Services Corporation SVDP-USA"
+   ],
+   "link": "https://www.svdpdisaster.org/",
+   "byline": "Disaster case management and help for families, from emergency to long-term recovery",
+   "can": [
+    "case-management",
+    "financial"
+   ],
+   "can_source": "matrix",
+   "logo": "society-of-st-vincent-de-paul-disaster-services.webp"
+  },
+  {
+   "id": "toolbank-usa",
+   "name": "ToolBank USA",
+   "aliases": [
+    "ToolBank Disaster Services"
+   ],
+   "link": "http://www.toolbank.org/DisasterServices.aspx",
+   "byline": "Lends tools and equipment to volunteer groups for cleanup and rebuilding",
+   "can": [
+    "cleanup",
+    "rebuild"
+   ],
+   "can_source": "matrix",
+   "logo": "toolbank-usa.webp"
+  },
+  {
+   "id": "umr",
+   "name": "UMR (United Mission for Relief and Development)",
+   "aliases": [
+    "UMR",
+    "United Mission for Relief and Development",
+    "UMR-United Mission for Relief and Development"
+   ],
+   "link": "https://umrelief.org/",
+   "byline": "Humanitarian aid and emergency relief in the United States and abroad",
+   "can": [
+    "distribution"
+   ],
+   "can_source": "website",
+   "logo": "umr.webp"
+  },
+  {
+   "id": "united-church-of-christ",
+   "name": "United Church of Christ",
+   "aliases": [],
+   "link": "https://www.ucc.org/disaster",
+   "byline": "Grants, volunteers and long-term recovery support through the church's disaster ministries",
+   "can": [
+    "emotional-spiritual-care",
+    "financial",
+    "long-term-recovery",
+    "rebuild"
+   ],
+   "can_source": "matrix",
+   "logo": "united-church-of-christ.webp"
+  },
+  {
+   "id": "united-methodist-committee-on-relief",
+   "name": "United Methodist Committee on Relief (UMCOR)",
+   "aliases": [
+    "UMCOR",
+    "United Methodist Committee on Relief",
+    "United Methodist Committee on Relief-UMCOR"
+   ],
+   "link": "https://www.umcor.org",
+   "byline": "The humanitarian relief agency of The United Methodist Church",
+   "can": [
+    "case-management",
+    "donations",
+    "cleanup",
+    "emotional-spiritual-care",
+    "financial",
+    "housing",
+    "distribution",
+    "long-term-recovery",
+    "rebuild",
+    "volunteers"
+   ],
+   "can_source": "matrix",
+   "logo": "united-methodist-committee-on-relief.webp"
+  },
+  {
+   "id": "united-policyholders",
+   "name": "United Policyholders",
+   "aliases": [],
+   "link": "https://uphelp.org/",
+   "byline": "Free, independent help with insurance claims and recovery after a disaster",
+   "can": [
+    "long-term-recovery"
+   ],
+   "can_source": "matrix",
+   "logo": "united-policyholders.webp"
+  },
+  {
+   "id": "united-way-worldwide",
+   "name": "United Way Worldwide",
+   "aliases": [
+    "United Way"
+   ],
+   "link": "https://www.unitedway.org/",
+   "byline": "Local United Ways that raise funds, coordinate volunteers and connect people with help, often through 211",
+   "can": [
+    "donations",
+    "financial",
+    "health",
+    "distribution",
+    "long-term-recovery",
+    "volunteers"
+   ],
+   "can_source": "matrix",
+   "logo": "united-way-worldwide.webp"
+  },
+  {
+   "id": "vibrant-emotional-health",
+   "name": "Vibrant Emotional Health",
+   "aliases": [
+    "Disaster Distress Helpline"
+   ],
+   "link": "https://www.vibrant.org/",
+   "byline": "Crisis counseling by phone and text, including the national Disaster Distress Helpline",
+   "can": [
+    "emotional-spiritual-care"
+   ],
+   "can_source": "matrix",
+   "logo": "vibrant-emotional-health.webp"
+  },
+  {
+   "id": "world-renew",
+   "name": "World Renew",
+   "aliases": [],
+   "link": "http://worldrenew.net/disaster-response-services",
+   "byline": "Christian volunteers who help assess needs and rebuild homes over the long term",
+   "can": [
+    "long-term-recovery",
+    "rebuild"
+   ],
+   "can_source": "matrix",
+   "logo": "world-renew.webp"
+  }
+ ]
+}

@@ -6,6 +6,7 @@ import { getImage } from 'astro:assets';
 import DocList from './DocList.astro';
 import NewsList from './NewsList.astro';
 import EventList from './EventList.astro';
+import MemberList from './MemberList.astro';
 import MailchimpForm from '../MailchimpForm.astro';
 import site from '../../lib/site';
 import { findImage, markdown, finishHtml, opensNewTab } from '../../lib/content';
@@ -22,18 +23,9 @@ const { show } = Astro.props;
 const nwsArea = __VOAD_STATE__;
 const tab = (href?: string | null) => (opensNewTab(href) ? { target: '_blank', rel: 'noopener' } : {});
 
-// Members: optional logos (uploaded under src/assets/members), shown small beside the name.
-type Member = { name: string; link?: string | null; logo?: string | null };
-const groups = show === 'members'
-  ? await Promise.all(((members.groups ?? []) as { heading: string; members: Member[] }[]).map(async (g) => ({
-      heading: g.heading,
-      members: await Promise.all((g.members ?? []).map(async (m) => {
-        const source = findImage(m.logo);
-        const logo = source ? await getImage({ src: source, width: 96, format: 'webp' }) : undefined;
-        return { ...m, logo };
-      })),
-    })))
-  : [];
+// Members and local groups: cards with a logo and a line about each (MemberList.astro); gaps filled from the shared directory.
+type Group = { heading?: string; members?: { name: string }[] };
+const groups = (show === 'members' ? members.groups ?? [] : show === 'local_groups' ? data('local-groups').groups ?? [] : []) as Group[];
 
 const years = show === 'minutes' ? meetingsByYear(minutes.meetings ?? []) : [];
 const files = show === 'downloads' ? ((downloads.files ?? []) as { label: string; file?: string; note?: string }[]).map((f) => doc(f.label, f.file, f.note)) : [];
@@ -108,19 +100,15 @@ const dirGroups = show === 'member_directory' ? (() => {
 })() : [];
 const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` : c);
 ---
-{show === 'members' && groups.map((g) => (
+{groups.length > 0 && <MemberList groups={groups} />}
+
+{show === 'local_groups' && members.groups?.length > 0 && (
   <>
-    <h2>{g.heading}</h2>
-    <ul class="member-grid">
-      {g.members.map((m) => (
-        <li>
-          {m.logo && <img class="logo" src={m.logo.src} alt="" width="48" height="48" loading="lazy" />}
-          {m.link ? <a href={m.link} {...tab(m.link)}>{m.name}{opensNewTab(m.link) && <span class="visually-hidden"> (opens in a new tab)</span>}</a> : m.name}
-        </li>
-      ))}
-    </ul>
+    <h2 class="org-members-heading" id="members">Our member organizations</h2>
+    <p>These statewide and national organizations work across the state, and help wherever they are needed.</p>
+    <MemberList groups={(members.groups as Group[]).map((g, i) => (i ? g : { ...g, heading: '' }))} />
   </>
-))}
+)}
 
 {show === 'member_documents' && (memberDocs.length ? <DocList docs={memberDocs} /> : <p>There are no members-only documents yet.</p>)}
 

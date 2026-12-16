@@ -8,6 +8,7 @@ const entry = (collection: string, name: string) => `/collections/${collection}/
 // What a page shows after its text lives in a list, not in the page, so the button offers that too.
 const LISTS: Record<string, EditLink> = {
   members: { label: 'Edit the member list', to: entry('lists', 'members') },
+  local_groups: { label: 'Edit the local groups', to: entry('lists', 'local_groups') },
   leadership: { label: 'Edit the leadership list', to: entry('lists', 'leadership') },
   minutes: { label: 'Edit the meeting minutes', to: entry('lists', 'minutes') },
   downloads: { label: 'Edit the downloads', to: entry('lists', 'downloads') },

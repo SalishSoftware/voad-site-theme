@@ -1,0 +1,66 @@
+---
+// Organizations as cards with a logo and a line about each, in as many columns as fit. Long lists get search, a filter by what
+// members do, and grouping (public/js/member-list.js). Without JavaScript the whole list shows.
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { findImage, opensNewTab } from '../../lib/content';
+import { CATEGORIES, categoryLabel } from '../../lib/network.mjs';
+import { fillMember, initials, makeOrgFinder } from '../../lib/orgs.mjs';
+import shared from '../../data/orgs.json';
+
+type Member = { name: string; link?: string | null; logo?: string | null; byline?: string | null; can?: string[] | null; area?: string | null };
+interface Props { groups: { heading?: string; members?: Member[] }[]; note?: string; tools?: boolean }
+const { groups, tools = true } = Astro.props;
+
+const pictures = import.meta.glob<{ default: ImageMetadata }>('../../assets/orgs/*.webp', { eager: true });
+const sharedLogo = (f: string) => (f ? pictures[`../../assets/orgs/${f}`]?.default : undefined);
+const find = makeOrgFinder(shared.organizations);
+
+const lists = await Promise.all(groups.map(async (g) => ({
+  heading: g.heading,
+  members: await Promise.all((g.members ?? []).filter((m) => m?.name).map(async (raw) => {
+    const m = fillMember(raw, find);
+    const source = findImage(m.logo) ?? sharedLogo(m.sharedLogo);
+    const logo = source ? await getImage({ src: source, width: Math.min(source.width, 240), format: 'webp' }) : undefined;
+    return { ...m, logo, can: m.can.filter((c: string) => CATEGORIES.some((x) => x.id === c)) };
+  })),
+})));
+const all = lists.flatMap((l) => l.members);
+const cats = CATEGORIES.filter((c) => all.some((m) => m.can.includes(c.id)));
+const withTools = tools && all.length >= 12;
+// A filter is only fair when most of the list says what it does.
+const withCats = cats.length > 1 && all.filter((m) => m.can.length).length >= all.length / 2;
+---
+<div class="org-list" data-org-list>
+  {withTools && (
+    <form class="org-tools" role="search" aria-label="Find an organization" hidden>
+      <label>Search<input type="search" name="q" autocomplete="off" placeholder="Name or type of help" /></label>
+      {withCats && (
+        <>
+          <label>What they do<select name="cat"><option value="">Everything</option>{cats.map((c) => <option value={c.id}>{c.label}</option>)}</select></label>
+          <label>Show<select name="view"><option value="az">A to Z</option><option value="cat">Grouped by what they do</option></select></label>
+        </>
+      )}
+      <p class="org-count" role="status"></p>
+    </form>
+  )}
+  {lists.map((l) => (
+    <section class="org-group">
+      {l.heading && <h2>{l.heading}</h2>}
+      <ul class="org-grid">
+        {l.members.map((m) => (
+          <li class="org-card" data-name={m.name} data-can={m.can.join(' ')}>
+            <span class="org-logo" aria-hidden="true">{m.logo ? <img src={m.logo.src} alt="" width={m.logo.attributes.width} height={m.logo.attributes.height} loading="lazy" decoding="async" /> : <span class="org-initials">{initials(m.name)}</span>}</span>
+            <div class="org-text">
+              <h3>{m.link ? <a href={m.link} {...(opensNewTab(m.link) ? { target: '_blank', rel: 'noopener' } : {})}>{m.name}{opensNewTab(m.link) && <span class="visually-hidden"> (opens in a new tab)</span>}</a> : m.name}</h3>
+              {m.area && <p class="org-area">{m.area}</p>}
+              {m.byline && <p>{m.byline}</p>}
+              {m.can.length > 0 && <div class="org-can"><span class="visually-hidden">Can help with: </span>{(m.can.length > 5 ? m.can.slice(0, 4) : m.can).map(categoryLabel).join(' · ')}{m.can.length > 5 && <details><summary> and {m.can.length - 4} more</summary>{` · ${m.can.slice(4).map(categoryLabel).join(' · ')}`}</details>}</div>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  {withTools && <script is:inline src="/js/member-list.js" defer></script>}
+</div>

@@ -156,6 +156,7 @@ collections:
         required: false
         options:
           - { label: Member list, value: members }
+          - { label: Local groups and member list, value: local_groups }
           - { label: Leadership, value: leadership }
           - { label: Meeting minutes, value: minutes }
           - { label: Downloads, value: downloads }
@@ -244,7 +245,34 @@ collections:
                 fields:
                   - { name: name, label: Name, widget: string }
                   - { name: link, label: Website, widget: string, required: false, pattern: ['^(https?://\S+)?$', "A full web address starting with https://"] }
-                  - { name: logo, label: Logo, widget: image, required: false, media_folder: /src/assets/members, public_folder: /src/assets/members, hint: "Optional. Shown small beside the name." }
+                  - { name: logo, label: Logo, widget: image, required: false, media_folder: /src/assets/members, public_folder: /src/assets/members, hint: "Optional. National VOAD's member organizations get their logo by themselves; add one here to replace it." }
+                  - { name: byline, label: One line about them, widget: string, required: false, hint: "Optional, up to about 90 characters. National VOAD's member organizations get one by themselves." }
+                  - { name: can, label: What they do, widget: select, multiple: true, required: false, options: %%CATEGORY_OPTIONS%%, hint: "Optional. Visitors can filter a long list by this." }
+      - name: local_groups
+        label: Local groups (COADs, recovery groups)
+        file: src/data/local-groups.json
+        format: json
+        fields:
+          - name: groups
+            label: Areas
+            label_singular: area
+            widget: list
+            summary: "{{fields.heading}}"
+            hint: "Shown on the page set to show Local groups, above your member list."
+            fields:
+              - { name: heading, label: Heading, widget: string }
+              - name: members
+                label: Groups
+                label_singular: group
+                widget: list
+                collapsed: true
+                summary: "{{fields.name}}"
+                fields:
+                  - { name: name, label: Name, widget: string }
+                  - { name: area, label: Area served, widget: string, required: false }
+                  - { name: link, label: Website, widget: string, required: false, pattern: ['^(https?://\S+)?$', "A full web address starting with https://"] }
+                  - { name: byline, label: One line about them, widget: string, required: false }
+                  - { name: logo, label: Logo, widget: image, required: false, media_folder: /src/assets/members, public_folder: /src/assets/members }
       # Members area (0.16.0): who may sign in to /members/, and the people shown in its directory. Never shown on the public site.
       - name: member_people
         label: Members area - people

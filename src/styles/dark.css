@@ -82,3 +82,7 @@
 :root[data-theme="dark"] .level-monitoring { background: var(--d-warn-bg); color: var(--d-warn-ink); }
 :root[data-theme="dark"] .level-activated { background: #b3261e; color: #fff; }
 :root[data-theme="dark"] .tile.none { background: #4a5263; }
+
+/* Organization cards (0.25.0). The logo tile stays white. */
+:root[data-theme="dark"] .org-card { background: var(--d-surface); }
+:root[data-theme="dark"] .org-tools :is(input, select) { background: var(--d-surface); color: inherit; }

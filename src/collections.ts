@@ -35,7 +35,7 @@ const principles = z.object({ heading: text, items: z.array(z.object({ heading: 
 const band = z.object({ heading: text, text, buttons }).nullish();
 
 // What a page shows after its text: one of the site's lists, or a form.
-export const SHOWS = ['members', 'leadership', 'minutes', 'downloads', 'calendar', 'updates', 'news', 'capabilities', 'incidents', 'network', 'states', 'state_directory', 'network_events', 'exercise', 'member_directory', 'member_documents', 'needs_board', 'contact_form', 'membership_form'] as const;
+export const SHOWS = ['members', 'local_groups', 'leadership', 'minutes', 'downloads', 'calendar', 'updates', 'news', 'capabilities', 'incidents', 'network', 'states', 'state_directory', 'network_events', 'exercise', 'member_directory', 'member_documents', 'needs_board', 'contact_form', 'membership_form'] as const;
 
 const pageSchema = z.object({
     title: z.string(),

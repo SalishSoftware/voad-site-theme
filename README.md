@@ -289,6 +289,17 @@ Two more lists a page can show (*Show after the text*), for National and any reg
   missing, `states.json`. The CSP's `connect-src` allows `https://*.voad.net`; a feed on another host needs a copy of
   `public/_headers` in the site. A site on the platform is added by one line in `feeds`.
 
+## Member and local group cards (0.25.0)
+
+- `show: members` (`src/data/members.json`) and `show: local_groups` (`src/data/local-groups.json`, then the member list) draw
+  cards with a logo, one line and what each organization does: one column on a phone, four on a wide screen (`MemberList.astro`).
+- **Shared directory:** `src/data/orgs.json` and `src/assets/orgs/` hold National VOAD's 81 member organizations. A member listed by
+  name alone gets its logo, line, website and services from there (`src/lib/orgs.mjs`). A chapter ("American Red Cross of Illinois")
+  gets only the logo and line. Whatever a site types in its own list wins. Correct a shared entry here, not in each state.
+- Lists of 12 or more get a search box; when at least half the members say what they do, also a filter and "Grouped by what they
+  do" (`public/js/member-list.js`; choices stay in the address, e.g. `?cat=feeding`). Without JavaScript the whole list shows.
+- The logos belong to the organizations and are not covered by this repo's MIT license.
+
 ## Members area and member directory (0.16.0)
 
 A lower role than editor: a **member** signs in with an emailed code (the same flow, limits and expiry as editors), can open the pages and documents under `/members/` and the member directory, and cannot edit the site or see Site tools. Editors and admins are members too. It is **off unless the site's `wrangler.jsonc` has a `MEMBERS` var**, so sites that don't turn it on are unchanged.

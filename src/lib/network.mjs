@@ -20,6 +20,7 @@ export const CATEGORIES = [
   { id: 'communications', label: 'Communications and connectivity' },
   { id: 'legal', label: 'Legal aid' },
   { id: 'housing', label: 'Housing' },
+  { id: 'financial', label: 'Financial assistance' },
   { id: 'long-term-recovery', label: 'Long-term recovery groups' },
 ];
 
