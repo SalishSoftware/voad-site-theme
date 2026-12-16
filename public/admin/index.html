@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script src="/admin/nav.js" defer></script>
 <script src="/admin/edit/status-toast.js" defer></script>
+<script src="/admin/tour.js" defer></script>
 <script>
   // Old editor links (/admin/#/collections/...) still open the editor.
   if (location.hash.startsWith('#/')) location.replace('/admin/edit/' + location.hash);
@@ -137,6 +138,7 @@ tr.later { display: none; }
   <section>
   <h3>Help</h3>
   <ul>
+    <li><a href="/admin/?tour" id="tour-start" data-guide="/admin/docs/editing-guide/"><b>Take the tour</b><span>Two minutes: what each part of Site tools is for.</span></a></li>
     <li><a href="/admin/docs/editing-guide/"><b>How to edit</b><span>Step-by-step guide: pages, pictures, Site Settings, fixing mistakes.</span></a></li>
     <li><a href="/admin/activation/"><b>Activation banner</b><span>Put a Monitoring or Activated bar across the top of every page, at once.</span></a></li>
     %%SITE_STATUS_ITEM%%

@@ -1,0 +1,47 @@
+{
+  "$comment": "The welcome tour on Site tools (public/admin/tour.js). Each step: title, text (one string, or a list of paragraphs), target (a CSS selector on /admin/; leave it out for a box in the middle of the window) an optional link { href, label }, opened in a new tab, and an optional demo_text, used instead of text where the editor is a demo with saving off. A step whose target isn't on this site's page is left out. A site adds its own steps in src/data/tour.json ({ \"steps\": [...] }); they come before the last step. Raise version only when everyone should see the tour again.",
+  "version": 1,
+  "steps": [
+    {
+      "title": "Welcome to Site tools",
+      "text": ["This is where you look after the %%SITE_NAME%% website. Visitors don't see these pages.", "The tour takes about two minutes. You can leave at any point and start it again later."]
+    },
+    {
+      "target": "section.edit",
+      "title": "Change the words on a page",
+      "text": ["Open the editor, choose Fixed pages or Your own pages, pick a page, change it and press Save. The change is usually live in a minute or two.", "Every save is kept, so a mistake can always be undone."],
+      "demo_text": ["Open the editor demo, choose Fixed pages or Your own pages, pick a page and change it. Saving is turned off on this site for now, so try anything: nothing on the site changes.", "Once saving is on, a change is usually live in a minute or two, and every save is kept so mistakes can be undone."],
+      "link": { "href": "/admin/docs/editing-guide/", "label": "Open the step-by-step guide" }
+    },
+    {
+      "target": "section.edit",
+      "title": "Events, members and leaders are lists",
+      "text": ["In the editor, Lists holds what repeats: events, members, leadership, meeting minutes and downloads. Change the list once and every page that shows it follows.", "The Leadership list also says who may edit this site, so keep it current when officers change."]
+    },
+    {
+      "target": "section.edit",
+      "title": "Contact details and menus",
+      "text": "Site Settings, also in the editor, holds the address, email and phone number shown across the site, and the menus. Fix a contact detail there, not page by page."
+    },
+    {
+      "target": ".health",
+      "title": "Is everything working?",
+      "text": ["Green means fine. Amber means something to fix when you have time, such as a broken link. Red means your last save did not publish.", "If a save doesn't publish, visitors still see the version before it. Nothing breaks."]
+    },
+    {
+      "target": "a[href='/admin/forms/']",
+      "title": "What people send you",
+      "text": "Answers to the site's own forms are kept here, and you can download them as a spreadsheet. Each one is also emailed to the address set for that form, under Lists, then Forms, in the editor."
+    },
+    {
+      "target": "a[href='/admin/activation/']",
+      "title": "When a disaster happens",
+      "text": "This puts a Monitoring or Activated bar across the top of every page within a minute or so, without opening the editor."
+    },
+    {
+      "target": "#tour-start",
+      "title": "If you get stuck",
+      "text": ["Email webmaster@voad.net. A question is never a bother.", "To see this tour again, choose Take the tour, here in the Help list."]
+    }
+  ]
+}

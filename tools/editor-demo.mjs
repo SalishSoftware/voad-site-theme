@@ -55,5 +55,9 @@ export function writeEditorDemo({ root, out, name }) {
     .replace('<h2>Edit the site</h2>', '<h2>Try the editor</h2>')
     .replace(/<p>Pages, members, minutes, FYSA updates and Site Settings\. Sign in with GitHub\.<\/p>/, '<p>Pages, members, minutes, FYSA updates and Site Settings, with your own content. <b>Saving is not turned on yet:</b> changes stay in your browser and nothing on the site changes.</p>')
     .replace('>Open the editor</a>', '>Open the editor demo</a>'));
+  // The welcome tour must not promise that Save publishes.
+  const tourFile = join(out, 'admin', 'tour.json'), tour = JSON.parse(readFileSync(tourFile, 'utf8'));
+  for (const step of tour.steps) if (step.demo_text) step.text = step.demo_text;
+  writeFileSync(tourFile, JSON.stringify(tour, null, 2));
   return files.length;
 }

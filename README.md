@@ -195,6 +195,14 @@ site's files, so it changes without a publish. Every page has an empty `#activat
 and shows the bar above the header. Saves (`POST /admin/activation.json`, signed-in editors only, same
 origin only) record who and when; the page lists the last 20 changes.
 
+## Welcome tour (0.20.0)
+
+Site tools opens with a short guided tour the first time someone visits it in a browser; Help > Take the tour
+(or `/admin/?tour`) replays it. The words are in `public/admin/tour.json` (title, text, the element to point at, an
+optional link), so the tour changes without code. A site adds its own steps in `src/data/tour.json`
+(`{ "steps": [{ "title": "...", "text": "...", "target": "css selector" }] }`); they come before the last step. A step whose
+target isn't on the page is left out. Raise `version` to show everyone the tour again. "Seen" is kept per browser, not per person.
+
 ## National shared pages (0.10.0)
 
 With `national: true`, every build pulls National VOAD's own repo (SalishSoftware/nvoad-shared: `national.json`,

@@ -118,10 +118,21 @@ export default function voad(o) {
     .replace(/^[ \t]*%%ROBOTS_HEADER%%\r?\n/m, preview ? '  X-Robots-Tag: noindex, nofollow\n' : '')
     .replace(/%%([A-Z0-9_]+)%%/g, (m, k) => values()[k] ?? m);
 
+  // The welcome tour (0.20.0): the site's own steps (src/data/tour.json) go before the theme's last step.
+  const withSiteSteps = (text) => {
+    const own = join(root, 'src/data/tour.json');
+    if (!existsSync(own)) return text;
+    const tour = JSON.parse(text), { steps } = JSON.parse(readFileSync(own, 'utf8'));
+    if (!Array.isArray(steps) || steps.some((s) => !s?.title || !s?.text)) throw new Error('src/data/tour.json: needs "steps", a list where each step has a title and text');
+    tour.steps.splice(-1, 0, ...steps);
+    return JSON.stringify(tour, null, 2);
+  };
+
   /** Theme file contents as served for this site, or undefined when the site has its own copy. */
   const themeFile = (rel) => {
     if (existsSync(join(root, 'public', rel))) return undefined;
     const path = join(THEME_PUBLIC, rel);
+    if (rel === 'admin/tour.json') return withSiteSteps(fill(readFileSync(path, 'utf8')));
     if (existsSync(path)) return TEXT.has(extname(rel)) ? fill(readFileSync(path, 'utf8')) : readFileSync(path);
     if (rel.startsWith('admin/') && !rel.includes('..')) {
       const sveltia = join(SVELTIA, rel.slice('admin/'.length));
