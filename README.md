@@ -74,6 +74,7 @@ After changing the theme, run `npm install` in the site again (or copy the chang
 | `turnstile` | Turnstile sitekey for the site's own forms; the Worker then needs the secret `TURNSTILE_SECRET` |
 | `redirects` | Old addresses: `[from, to, status]` |
 | `papers` | The site's own papers in `public/admin/docs/`, listed on Site tools: `{ path, title, blurb, nav }` |
+| `credit` | "Site by Vashon Software" in the footer: on by default; `false` leaves it out |
 | `analytics` | Cloudflare Web Analytics token (cookieless) |
 | `national` | National VOAD's shared pages: `true` (SalishSoftware/nvoad-shared), or `{ repo, ref, dir }` (below) |
 | `state` | Two-letter state or territory code for the live weather alerts on the incidents page; default: the `<st>` of an `<st>.voad.net` address. None means no alerts (National) |

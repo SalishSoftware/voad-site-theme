@@ -224,6 +224,8 @@ details.event-details summary { cursor: pointer; color: var(--blue); }
 .footer-nav a { text-decoration: none; }
 .footer-nav a:hover { text-decoration: underline; }
 .footer-bottom { background: #1a2459; color: #aeb6dd; font-size: .88rem; padding: 1rem 0; }
+.footer-bottom a { color: inherit; }
+.footer-bottom .container { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1.5rem; }
 
 @media print {
   .site-header, .alert-bar, .site-footer, .nav-toggle { display: none; }

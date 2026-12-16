@@ -179,7 +179,7 @@ const translateUrl = (c: string) => `https://translate.google.com/translate?sl=e
         </div>
       </div>
       <div class="footer-bottom">
-        <div class="container">© {new Date().getFullYear()} {site.title}. {site.footer_motto}</div>
+        <div class="container">© {new Date().getFullYear()} {site.title}. {site.footer_motto}{__VOAD_CREDIT__ && <span class="site-credit">Site by <a href="https://vashonsoftware.com/">Vashon Software</a></span>}</div>
       </div>
     </footer>
     <script is:inline src="/js/site.js" defer></script>
