@@ -280,6 +280,17 @@ details.event-details summary { cursor: pointer; color: var(--blue); }
 .lang-note { margin: .5rem 0 0; color: var(--muted); font-size: .85rem; line-height: 1.4; }
 @media (min-width: 1100px) { .site-nav { order: 1; margin-left: auto; } .header-tools { order: 2; margin-left: 0; } }
 @media (min-width: 1100px) { .brand { flex: 0 1 230px; min-width: 180px; } .brand img { max-width: 100%; height: auto; } }
+/* Desktop menu: never wider than the window, however many items a site has. The header grows past the page column only as far
+   as the menu needs (to 1440px), then the logo narrows, then the menu wraps to a second row (open submenus stay above it). */
+@media (min-width: 1100px) {
+  .header-inner { width: fit-content; min-width: min(100%, var(--max)); max-width: min(100%, 1440px); }
+  .brand { flex-shrink: 1000; }
+  .site-nav { flex: 0 1 auto; min-width: 0; }
+  .site-nav > ul { flex-wrap: wrap; justify-content: flex-end; }
+  .site-nav li ul { z-index: 2; }
+  .header-tools { flex: none; }
+}
+@media (min-width: 1100px) and (max-width: 1439px) { .header-inner { gap: .75rem; } .site-nav > ul > li > a { padding-inline: .45rem; } }
 @media print { .header-tools { display: none; } }
 
 /* Search page (/js/search.js; index built by Pagefind) */
