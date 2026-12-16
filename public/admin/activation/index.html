@@ -17,8 +17,9 @@ form { display: grid; gap: 16px; background: var(--panel); border: 1px solid var
 fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
 legend, label { font-weight: 700; }
 label.choice { font-weight: 400; display: flex; gap: 8px; align-items: baseline; }
+label.choice > input { flex: none; margin: 0; }
 label.choice b { min-width: 7rem; }
-label > input, label > textarea { display: block; width: 100%; margin-top: 4px; font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--fg); }
+label:not(.choice) > input, label:not(.choice) > textarea { display: block; width: 100%; margin-top: 4px; font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--fg); }
 .help { font-weight: 400; color: var(--muted); font-size: .9rem; }
 button[type=submit] { justify-self: start; font: inherit; font-weight: 700; padding: 8px 18px; border: 0; border-radius: 4px; background: var(--accent); color: #fff; cursor: pointer; }
 button[disabled] { opacity: .6; cursor: progress; }
@@ -36,7 +37,7 @@ td, th { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); 
 <body>
 <main>
   <h1>Activation banner</h1>
-  <p class="sub">A coloured bar across the top of every page of the site, for when %%SITE_NAME%% is monitoring a disaster or has activated. It changes on the site within a minute, with no publishing. Set it back to <b>No banner</b> when it's over, or give it an end time.</p>
+  <p class="sub">A colored bar across the top of every page of the site, for when %%SITE_NAME%% is monitoring a disaster or has activated. It changes on the site within a minute, with no publishing. Set it back to <b>No banner</b> when it's over, or give it an end time.</p>
   <form id="f">
     <fieldset>
       <legend>Level</legend>
