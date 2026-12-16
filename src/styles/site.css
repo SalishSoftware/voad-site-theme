@@ -387,6 +387,15 @@ main .wide-text > :first-child { margin-top: 0; }
 .nws-instruction p { margin: .3rem 0; }
 .nws-meta { font-size: .85rem; }
 .nws-other > summary { cursor: pointer; margin: .6rem 0 .2rem; font-weight: 600; }
+/* Open shelters, wildfires and federal declarations, same page (public/js/live-feeds.js). */
+.live-feed { border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem 1.2rem; margin: 1.6rem 0; }
+.live-feed h2 { margin: .2rem 0 .4rem; }
+.live-feed ul { list-style: none; margin: .4rem 0; padding: 0; }
+.live-feed li { border-left: 5px solid var(--line); padding: .2rem 0 .2rem .8rem; margin: .6rem 0; }
+.live-status, .live-source, .live-line { color: var(--muted); }
+.live-line { display: block; font-size: .95rem; overflow-wrap: anywhere; }
+.live-source { font-size: .85rem; margin-bottom: .2rem; }
+.live-more > summary { cursor: pointer; margin: .6rem 0 .2rem; font-weight: 600; }
 .incident-needs ul { display: inline-flex; flex-wrap: wrap; gap: .3rem; list-style: none; padding: 0; margin: 0 0 0 .3rem; }
 .incident-needs li { background: #fde8e8; color: #8a1c1c; border-radius: 99px; padding: .05rem .6rem; font-size: .9rem; }
 .incident-archive { margin-top: 2rem; }

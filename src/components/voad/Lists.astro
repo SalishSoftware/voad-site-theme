@@ -11,7 +11,7 @@ import site from '../../lib/site';
 import { findImage, markdown, finishHtml, opensNewTab } from '../../lib/content';
 import { doc, meetingsByYear } from '../../lib/voad';
 import { data } from '../../lib/data';
-import { STATES } from '../../lib/nws.mjs';
+import { STATES, LIVE_FEEDS as liveFeeds } from '../../lib/nws.mjs';
 import { CATEGORIES, publicCapabilities, incidents as incidentList, categoryLabel, reachLabel, statusLabel } from '../../lib/network.mjs';
 
 const members = data('members'), leadership = data('leadership'), minutes = data('minutes'), downloads = data('downloads');
@@ -254,12 +254,22 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
         {i.updated && <p class="update-date">Updated {i.updated}</p>}
       </article>
     )) : <p>No active incidents.</p>}
+    {nwsArea && liveFeeds.map((f) => (
+      <section class="live-feed" data-feed={f.feed} data-area={nwsArea} aria-labelledby={`live-${f.feed}-h`}>
+        <h2 id={`live-${f.feed}-h`}>{f.title} {STATES[nwsArea]}</h2>
+        <p class="live-status" role="status">Loading the current list from {f.by}…</p>
+        <div class="live-list"></div>
+        <p class="live-source">Live from <a href={f.href} target="_blank" rel="noopener">{f.by}</a>. {f.note}{f.also && <> <a href={f.also[1]} target="_blank" rel="noopener">{f.also[0]}</a>.</>}</p>
+        <noscript><p>This list needs JavaScript. See <a href={f.href}>{f.by}</a>.</p></noscript>
+      </section>
+    ))}
     {closedIncidents.length > 0 && (
       <details class="incident-archive"><summary>Past incidents ({closedIncidents.length})</summary>
         <ul>{closedIncidents.map((i) => <li id={i.id}><b>{i.exercise ? `EXERCISE: ${i.name}` : i.name}</b> {i.started}{i.ended && `–${i.ended}`}{i.area && ` · ${i.area}`}{i.link && <> · <a href={i.link} {...tab(i.link)}>more</a></>}</li>)}</ul>
       </details>
     )}
     {nwsArea && <script is:inline src="/js/nws-alerts.js" type="module"></script>}
+    {nwsArea && <script is:inline src="/js/live-feeds.js" type="module"></script>}
   </>
 )}
 

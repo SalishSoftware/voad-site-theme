@@ -170,6 +170,9 @@
 :where([data-skin]) .nws-alert.nws-warning { border-left-color: var(--sk-warn-line); }
 :where([data-skin]) .nws-alert.nws-watch { border-left-color: var(--sk-link); }
 :where([data-skin]) .nws-instruction { background: var(--sk-tint); border-radius: var(--sk-radius); }
+:where([data-skin]) .live-feed { border: var(--sk-border) solid var(--sk-line); border-radius: var(--sk-radius); background: var(--sk-surface, #fff); box-shadow: var(--sk-shadow); }
+:where([data-skin]) .live-feed li { border-left-color: var(--sk-line); }
+:where([data-skin]) .live-status, :where([data-skin]) .live-source, :where([data-skin]) .live-line { color: var(--sk-muted); }
 
 /* ---- National shared pages note, partner and integration blocks, network feed embeds ---- */
 :where([data-skin]) .owner-note { background: var(--sk-tint); color: var(--sk-ink); border-left: 4px solid var(--sk-accent); border-radius: 0 var(--sk-radius) var(--sk-radius) 0; }

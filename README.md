@@ -231,6 +231,16 @@ visitor's browser reads `https://api.weather.gov/alerts/active?area=<ST>` (publi
 `<st>.voad.net` address (`src/lib/nws.mjs`); all 50 states, DC and the five territories work. Without a state code
 (National) the section is left out. Script: `public/js/nws-alerts.js`.
 
+## Shelters, wildfires and declarations (0.19.0)
+
+Below the VOAD's own incidents, the same page lists, for the same state: **open shelters** (FEMA National Shelter
+System), **wildfires not yet contained** (National Interagency Fire Center; prescribed burns left out) and **federal
+disaster declarations** of the past 12 months (OpenFEMA, one entry per disaster, with the Individual Assistance
+deadline when there is one). Read by the visitor's browser, no key, refreshed every 15 minutes; each section shows its
+source and when it was checked, and a feed that fails says so rather than showing "none". Hosts in the CSP's
+`connect-src`: `gis.fema.gov`, `services3.arcgis.com`, `www.fema.gov`. Script: `public/js/live-feeds.js`; titles and
+source links: `src/lib/nws.mjs` (`LIVE_FEEDS`).
+
 ## Light and dark mode, search everywhere (0.14.0)
 
 Every page follows the visitor's device setting (`prefers-color-scheme`); a sun/moon switch in the header overrides

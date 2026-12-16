@@ -23,3 +23,13 @@ export function stateCode(option, site) {
   if (option && !STATES[code]) throw new Error(`voad(): state "${option}" is not a state or territory code (e.g. 'WA')`);
   return STATES[code] ? code : null;
 }
+
+/** The other live lists on the incidents page (read by public/js/live-feeds.js), in page order. `title` is followed by the state's name. */
+export const LIVE_FEEDS = [
+  { feed: 'shelters', title: 'Open shelters in', by: 'the FEMA National Shelter System', href: 'https://gis.fema.gov/arcgis/rest/services/NSS/OpenShelters/MapServer/0',
+    note: 'Check with the shelter or local emergency managers before you travel. You can also call 211 or use the', also: ['Red Cross shelter finder', 'https://www.redcross.org/get-help/disaster-relief-and-recovery-services/find-an-open-shelter.html'] },
+  { feed: 'wildfires', title: 'Wildfires in', by: 'the National Interagency Fire Center', href: 'https://data-nifc.opendata.arcgis.com/',
+    note: 'Reported fires only; prescribed burns are left out. For evacuation orders, follow local emergency managers.' },
+  { feed: 'declarations', title: 'Federal disaster declarations for', by: 'OpenFEMA', href: 'https://www.fema.gov/disaster/declarations',
+    note: 'This product uses the FEMA OpenFEMA API, but is not endorsed by FEMA. People affected can apply at', also: ['DisasterAssistance.gov', 'https://www.disasterassistance.gov/'] },
+];
