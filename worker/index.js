@@ -8,6 +8,7 @@ import { receiveForm, listAnswers } from './forms.js';
 import { serveEvents, serveEventsJson } from './events.js';
 import { checkSites, siteStatusReport } from './site-status.js';
 import { publicActivation, adminActivation } from './activation.js';
+import { needsOn, publicNeeds, memberNeeds } from './needs.js';
 
 export default {
   async fetch(request, env, ctx) {
@@ -19,6 +20,16 @@ export default {
     if (pathname === '/api/events') return lockDown(await serveEvents(request, env, ctx));
     if (pathname === '/api/events.json') return lockDown(await serveEventsJson(request, env, ctx));
     if (pathname === '/api/activation') return lockDown(await publicActivation(request, env, ctx));
+    // Needs board (0.24.0): only when the site has a NEEDS var ("exercise" or "live"); worker/needs.js decides who sees what.
+    if (needsOn(env)) {
+      const broken = (e) => { console.error('Needs board', e); return Response.json({ ok: false, message: 'The needs board is not available just now. Please try again.' }, { status: 503 }); };
+      if (pathname === '/api/needs') return lockDown(await publicNeeds(request, env, ctx).catch(broken));
+      if (pathname === '/api/members/needs') {
+        const who = await memberSession(request, env);
+        if (!who) return lockDown(Response.json({ ok: false, message: 'Sign in to see this.' }, { status: 401 }));
+        return lockDown(await memberNeeds(request, env, ctx, { siteName: SITE_NAME, who }).catch(broken));
+      }
+    }
     // Members area (0.16.0): only when the site has a MEMBERS var (voad-roster sync writes it). Gated here, never by page script.
     if (env.MEMBERS !== undefined) {
       if (pathname.startsWith('/api/members/')) {

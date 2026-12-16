@@ -300,6 +300,21 @@ A lower role than editor: a **member** signs in with an emailed code (the same f
 - **Sessions and codes** use their own signing prefixes: a member code or cookie never opens `/admin` or the editor's GitHub calls, and an editor code does not sign in a member.
 - The public demo editor (`editor: 'demo'`) is seeded with member names and roles only, never emails or phones.
 
+## Needs board (0.24.0)
+
+A members page (`path: members/needs`, `show: needs_board`) where a coordinator enters what families need after a disaster, member organizations claim a need, and mark it handled or release it. The public incidents page lists the open needs under each incident (`/js/needs-public.js`). Code: `worker/needs.js`; tests: `npm test`.
+
+- **Off unless** `wrangler.jsonc` has the var `NEEDS`, plus `MEMBERS` (members area on) and the `FORMS_DB` D1 binding (tables `needs`, `needs_log`, made on first use).
+- **`"NEEDS": "exercise"`**: practice only. The Worker takes needs only for incidents marked Exercise, and refuses phone numbers other than 555-0100 to 555-0199 and emails other than example.com/.org/.net. `src/data/needs-exercise.json` (`needs`: `incident`, `kinds`, `summary`, `area`, `households`, `people`, `urgent`, `details`, `contact`, `source`) loads when the board is empty, and a coordinator can start over. **`"NEEDS": "live"`**: real needs, only for incidents that are not exercises; exercise needs don't show.
+- **Who sees what:** everyone: kind of help, summary, area, counts, status. Signed-in members: also the details and who claimed it. Only coordinators and the organization holding the claim: the family's contact and who reported it. An organization is matched by its name in the members list, so colleagues share a claim; someone with no organization holds it alone.
+- **Coordinators** are ticked in Lists > Members area - people (`needs_coordinator`). Being a site editor or admin is not enough.
+- Each kind of help becomes its own need, so different organizations can each take one. A contact can be saved only with the family's agreement ticked, and is erased 30 days after the need is handled or withdrawn (at the next visit to the board).
+- Claim, release and handled email the coordinators (never with the contact). `NEEDS_NOTIFY_TO` sends those to another address instead, while trying it out. `needs_log` keeps who did what.
+
+## Search engines and security contact (0.24.0)
+
+The home page carries structured data: `NGO` on a live site, only `WebSite` on a preview or a proposed design. Every site serves `/.well-known/security.txt` (contact webmaster@voad.net; the expiry date moves with each publish).
+
 ## Exercise center (0.18.0)
 
 Page setting `show: exercise` gives a practice page for one or more made-up incidents at once (`src/data/exercises.json`: `feeds`, the state feeds that supply organizations, and `scenarios`, each with `states`, `requests`, timed `injects` that can add requests, and discussion `questions`; `need` uses the capability ids). Trainees offer organizations against requests, release developments and download a log. `?load=all` or `?load=id,id` opens with incidents loaded. Everything is kept in the visitor's own browser; nothing is sent or shared between computers. Beside it, marked as real, are NWS alerts, FEMA open shelters and declarations, and NIFC wildfires for the same states (`/js/exercise.js`; hosts in the CSP's `connect-src`).

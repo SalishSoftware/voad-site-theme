@@ -124,6 +124,15 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
 
 {show === 'member_documents' && (memberDocs.length ? <DocList docs={memberDocs} /> : <p>There are no members-only documents yet.</p>)}
 
+{show === 'needs_board' && (
+  <>
+    <div id="needs-app" class="needs" data-endpoint="/api/members/needs"><p class="needs-status" role="status">Loading the needs board…</p></div>
+    <noscript><p>The needs board needs JavaScript.</p></noscript>
+    <script type="application/json" id="needs-kinds" set:html={JSON.stringify(CATEGORIES).replace(/</g, '\\u003c')}></script>
+    <script is:inline src="/js/needs.js" defer></script>
+  </>
+)}
+
 {show === 'member_directory' && (
   <>
     <section class="member-people" id="member-people" data-endpoint="/api/members/people" aria-labelledby="people-h">
@@ -250,6 +259,7 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
         {i.needs.length > 0 && (
           <div class="incident-needs"><b>Help needed:</b> <ul>{i.needs.map((n) => <li>{categoryLabel(n)}</li>)}</ul>{i.needs_note && <p>{i.needs_note}</p>}</div>
         )}
+        {__VOAD_MEMBERS__ && <div class="needs-public" data-incident={i.id} hidden></div>}
         {i.link && <p><a href={i.link} {...tab(i.link)}>More about this incident</a></p>}
         {i.updated && <p class="update-date">Updated {i.updated}</p>}
       </article>
@@ -268,6 +278,7 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
         <ul>{closedIncidents.map((i) => <li id={i.id}><b>{i.exercise ? `EXERCISE: ${i.name}` : i.name}</b> {i.started}{i.ended && `–${i.ended}`}{i.area && ` · ${i.area}`}{i.link && <> · <a href={i.link} {...tab(i.link)}>more</a></>}</li>)}</ul>
       </details>
     )}
+    {__VOAD_MEMBERS__ && openIncidents.length > 0 && <script is:inline src="/js/needs-public.js" defer></script>}
     {nwsArea && <script is:inline src="/js/nws-alerts.js" type="module"></script>}
     {nwsArea && <script is:inline src="/js/live-feeds.js" type="module"></script>}
   </>

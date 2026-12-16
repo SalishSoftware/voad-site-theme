@@ -1,0 +1,4 @@
+Contact: mailto:webmaster@voad.net
+Expires: %%SECURITY_EXPIRES%%
+Preferred-Languages: en
+Canonical: %%BASE_URL%%/.well-known/security.txt

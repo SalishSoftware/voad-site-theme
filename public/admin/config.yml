@@ -171,6 +171,7 @@ collections:
           - { label: Exercise center (practice incidents from src/data/exercises.json), value: exercise }
           - { label: Members only - directory of organizations and people (needs the /members/ area), value: member_directory }
           - { label: Members only - documents (needs the /members/ area), value: member_documents }
+          - { label: Members only - needs board (needs the /members/ area and the NEEDS setting), value: needs_board }
           - { label: Contact form, value: contact_form }
           - { label: Membership form, value: membership_form }
       - { name: form, label: Form after the text, widget: select, required: false, options: %%FORM_OPTIONS%%, hint: "One of the site's own forms (Lists > Forms). A new form shows here after the site next publishes." }
@@ -262,6 +263,7 @@ collections:
               - { name: role, label: Role, widget: string, required: false }
               - { name: email, label: Email (sign-in and directory), widget: string, required: false, pattern: ['^([^@\s]+@[^@\s]+\.[^@\s]+)?$', "An email address"], hint: "Seen only by signed-in members. Sign-in codes go here." }
               - { name: phone, label: Phone, widget: string, required: false, hint: "Seen only by signed-in members." }
+              - { name: needs_coordinator, label: Needs board coordinator, widget: boolean, required: false, default: false, hint: "Can add needs to the needs board and sees every family's contact details. Other members see a contact only after their organization claims that need." }
               - { name: listed, label: Show in the members-only directory, widget: boolean, required: false, default: true }
               - { name: status, label: Status, widget: select, required: false, default: active, options: [{ label: "Active", value: active }, { label: "Ended: left or replaced (no access)", value: ended }] }
               - { name: term_ends, label: Access ends, widget: datetime, time_format: false, format: YYYY-MM-DD, required: false, hint: "Member access stops by itself after this date unless you change it. Leave empty only for people who should keep access until removed." }

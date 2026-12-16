@@ -124,6 +124,8 @@ export default function voad(o) {
     REACH_OPTIONS: editorOptions(REACH),
     INCIDENT_STATUS_OPTIONS: editorOptions(INCIDENT_STATUS),
     INCIDENT_TYPE_OPTIONS: editorOptions(INCIDENT_TYPES),
+    // /.well-known/security.txt: good for a little under a year from each publish (the standard's advice).
+    SECURITY_EXPIRES: `${new Date(Date.now() + 360 * 86400_000).toISOString().slice(0, 10)}T00:00:00.000Z`,
     SKIN: look.skin,
     LEVEL: look.level,
     LEVEL_LABEL: LEVELS[look.level],
@@ -271,6 +273,9 @@ export default function voad(o) {
           writeFileSync(join(out, 'admin/events-source.json'), JSON.stringify({ ics, tz: siteJson.timezone || '', typed }));
           logger.info(`Events: ${ics ? 'calendar feed' : 'no calendar feed'}, ${typed.length} typed (admin/events-source.json)`);
         }
+        // Needs board (0.24.0): the sample needs for an exercise board, read by the Worker (worker/needs.js); made-up families only.
+        const samples = join(root, 'src/data/needs-exercise.json');
+        if (existsSync(samples)) writeFileSync(join(out, 'admin/needs-exercise.json'), JSON.stringify(readJson(samples)));
         // State sites status (D5): the list the Worker's cron checks, from src/data/states.json. Elsewhere the page is removed.
         const stateFile = readJson(join(root, 'src/data/states.json'));
         if (stateFile.states?.length) {

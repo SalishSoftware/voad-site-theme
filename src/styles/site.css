@@ -536,3 +536,45 @@ main .wide-text > :first-child { margin-top: 0; }
 .member-people input[type=search] { width: 100%; max-width: 28rem; font: inherit; padding: .55rem .7rem; border: 2px solid var(--line); border-radius: 6px; margin-bottom: 1rem; }
 .member-contacts .contact { display: flex; flex-wrap: wrap; gap: .2rem .8rem; margin-top: .3rem; font-size: .95rem; overflow-wrap: anywhere; }
 .dir-org .can { display: block; color: var(--muted); font-weight: 400; font-size: .85rem; }
+
+/* Needs board (0.24.0): /members/needs/ (public/js/needs.js) and the open needs on the incidents page (needs-public.js). */
+.needs { margin-bottom: 2.5rem; }
+.needs .muted { color: var(--muted); }
+.needs-status:empty { display: none; }
+.needs-status { font-weight: 700; }
+.needs-status.bad { color: var(--sk-err, #b3261e); }
+.needs-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem; margin: 1.2rem 0; }
+.needs-tabs { display: flex; flex-wrap: wrap; gap: .4rem; }
+.needs-tabs .btn { padding: .5rem 1rem; background: var(--tint); color: var(--ink); border-color: var(--line); }
+.needs-tabs .btn[aria-pressed="true"] { background: #263376; border-color: #263376; color: #fff; }
+.needs-bar > div { min-width: 0; max-width: 100%; }
+.needs .btn-ghost-dark:not(:hover) { background: transparent; }
+.needs-bar select { font: inherit; width: 100%; padding: .5rem .7rem; border: 2px solid var(--muted); border-radius: 8px; background: var(--paper); color: var(--ink); }
+.needs-list { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); align-items: start; }
+.need { border: 1px solid var(--line); border-left: 6px solid var(--orange); border-radius: var(--radius); padding: 1rem 1.2rem; background: var(--paper); overflow-wrap: anywhere; }
+.need.status-claimed { border-left-color: var(--blue); }
+.need.status-handled { border-left-color: #2e7d32; }
+.need.status-withdrawn { border-left-color: var(--muted); }
+.need h3 { margin: .5rem 0 .2rem; }
+.need p { margin: .4rem 0; }
+.need-where { color: var(--muted); font-size: .95rem; }
+.need-details { white-space: pre-line; }
+.incident-tags .need-urgent, .needs-public .need-urgent { background: #b3261e; color: #fff; font-weight: 700; }
+.needs-public .need-urgent { font-size: .8rem; padding: .05rem .5rem; border-radius: 99px; }
+.need-contact { display: grid; grid-template-columns: auto 1fr; gap: .2rem .8rem; margin: .6rem 0; padding: .7rem .9rem; background: var(--tint); border-radius: 8px; }
+.need-contact dt { font-weight: 700; }
+.need-contact dd { margin: 0; }
+.need .btn-row { margin-top: .8rem; }
+.need .btn { padding: .55rem 1rem; }
+.need-claim { display: grid; gap: .4rem; width: 100%; justify-items: start; }
+.need-claim label { font-size: .9rem; }
+.need-claim input { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem .7rem; border: 2px solid var(--muted); border-radius: 8px; background: var(--paper); color: var(--ink); }
+.need-add { margin: 1rem 0; }
+.need-add > summary { cursor: pointer; font-weight: 700; color: var(--blue); padding: .5rem 0; }
+.need-form { max-width: 48rem; }
+.need-field { display: grid; gap: .25rem; }
+.need-form .help { margin: 0; color: var(--muted); }
+.need-kinds { display: grid; gap: .35rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.need-form fieldset.need-private { border: 2px solid var(--line); border-radius: 8px; padding: 1rem; gap: .8rem; }
+.needs-public { margin: .8rem 0; }
+.needs-public h3 { margin: 0 0 .3rem; }

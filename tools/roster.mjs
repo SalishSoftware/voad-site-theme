@@ -141,6 +141,7 @@ export function memberList(members) {
     ...(blank(p.phone) ? {} : { phone: String(p.phone).trim() }),
     ...(isDate(p.term_ends) ? { until: p.term_ends } : {}),
     ...(p.listed === false ? { listed: false } : {}),
+    ...(p.needs_coordinator === true ? { needs: true } : {}),
   }));
 }
 
