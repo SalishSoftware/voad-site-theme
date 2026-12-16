@@ -467,6 +467,50 @@ main .wide-text > :first-child { margin-top: 0; }
 .shared-orgs { columns: 2 18rem; }
 .state-chips { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
 .state-chips li { border: 1px solid var(--line); border-radius: 6px; padding: .1rem .5rem; }
+/* Exercise center (show: exercise, public/js/exercise.js), 0.18.0 */
+.ex-banner { background: #6b4fbb; color: #fff; padding: .6rem 1rem; border-radius: var(--radius); position: sticky; top: var(--sk-header-h, 84px); z-index: 5; }
+.ex-choices, .ex-stats, .ex-sources { list-style: none; padding: 0; display: grid; gap: .7rem; }
+.ex-choices { grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); }
+.ex-choices label { display: flex; gap: .7rem; align-items: flex-start; height: 100%; padding: .8rem 1rem; border: 2px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.ex-choices label.on { border-color: #6b4fbb; background: var(--tint); }
+.ex-choices input { width: 1.2rem; height: 1.2rem; margin-top: .25rem; flex: none; }
+.ex-choices b, .ex-choices .quiet, .ex-line { display: block; }
+.ex-line { font-weight: 400; font-size: .88rem; }
+.ex-btn { font: 600 .95rem/1.3 var(--font-body); padding: .45rem .9rem; border-radius: 8px; border: 2px solid #6b4fbb; background: #6b4fbb; color: #fff; cursor: pointer; }
+.ex-btn:hover { background: #523a99; }
+.ex-buttons { display: flex; flex-wrap: wrap; gap: .6rem; }
+.ex-stats { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin: 1.5rem 0; }
+.ex-stats li { background: var(--tint); border-radius: var(--radius); padding: .7rem 1rem; }
+.ex-stats b { display: block; font: 800 1.8rem/1.2 var(--font-head); }
+.ex-map .tile.none { background: var(--tint); color: var(--muted); }
+:root .network-section .ex-map .tile.none.hit { background: #6b4fbb; color: #fff; }
+:root .network-section .ex-map .tile.none.hit.many { background: #b3261e; color: #fff; }
+.tile-swatch.ex-one { background: #6b4fbb; }
+.tile-swatch.ex-many { background: #b3261e; margin-left: 1rem; }
+.ex-incident .table-scroll { background: var(--paper); border-radius: 6px; }
+.ex-requests th[scope="row"] { min-width: 13rem; }
+.ex-status, .ex-high { display: inline-block; font-size: .8rem; font-weight: 700; border-radius: 99px; padding: .05rem .6rem; margin: .3rem .3rem 0 0; }
+.ex-status.open, .ex-high { background: #fde8e8; color: #8a1c1c; }
+.ex-status.part { background: #fff2d6; color: #7a4900; }
+.ex-status.full { background: #dff3e4; color: #14532d; }
+.ex-offer { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .3rem; }
+.ex-offer select, .ex-offer input { font: inherit; font-size: .92rem; padding: .35rem; border: 1px solid #767b8c; border-radius: 6px; background: var(--paper); color: var(--ink); max-width: 15rem; }
+.ex-offer input { width: 6rem; }
+.ex-undo { font: inherit; font-size: .85rem; border: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; padding: .2rem; }
+.ex-injects { border-left: 4px solid #6b4fbb; list-style: none; padding: .2rem 0 .2rem 1rem; }
+.ex-real { border: 1px solid var(--line); border-left: 6px solid var(--blue); border-radius: var(--radius); padding: 1rem 1.2rem; }
+.ex-sources { grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); }
+.ex-sources h3 { font-size: 1rem; margin-bottom: .2rem; }
+.ex-sources ul { padding-left: 1.1rem; font-size: .9rem; margin-bottom: .4rem; }
+.ex-count { font: 800 1.6rem/1.2 var(--font-head); margin-bottom: .3rem; }
+@media (max-width: 640px) {
+  .ex-banner { position: static; }
+  /* Each request becomes a block, so the offer form is never off to the side. */
+  .ex-requests thead { display: none; }
+  .ex-requests tr, .ex-requests th, .ex-requests td { display: block; border: 0; }
+  .ex-requests tr { border-bottom: 2px solid var(--line); padding: .4rem 0; }
+  .ex-requests td::before { content: attr(data-label); display: block; font-size: .8rem; font-weight: 700; color: var(--muted); }
+}
 /* Members area (0.16.0): the signed-in strip, the members-only directory. */
 .member-bar { background: var(--tint); border-bottom: 1px solid var(--line); font-size: .92rem; }
 .member-bar .container { display: flex; justify-content: flex-end; align-items: center; gap: .8rem; padding-top: .3rem; padding-bottom: .3rem; }

@@ -268,6 +268,10 @@ A lower role than editor: a **member** signs in with an emailed code (the same f
 - **Sessions and codes** use their own signing prefixes: a member code or cookie never opens `/admin` or the editor's GitHub calls, and an editor code does not sign in a member.
 - The public demo editor (`editor: 'demo'`) is seeded with member names and roles only, never emails or phones.
 
+## Exercise center (0.18.0)
+
+Page setting `show: exercise` gives a practice page for one or more made-up incidents at once (`src/data/exercises.json`: `feeds`, the state feeds that supply organizations, and `scenarios`, each with `states`, `requests`, timed `injects` that can add requests, and discussion `questions`; `need` uses the capability ids). Trainees offer organizations against requests, release developments and download a log. `?load=all` or `?load=id,id` opens with incidents loaded. Everything is kept in the visitor's own browser; nothing is sent or shared between computers. Beside it, marked as real, are NWS alerts, FEMA open shelters and declarations, and NIFC wildfires for the same states (`/js/exercise.js`; hosts in the CSP's `connect-src`).
+
 ## National's quick wins: directory, combined calendar, state sites (0.17.0)
 
 - **Officers in the feed:** `/voad-feed/v1.json` has `officers` (`{ name, role, org }` from Lists > Leadership, the same people the leadership page shows; never email, phone or photo) and `links.leadership`.

@@ -168,6 +168,7 @@ collections:
           - { label: State and territory map, value: states }
           - { label: State VOAD directory (officers from each state's feed), value: state_directory }
           - { label: Events across the states (combined calendar), value: network_events }
+          - { label: Exercise center (practice incidents from src/data/exercises.json), value: exercise }
           - { label: Members only - directory of organizations and people (needs the /members/ area), value: member_directory }
           - { label: Members only - documents (needs the /members/ area), value: member_documents }
           - { label: Contact form, value: contact_form }

@@ -78,13 +78,17 @@ const closedIncidents = allIncidents.filter((i) => i.status === 'closed');
 // Network view (0.15.0): one live page across the state VOADs. The feeds to read, the optional exercise and the states not
 // yet on the platform come from src/data/network.json and src/data/states.json; /js/network.js does the reading in the visitor's browser.
 const stateFile = data('states'), netFile = data('network');
-const stateList = (['states', 'network', 'state_directory', 'network_events'].includes(show)) ? ((netFile.states ?? stateFile.states ?? []) as { abbr: string; state?: string; name: string; url?: string; preview?: string; row?: number; col?: number }[]) : [];
+const stateList = (['states', 'network', 'state_directory', 'network_events', 'exercise'].includes(show)) ? ((netFile.states ?? stateFile.states ?? []) as { abbr: string; state?: string; name: string; url?: string; preview?: string; row?: number; col?: number }[]) : [];
 // Directory and combined calendar (D5): every live feed, plus each rebuilt preview's feed (marked "preview" on the page).
 const listConfig = ['state_directory', 'network_events'].includes(show)
   ? JSON.stringify({ feeds: netFile.feeds ?? [], states: stateList.map((s) => ({ abbr: s.abbr, state: s.state ?? s.name, name: s.name, url: s.url ?? '', preview: s.preview ?? '' })) }).replace(/</g, '\\u003c')
   : '';
 const networkConfig = show === 'network'
   ? JSON.stringify({ feeds: netFile.feeds ?? [], example: netFile.example ?? null, states: stateList.map((s) => ({ abbr: s.abbr, state: s.state ?? s.name, name: s.name, url: s.url ?? '', preview: s.preview ?? '' })) }).replace(/</g, '\\u003c')
+  : '';
+// Exercise center (0.18.0): the site's made-up incidents, for public/js/exercise.js.
+const exerciseConfig = show === 'exercise'
+  ? JSON.stringify({ ...data('exercises'), categories: CATEGORIES, states: stateList.map((s) => ({ abbr: s.abbr, state: s.state ?? s.name, row: s.row, col: s.col })) }).replace(/</g, '\\u003c')
   : '';
 // Members area (0.16.0). Organizations come from Lists > Members and Lists > Capabilities (both already public); the people with
 // emails and phones are NOT here: /js/members.js asks the Worker for them (/api/members/people), which answers signed-in members only.
@@ -303,5 +307,15 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
     <noscript><p>This page needs JavaScript to read the state calendars.</p></noscript>
     <script type="application/json" id="network-lists-config" set:html={listConfig}></script>
     <script is:inline src="/js/network-lists.js" defer></script>
+  </>
+)}
+
+{show === 'exercise' && (
+  <>
+    <p class="ex-banner"><b>EXERCISE</b> Every incident here is made up. No request is real and no organization has been asked to respond.</p>
+    <div id="exercise-app"><p class="quiet">Loading the exercise…</p></div>
+    <noscript><p>The Exercise center needs JavaScript.</p></noscript>
+    <script type="application/json" id="exercise-config" set:html={exerciseConfig}></script>
+    <script is:inline src="/js/exercise.js" defer></script>
   </>
 )}
