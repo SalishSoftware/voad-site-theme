@@ -224,8 +224,11 @@ details.event-details summary { cursor: pointer; color: var(--blue); }
 .footer-nav a { text-decoration: none; }
 .footer-nav a:hover { text-decoration: underline; }
 .footer-bottom { background: #1a2459; color: #aeb6dd; font-size: .88rem; padding: 1rem 0; }
-.footer-bottom a { color: inherit; }
-.footer-bottom .container { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1.5rem; }
+.footer-legal { display: inline-flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.footer-legal a { color: inherit; display: inline-flex; align-items: center; min-height: 32px; }
+/* The credit's colors on the dark footer (src/components/SiteCredit.astro, the same on every Vashon Software site). */
+.footer-bottom .site-credit { --credit: #a5b4fc; --leaf: #6fcf8f; }
+.footer-bottom .container { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1.5rem; }
 
 @media print {
   .site-header, .alert-bar, .site-footer, .nav-toggle { display: none; }

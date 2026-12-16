@@ -279,14 +279,14 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
       {stateList.map((s) => {
         const pos = `r${s.row ?? 0} c${s.col ?? 0}`;
         return s.url
-          ? <li class={`tile ${s.preview ? 'rebuilt' : ''} ${pos}`}><a href={s.preview || s.url} title={`${s.name}${s.preview ? ' (on the shared platform)' : ''}`}><b>{s.abbr}</b><span class="visually-hidden"> {s.name}</span></a></li>
+          ? <li class={`tile ${s.preview ? 'rebuilt' : ''} ${pos}`}><a href={s.preview || s.url} title={`${s.name}${s.preview ? ' (on the VOAD.net platform)' : ''}`}><b>{s.abbr}</b><span class="visually-hidden"> {s.name}</span></a></li>
           : <li class={`tile none ${pos}`} title={s.name}><b>{s.abbr}</b><span class="visually-hidden"> {s.name}</span></li>;
       })}
     </ol>
-    <p class="map-key"><span class="tile-swatch"></span> State or territory VOAD &nbsp; <span class="tile-swatch rebuilt"></span> On the shared platform</p>
+    <p class="map-key"><span class="tile-swatch"></span> State or territory VOAD &nbsp; <span class="tile-swatch rebuilt"></span> On the VOAD.net platform</p>
     <h2>All state and territory VOADs</h2>
     <ul class="state-list">
-      {stateList.map((s) => <li>{s.url ? <a href={s.url} {...tab(s.url)}>{s.name}</a> : s.name}{s.preview && <> · <a href={s.preview}>on the shared platform</a></>}</li>)}
+      {stateList.map((s) => <li>{s.url ? <a href={s.url} {...tab(s.url)}>{s.name}</a> : s.name}{s.preview && <> · <a href={s.preview}>on the VOAD.net platform</a></>}</li>)}
     </ul>
   </>
 )}
@@ -303,7 +303,7 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
 
 {show === 'state_directory' && (
   <>
-    <p class="quiet">Officers' names and roles as each state VOAD publishes them on its own site. States on the shared platform keep this current themselves; contact details stay with each state.</p>
+    <p class="quiet">Officers' names and roles as each state VOAD publishes them on its own site. States on the VOAD.net platform keep this current themselves; contact details stay with each state.</p>
     <div id="state-directory" aria-live="polite"><p class="quiet">Reading the state feeds…</p></div>
     <noscript><ul class="state-list">{stateList.map((s) => <li>{s.url ? <a href={s.url}>{s.name}</a> : s.name}</li>)}</ul></noscript>
     <script type="application/json" id="network-lists-config" set:html={listConfig}></script>

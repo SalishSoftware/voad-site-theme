@@ -16,6 +16,7 @@
       const a = document.createElement('a');
       a.href = s.link;
       a.textContent = 'Latest updates';
+      if (a.host !== location.host) { a.target = '_blank'; a.rel = 'noopener'; } // another website: new tab
       box.append(' ', a);
     }
     bar.replaceChildren(box);

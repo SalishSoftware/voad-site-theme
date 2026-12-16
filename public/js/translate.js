@@ -116,7 +116,7 @@
     e.preventDefault();
     const href = pick.href;
     translateTo(lang, true).then((ok) => {
-      if (!ok) { mark("en"); location.href = href; return; }
+      if (!ok) { mark("en"); const w = window.open(href, "_blank"); if (w) w.opener = null; else location.href = href; return; }
       if (!status.textContent) menu.open = false;
     });
   });

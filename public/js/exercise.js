@@ -19,6 +19,7 @@
       else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
       else n.setAttribute(k, v === true ? '' : v);
     }
+    if (n.href && /^https?:/.test(n.href) && new URL(n.href).host !== location.host) { n.target = '_blank'; n.rel = 'noopener'; } // another website: new tab
     for (const kid of kids.flat()) if (kid != null && kid !== false) n.append(kid.nodeType ? kid : String(kid));
     return n;
   };

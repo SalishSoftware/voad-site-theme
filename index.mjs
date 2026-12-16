@@ -11,13 +11,14 @@ import { fileURLToPath } from 'node:url';
 import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
 import { editorRules } from './src/lib/markdown-rules.mjs';
+import { newTabPages } from './tools/new-tab.mjs';
 import { redirectRules } from './tools/redirects.mjs';
 import { checkEditor } from './tools/check-editor.mjs';
 import { buildSearch } from './tools/search.mjs';
 import { applyFlair } from './tools/flair.mjs';
 import { checkLocalLinks } from './tools/local-links.mjs';
 import { writeEditorDemo } from './tools/editor-demo.mjs';
-import { fixedPages } from './tools/fixed-pages.mjs';
+import { fixedPages, legalPages } from './tools/fixed-pages.mjs';
 import { readRoster, syncEditors, readMembers, syncMembers } from './tools/roster.mjs';
 import { findLeaks } from './tools/check-members-leak.mjs';
 import { readForms, writeFormSettings } from './tools/forms.mjs';
@@ -67,6 +68,8 @@ function listFiles(dir, base = dir) {
  *   (check-ins, agreement, vision...), listed on Site tools; those with nav also go in its menu bar
  * @param {'github'|'email'|'demo'} [o.editor] 'github' (default): editors sign in with GitHub. 'email': a code sent by email
  *   (Worker var SIGNIN "email"; saves through a GitHub App). 'demo': a test backend seeded with the site's content, saving off
+ * @param {{url: string, name: string}} [o.proposed] This site only shows what another organization's website could be: its real
+ *   address and name. Adds a bar with a link to the real site and a "Proposed" stamp that visitors can close.
  * @param {string} [o.analytics] Cloudflare Web Analytics token (cookieless); none means no analytics script
  * @param {string} [o.turnstile] Turnstile sitekey for the site's own forms (src/data/forms.json); the Worker then needs the
  *   secret TURNSTILE_SECRET. Without it the forms rely on the hidden field, time and link checks.
@@ -83,6 +86,8 @@ export default function voad(o) {
   for (const k of ['repo', 'worker', 'name']) if (!o?.[k]) throw new Error(`voad(): "${k}" is required`);
   const preview = o.preview ?? process.env.PREVIEW !== '0';
   const look = resolveSkin(o);
+  if (o.proposed && !(URL.canParse(o.proposed.url) && o.proposed.name)) throw new Error('voad(): proposed needs url and name');
+  let legal = {};
   let root, site, pages = {}, national = { pages: [] }, membersOn = false;
 
   const values = () => ({
@@ -172,6 +177,9 @@ export default function voad(o) {
         injectRoute({ pattern: '/', entrypoint: page('index.astro') });
         injectRoute({ pattern: '/[...path]', entrypoint: page('[...path].astro') });
         injectRoute({ pattern: '/404', entrypoint: page('404.astro') });
+        // Privacy and accessibility: the site's own page when it has one, else the theme's.
+        legal = legalPages(root, national.pages.filter((p) => !p.hidden).map((p) => p.path));
+        for (const k of ['privacy', 'accessibility']) if (legal[k] === `/${k}/` && !legal.own.includes(k)) injectRoute({ pattern: `/${k}`, entrypoint: page(`${k}.astro`) });
         injectRoute({ pattern: '/search', entrypoint: page('search.astro') });
         injectRoute({ pattern: '/robots.txt', entrypoint: page('robots.txt.ts') });
         // The state's network feed (ADR-0020): members, capabilities, incidents, for National and other states.
@@ -193,7 +201,7 @@ export default function voad(o) {
             // Keep scripts in files so the Content-Security-Policy can stay script-src 'self'.
             build: { assetsInlineLimit: 0 },
             ssr: { noExternal: ['@voad/site-theme'] },
-            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_CREDIT__: JSON.stringify(o.credit !== false), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name), __VOAD_STATE__: JSON.stringify(stateCode(o.state, site)), __VOAD_MEMBERS__: JSON.stringify(membersOn),
+            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_CREDIT__: JSON.stringify(o.credit !== false), __VOAD_PROPOSED__: JSON.stringify(o.proposed ?? null), __VOAD_LEGAL__: JSON.stringify({ privacy: legal.privacy, accessibility: legal.accessibility }), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name), __VOAD_STATE__: JSON.stringify(stateCode(o.state, site)), __VOAD_MEMBERS__: JSON.stringify(membersOn),
               __VOAD_NATIONAL__: JSON.stringify(national.source ? { ...national.meta, date: national.source.date, pages: national.pages } : null) },
           },
         });
@@ -276,6 +284,9 @@ export default function voad(o) {
         if (membersSync !== 'none') logger.info(`Members: MEMBERS in wrangler.jsonc ${membersSync === 'changed' ? 'updated from' : 'matches'} src/data/member-people.json`);
         const flair = applyFlair({ root, out, siteName: o.name });
         if (flair) logger.info(`State touches (${flair.state}) on ${flair.pages} Site tools pages and the map page`);
+        // On a preview, the VOAD's present website (site.json hosts) is another website too.
+        const tabbed = newTabPages(out, [new URL(site).host, ...(preview ? [] : siteJson.hosts ?? [])]);
+        if (tabbed) logger.info(`New tabs: links to other websites completed on ${tabbed} pages`);
         const found = await buildSearch({ root, out, membersOn });
         const broken = checkLocalLinks(out);
         for (const b of broken) logger.warn(`Broken link to ${b.href} on ${b.pages.slice(0, 3).join(', ')}${b.pages.length > 3 ? ` and ${b.pages.length - 3} more` : ''}`);

@@ -16,6 +16,7 @@
       else if (k === 'href') { if (/^(https?:\/\/|\/|#)/i.test(v)) n.setAttribute('href', v); }
       else n.setAttribute(k, v === true ? '' : v);
     }
+    if (n.href && /^https?:/.test(n.href) && new URL(n.href).host !== location.host) { n.target = '_blank'; n.rel = 'noopener'; } // another website: new tab
     for (const kid of kids.flat()) if (kid != null && kid !== false) n.append(kid.nodeType ? kid : String(kid));
     return n;
   };
@@ -51,10 +52,10 @@
           el('h3', {}, s.name || f?.name || s.state),
           el('p', { class: 'state-links' },
             s.url ? link(s.url, 'Website') : el('span', { class: 'quiet' }, 'No website listed'),
-            s.preview ? [' · ', link(s.preview, s.live ? 'On the shared platform' : 'Rebuilt preview')] : null),
+            s.preview ? [' · ', link(s.preview, s.live ? 'On the VOAD.net platform' : 'Rebuilt preview')] : null),
           officers.length
             ? el('ul', { class: 'officers' }, officers.map((o) => el('li', {}, el('b', {}, o.name), ` · ${o.role}`, o.org ? el('span', { class: 'quiet' }, ` (${o.org})`) : null)))
-            : el('p', { class: 'quiet' }, f ? 'No officers listed yet.' : !s.live ? 'Officers not published by this preview yet.' : s.feedUrl ? 'Feed not reachable just now.' : 'Not on the shared platform yet.'),
+            : el('p', { class: 'quiet' }, f ? 'No officers listed yet.' : !s.live ? 'Officers not published by this preview yet.' : s.feedUrl ? 'Feed not reachable just now.' : 'Not on the VOAD.net platform yet.'),
           officers.length && !s.live ? el('p', { class: 'quiet small' }, 'From the rebuilt preview; not yet confirmed by the state.') : null,
           leadership ? el('p', { class: 'small' }, link(leadership, 'Leadership page')) : null,
         );
@@ -75,7 +76,7 @@
     const startMs = (e) => (e.all_day ? Date.parse(`${e.start}T12:00:00Z`) : Date.parse(e.start));
     const all = got.flat().filter((e) => { const t = startMs(e); return t >= now - 86400000 && t <= until; }).sort((a, b) => startMs(a) - startMs(b));
     if (!all.length) {
-      evBox.replaceChildren(el('p', { class: 'quiet' }, `No events in the next 90 days from the ${list.length} state calendars on the shared platform.`));
+      evBox.replaceChildren(el('p', { class: 'quiet' }, `No events in the next 90 days from the ${list.length} state calendars on the VOAD.net platform.`));
       return;
     }
     const month = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });

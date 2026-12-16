@@ -9,6 +9,8 @@ import 'virtual:voad-dark.css';
 import site from '../lib/site';
 import { encodeContact, markdown, tabAttrs } from '../lib/content';
 import { logo, footerLogo } from '../lib/data';
+import SiteCredit from '../components/SiteCredit.astro';
+import ProposedStamp from '../components/ProposedStamp.astro';
 import type { EditLink } from '../lib/edit-links';
 import manrope from '../assets/site/manrope-latin.woff2?url';
 import montserrat from '../assets/site/montserrat-latin.woff2?url';
@@ -29,7 +31,7 @@ interface Props {
   edit?: EditLink[];
 }
 const { title, description, heading, lede, image, home = false, search = true, area, edit } = Astro.props;
-const fullTitle = title ? `${title} | ${site.title}` : site.title;
+const fullTitle = (title ? `${title} | ${site.title}` : site.title) + (__VOAD_PROPOSED__ ? ' (proposed design)' : '');
 const summary = description || site.description;
 const here = Astro.url.pathname;
 const canonical = new URL(here, Astro.site).href;
@@ -90,6 +92,7 @@ const translateUrl = (c: string) => `https://translate.google.com/translate?sl=e
   </head>
   <body class={home ? 'home' : 'inner'}>
     <a class="skip-link" href="#main">Skip to content</a>
+    {__VOAD_PROPOSED__ && <ProposedStamp />}
     {skinned && internal && <div class="members-band" role="note"><div class="container">Members only <span>This page is for members, not the public.</span></div></div>}
     {internal && <div id="member-bar" class="member-bar" hidden><div class="container"><span id="member-who"></span><form method="post" action="/api/members/logout" id="member-out"><button type="submit">Sign out</button></form></div></div>}
     <div id="activation-banner" role="region" aria-label="Disaster status" hidden></div>
@@ -179,7 +182,9 @@ const translateUrl = (c: string) => `https://translate.google.com/translate?sl=e
         </div>
       </div>
       <div class="footer-bottom">
-        <div class="container">© {new Date().getFullYear()} {site.title}. {site.footer_motto}{__VOAD_CREDIT__ && <span class="site-credit">Site by <a href="https://vashonsoftware.com/">Vashon Software</a></span>}</div>
+        <div class="container">© {new Date().getFullYear()} {site.title}. {site.footer_motto}
+          <span class="footer-legal"><a href={__VOAD_LEGAL__.privacy}>Privacy</a><a href={__VOAD_LEGAL__.accessibility}>Accessibility</a></span>
+          {__VOAD_CREDIT__ && <SiteCredit />}</div>
       </div>
     </footer>
     <script is:inline src="/js/site.js" defer></script>

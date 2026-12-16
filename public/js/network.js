@@ -14,6 +14,7 @@
       else if (k === 'href') { if (/^(https?:\/\/|\/|#|mailto:)/i.test(v)) n.setAttribute('href', v); }
       else n.setAttribute(k, v === true ? '' : v);
     }
+    if (n.href && /^https?:/.test(n.href) && new URL(n.href).host !== location.host) { n.target = '_blank'; n.rel = 'noopener'; } // another website: new tab
     for (const kid of kids.flat()) if (kid != null && kid !== false) n.append(kid.nodeType ? kid : String(kid));
     return n;
   };
@@ -178,7 +179,7 @@
     const rest = (config.states || []).filter((s) => !on.has(s.abbr));
     return el('section', { class: 'network-section' },
       el('h2', {}, `Not on the platform yet (${rest.length})`),
-      el('p', {}, 'Their own sites, and a rebuilt preview where there is one. Each joins this view when its site moves onto the shared platform.'),
+      el('p', {}, 'Their own sites, and a rebuilt preview where there is one. Each joins this view when its site moves onto the VOAD.net platform.'),
       el('ul', { class: 'state-chips' }, rest.map((s) => el('li', {}, link(s.url, s.abbr), s.preview ? el('a', { href: s.preview, class: 'quiet' }, ' preview') : null))),
     );
   }

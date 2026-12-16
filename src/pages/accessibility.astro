@@ -1,0 +1,29 @@
+---
+// The standard accessibility page, for a site without its own (index.mjs adds it only then).
+// It states an aim, never a certification. A site replaces it with its own page "accessibility".
+import Base from '../layouts/Base.astro';
+import site from '../lib/site';
+import { encodeContact } from '../lib/content';
+// Until the VOAD approves its site (a preview, or a proposal), say so, and send questions to the site's builders.
+const draft = __VOAD_PREVIEW__ || __VOAD_PROPOSED__;
+const email = draft ? 'webmaster@voad.net' : site.email;
+---
+<Base title="Accessibility" description={`How the ${site.title} website is built to be usable by everyone, and how to tell us if something isn't.`}>
+  <div class="container prose">
+    {draft && <p><strong>This is a draft for {site.title} to review.</strong> Vashon Software wrote it for this preview; {site.title} hasn't approved it yet.</p>}
+    <p>{site.title} wants everyone to be able to use this website, including people who use a keyboard instead of a mouse, a screen reader, magnification or a phone.</p>
+    <h2>What we aim for</h2>
+    <p>The site is designed to meet the <strong>Web Content Accessibility Guidelines (WCAG) 2.2, level AA</strong>. In practice we aim for this:</p>
+    <ul>
+      <li>Text has enough contrast, in light and dark mode.</li>
+      <li>Everything works with a keyboard, and you can see where you are on the page.</li>
+      <li>Pictures that carry meaning have text descriptions, and headings and links make sense when read aloud.</li>
+      <li>Text can be enlarged to 200% without being cut off.</li>
+      <li>Nothing flashes, and motion is reduced if your device asks for less motion.</li>
+    </ul>
+    <h2>Known gaps</h2>
+    <p>Some older documents may be scanned pictures without readable text, and some older pictures may have no description. Content from other services, such as maps, calendars and videos, may not meet the same standard. Ask us, and we'll get you the information another way.</p>
+    <h2>Tell us if something doesn't work</h2>
+    <p>Please say which page it was and what you were trying to do: <span class="protect" data-kind="email" data-k={encodeContact(email)}>{email.replace('@', ' [at] ')}</span></p>
+  </div>
+</Base>

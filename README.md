@@ -74,7 +74,8 @@ After changing the theme, run `npm install` in the site again (or copy the chang
 | `turnstile` | Turnstile sitekey for the site's own forms; the Worker then needs the secret `TURNSTILE_SECRET` |
 | `redirects` | Old addresses: `[from, to, status]` |
 | `papers` | The site's own papers in `public/admin/docs/`, listed on Site tools: `{ path, title, blurb, nav }` |
-| `credit` | "Site by Vashon Software" in the footer: on by default; `false` leaves it out |
+| `credit` | "Site by Vashon Software" in the footer: on by default; `false` leaves it out. It is the standard credit from the new-site kit (`src/components/SiteCredit.astro`): change it there first, never only here |
+| `proposed` | `{ url, name }`: this site is only a proposal for another organization's website. Adds a bar linking to the real site, and a see-through "Proposed" stamp with an X to close it |
 | `analytics` | Cloudflare Web Analytics token (cookieless) |
 | `national` | National VOAD's shared pages: `true` (SalishSoftware/nvoad-shared), or `{ repo, ref, dir }` (below) |
 | `state` | Two-letter state or territory code for the live weather alerts on the incidents page; default: the `<st>` of an `<st>.voad.net` address. None means no alerts (National) |
@@ -274,9 +275,9 @@ was already on every theme site; 0.14.0 checks it on WA, NC and a preview. See `
 Two more lists a page can show (*Show after the text*), for National and any regional or state site:
 
 - **`show: states`**: a tile map of every state and territory VOAD (one square each, linked to its site, orange where it is
-  on the shared platform) with the full list under it. Reads `src/data/states.json`:
+  on the VOAD.net platform) with the full list under it. Reads `src/data/states.json`:
   `{ "states": [{ "abbr", "state", "name", "url", "preview", "row", "col" }] }` (`row` 0-8 and `col` 0-11 place the tile;
-  `preview` is the address of a rebuilt site on the shared platform).
+  `preview` is the address of a rebuilt site on the VOAD.net platform).
 - **`show: network`**: the live network view. The visitor's browser reads each listed site's
   [`/voad-feed/v1.json`](docs/voad-feed-v1.md) and live activation status (`public/js/network.js`; feed text is set
   with `textContent` only) and shows a status board, incidents beside the offers from other states (exercises are

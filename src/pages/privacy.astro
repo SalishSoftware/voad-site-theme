@@ -1,0 +1,34 @@
+---
+// The standard privacy page, for a site without its own (index.mjs adds it only then). It says what this site really
+// does, from its settings: forms, sign-up list, sign-in, visitor counts. A site replaces it with its own page "privacy".
+import Base from '../layouts/Base.astro';
+import site from '../lib/site';
+import { data } from '../lib/data';
+import { encodeContact } from '../lib/content';
+const forms = (data('forms').forms ?? []).length > 0;
+const list = Boolean(site.mailchimp?.action);
+// Until the VOAD approves its site (a preview, or a proposal), say so, and send questions to the site's builders.
+const draft = __VOAD_PREVIEW__ || __VOAD_PROPOSED__;
+const email = draft ? 'webmaster@voad.net' : site.email;
+---
+<Base title="Privacy" description={`What the ${site.title} website collects, and who to ask about it.`}>
+  <div class="container prose">
+    {draft && <p><strong>This is a draft for {site.title} to review.</strong> Vashon Software wrote it for this preview; {site.title} hasn't approved it yet.</p>}
+    <p>You can read this website without telling us who you are. It has no advertising, and it doesn't follow you around the web.</p>
+    {(forms || list) && <><h2>What you send us</h2>
+      {forms && <p>When you fill in a form here, your answers are emailed to the people who handle that form, and a copy is kept with the website, where only the people who run the site can read it. We use your answers to reply to you and to do what you asked.</p>}
+      {list && <p>The email sign-up (and any form that says so) goes to Mailchimp, the service that sends our email, and <a href="https://www.intuit.com/privacy/statement/">Mailchimp's privacy policy</a> applies there. Every email has a link to unsubscribe.</p>}
+      <p>To have something you sent us corrected or erased, write to the address below.</p></>}
+    <h2>Cookies and what your browser remembers</h2>
+    <p>If you only visit, this site sets no cookies of its own. Your browser keeps a few choices on your own device, such as dark mode or your language, and they aren't sent to us.</p>
+    <p>People who sign in{__VOAD_MEMBERS__ ? ' (members and the people who edit the site)' : ' to edit the site'} get a cookie that keeps them signed in. It is used for nothing else.</p>
+    <h2>Search and translation</h2>
+    <p>Site search runs in your browser, so what you type isn't sent anywhere. When you pick a language, browsers that can translate on your own device do so without sending the page anywhere. Other browsers open Google Translate's copy of the page, and Google's privacy policy applies there.</p>
+    <h2>Live information, links and embedded content</h2>
+    <p>Pages with live disaster information fetch it straight from public sources such as the National Weather Service and FEMA. Some pages link to or include content from other services, such as a Google calendar or a video. Those services see the usual details of a visit (such as your internet address), and their own privacy policies apply.</p>
+    <h2>Who hosts it</h2>
+    <p>The site is served by Cloudflare. Like every web host, Cloudflare handles the technical details your browser sends, such as your internet address, to deliver pages and protect the site from attacks.{__VOAD_ANALYTICS__ && ' We count visits with Cloudflare Web Analytics, which uses no cookies and identifies no one.'}</p>
+    <h2>Questions</h2>
+    <p>Write to {draft ? 'the people building this preview' : site.title}: <span class="protect" data-kind="email" data-k={encodeContact(email)}>{email.replace('@', ' [at] ')}</span></p>
+  </div>
+</Base>

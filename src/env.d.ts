@@ -1,5 +1,9 @@
 declare const __VOAD_PREVIEW__: boolean;
 declare const __VOAD_CREDIT__: boolean;
+/** voad({ proposed }): the real site this one is only a proposal for, or null. */
+declare const __VOAD_PROPOSED__: null | { url: string; name: string };
+/** Where the footer's Privacy and Accessibility links go: the site's own page, or the theme's. */
+declare const __VOAD_LEGAL__: { privacy: string; accessibility: string };
 declare const __VOAD_ANALYTICS__: string;
 declare const __VOAD_TURNSTILE__: string;
 /** voad({ name }): the short site name. */

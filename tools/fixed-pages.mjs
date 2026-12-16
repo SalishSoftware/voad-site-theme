@@ -68,3 +68,15 @@ export function fixedPages(root, redirects = [], national = []) {
     RESERVED: [...taken].sort().map((p) => p.replace(/[.]/g, '\\.')).join('|'),
   };
 }
+
+/** Where the footer's Privacy and Accessibility links go: the site's own page (/privacy/ or /privacy-policy/,
+ * /accessibility/) when it has one, else the theme's. own: the names the site already uses. */
+export function legalPages(root, national = []) {
+  const taken = new Set(national);
+  for (const sub of ['', 'own']) {
+    const dir = join(root, 'src/content/pages', sub);
+    for (const f of existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.md')) : []) taken.add(trim(frontMatter(join(dir, f)).path ?? f.slice(0, -3)));
+  }
+  const find = (...names) => names.find((n) => taken.has(n)) ?? names[0];
+  return { privacy: `/${find('privacy', 'privacy-policy')}/`, accessibility: `/${find('accessibility', 'accessibility-statement')}/`, own: [...taken] };
+}

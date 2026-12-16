@@ -134,7 +134,8 @@ function newTabLinks(html: string): string {
     const href = attrs.match(/\bhref="([^"]*)"/)?.[1];
     if (!href || /\btarget=/.test(attrs)) return whole;
     const clean = attrs.replace(`href="${href}"`, `href="${tabHref(href)}"`);
-    if (!opensNewTab(href)) return `<a ${clean}>${label}</a>`;
+    // #same-tab on an outside link: target="_self", so the last pass (tools/new-tab.mjs) leaves it alone.
+    if (!opensNewTab(href)) return `<a ${clean}${/#same-tab$/i.test(href) ? ' target="_self"' : ''}>${label}</a>`;
     return `<a ${clean} target="_blank" rel="noopener">${label}<span class="visually-hidden">${NEW_TAB_NOTE}</span></a>`;
   });
 }
