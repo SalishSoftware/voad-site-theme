@@ -131,7 +131,8 @@ p, ul, ol, dl { margin: 0 0 1.1em; }
 /* Quote blocks from the editor are shown as callout boxes. */
 .prose blockquote, .after blockquote { margin: 0 0 1.1em; background: var(--tint); border-left: 4px solid var(--blue); padding: 1rem 1.25rem; border-radius: 0 var(--radius) var(--radius) 0; }
 .prose blockquote > :last-child, .after blockquote > :last-child { margin-bottom: 0; }
-.prose img { border-radius: var(--radius); width: 100%; margin: 0 0 1.5rem; }
+/* Never larger than the picture itself: small photos and logos are not stretched across the page. */
+.prose img { border-radius: var(--radius); width: auto; max-width: 100%; margin: 0 0 1.5rem; }
 .prose img.img-small { width: 33%; } .prose img.img-medium { width: 50%; } .prose img.img-half { width: 50%; }
 .prose img.img-left { float: left; margin-right: 1.5rem; } .prose img.img-right { float: right; margin-left: 1.5rem; } .prose img.img-center { margin-inline: auto; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
