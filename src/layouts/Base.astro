@@ -39,7 +39,7 @@ const canonical = new URL(here, Astro.site).href;
 // Structured data for search engines, on the home page. A proposed or preview site is described only as a website, so it
 // never claims to be the organization itself.
 const jsonLd = !home ? '' : JSON.stringify(__VOAD_LIVE__ && !__VOAD_PROPOSED__
-  ? { '@context': 'https://schema.org', '@type': 'NGO', name: site.full_name || site.title, url: canonical, logo: new URL('/assets/img/icon-512.png', Astro.site).href, description: summary, ...(__VOAD_STATE__ ? { areaServed: STATES[__VOAD_STATE__] } : {}) }
+  ? { '@context': 'https://schema.org', '@type': 'NGO', name: site.full_name || site.title, url: site.hosts?.[0] ? `https://${site.hosts[0]}/` : canonical, logo: new URL('/assets/img/icon-512.png', Astro.site).href, description: summary, ...(__VOAD_STATE__ ? { areaServed: STATES[__VOAD_STATE__] } : {}) }
   : { '@context': 'https://schema.org', '@type': 'WebSite', name: fullTitle, url: canonical, description: summary }).replace(/</g, '\\u003c');
 const social = new URL(image ?? '/assets/img/icon-512.png', Astro.site).href;
 

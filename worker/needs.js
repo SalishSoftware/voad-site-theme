@@ -111,7 +111,7 @@ export async function publicNeeds(request, env, ctx) {
   const response = Response.json({
     mode: mode(env),
     needs: results.filter((n) => open.has(n.incident)).map((n) => ({ ...n, kind_label: categoryLabel(n.kind), urgent: Boolean(n.urgent) })),
-  }, { headers: { 'Cache-Control': `public, max-age=${PUBLIC_TTL}` } });
+  }, { headers: { 'Cache-Control': `public, max-age=${PUBLIC_TTL}`, 'Access-Control-Allow-Origin': '*' } }); // wavoad.org shows wa.voad.net's pages
   ctx.waitUntil(caches.default.put(key, response.clone()));
   return response;
 }
