@@ -62,6 +62,8 @@ function listFiles(dir, base = dir) {
  * @param {string} o.name     Short site name, e.g. 'Example VOAD'
  * @param {string} [o.account]  Cloudflare account ID (for dashboard links; without it they open an account chooser)
  * @param {boolean} [o.preview] Keep search engines out (noindex). Default true until a state goes live.
+ * @param {boolean} [o.live] The VOAD's real site, though this address stays noindex (wavoad.org is served through wa.voad.net):
+ *   no "draft" note on the privacy and accessibility pages, and the VOAD's own domains count as this site.
  * @param {string[]} [o.formHosts] Extra form-action hosts for the CSP (e.g. the Mailchimp list host)
  * @param {[string,string,number][]} [o.redirects] Old addresses: [from, to, status]
  * @param {{path: string, title: string, blurb?: string, nav?: string}[]} [o.papers] The site's own papers in public/admin/docs/
@@ -201,7 +203,7 @@ export default function voad(o) {
             // Keep scripts in files so the Content-Security-Policy can stay script-src 'self'.
             build: { assetsInlineLimit: 0 },
             ssr: { noExternal: ['@voad/site-theme'] },
-            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_CREDIT__: JSON.stringify(o.credit !== false), __VOAD_PROPOSED__: JSON.stringify(o.proposed ?? null), __VOAD_LEGAL__: JSON.stringify({ privacy: legal.privacy, accessibility: legal.accessibility }), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name), __VOAD_STATE__: JSON.stringify(stateCode(o.state, site)), __VOAD_MEMBERS__: JSON.stringify(membersOn),
+            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_LIVE__: JSON.stringify(Boolean(o.live) || !preview), __VOAD_CREDIT__: JSON.stringify(o.credit !== false), __VOAD_PROPOSED__: JSON.stringify(o.proposed ?? null), __VOAD_LEGAL__: JSON.stringify({ privacy: legal.privacy, accessibility: legal.accessibility }), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name), __VOAD_STATE__: JSON.stringify(stateCode(o.state, site)), __VOAD_MEMBERS__: JSON.stringify(membersOn),
               __VOAD_NATIONAL__: JSON.stringify(national.source ? { ...national.meta, date: national.source.date, pages: national.pages } : null) },
           },
         });
@@ -285,7 +287,7 @@ export default function voad(o) {
         const flair = applyFlair({ root, out, siteName: o.name });
         if (flair) logger.info(`State touches (${flair.state}) on ${flair.pages} Site tools pages and the map page`);
         // On a preview, the VOAD's present website (site.json hosts) is another website too.
-        const tabbed = newTabPages(out, [new URL(site).host, ...(preview ? [] : siteJson.hosts ?? [])]);
+        const tabbed = newTabPages(out, [new URL(site).host, ...(preview && !o.live ? [] : siteJson.hosts ?? [])]);
         if (tabbed) logger.info(`New tabs: links to other websites completed on ${tabbed} pages`);
         const found = await buildSearch({ root, out, membersOn });
         const broken = checkLocalLinks(out);

@@ -5,7 +5,7 @@ import Base from '../layouts/Base.astro';
 import site from '../lib/site';
 import { encodeContact } from '../lib/content';
 // Until the VOAD approves its site (a preview, or a proposal), say so, and send questions to the site's builders.
-const draft = __VOAD_PREVIEW__ || __VOAD_PROPOSED__;
+const draft = !__VOAD_LIVE__ || __VOAD_PROPOSED__;
 const email = draft ? 'webmaster@voad.net' : site.email;
 ---
 <Base title="Accessibility" description={`How the ${site.title} website is built to be usable by everyone, and how to tell us if something isn't.`}>

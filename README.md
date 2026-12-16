@@ -70,6 +70,7 @@ After changing the theme, run `npm install` in the site again (or copy the chang
 | `account` | Cloudflare account ID, for dashboard links on Site tools |
 | `editor` | `'github'` (default): sign in with GitHub. `'email'`: a 6-digit code by email, saves through a GitHub App (below). `'demo'`: a test backend seeded with the site's content; saving is off |
 | `preview` | Keep search engines out (default `true`; `PREVIEW=0` turns it off) |
+| `live` | `true` for a VOAD's real site whose own address stays noindex (wavoad.org, served through wa.voad.net): no "draft" note on the privacy and accessibility pages |
 | `formHosts` | Extra form-action hosts for the CSP (e.g. a Mailchimp list host) |
 | `turnstile` | Turnstile sitekey for the site's own forms; the Worker then needs the secret `TURNSTILE_SECRET` |
 | `redirects` | Old addresses: `[from, to, status]` |

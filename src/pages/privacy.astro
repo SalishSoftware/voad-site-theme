@@ -8,7 +8,7 @@ import { encodeContact } from '../lib/content';
 const forms = (data('forms').forms ?? []).length > 0;
 const list = Boolean(site.mailchimp?.action);
 // Until the VOAD approves its site (a preview, or a proposal), say so, and send questions to the site's builders.
-const draft = __VOAD_PREVIEW__ || __VOAD_PROPOSED__;
+const draft = !__VOAD_LIVE__ || __VOAD_PROPOSED__;
 const email = draft ? 'webmaster@voad.net' : site.email;
 ---
 <Base title="Privacy" description={`What the ${site.title} website collects, and who to ask about it.`}>
