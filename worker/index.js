@@ -8,6 +8,7 @@ import { receiveForm, listAnswers } from './forms.js';
 import { serveEvents, serveEventsJson } from './events.js';
 import { checkSites, siteStatusReport } from './site-status.js';
 import { publicActivation, adminActivation } from './activation.js';
+import { adminMembers, membersOn } from './members.js';
 import { needsOn, publicNeeds, memberNeeds } from './needs.js';
 
 export default {
@@ -25,18 +26,20 @@ export default {
       const broken = (e) => { console.error('Needs board', e); return Response.json({ ok: false, message: 'The needs board is not available just now. Please try again.' }, { status: 503 }); };
       if (pathname === '/api/needs') return lockDown(await publicNeeds(request, env, ctx).catch(broken));
       if (pathname === '/api/members/needs') {
-        const who = await memberSession(request, env);
+        const who = await memberSession(request, env).catch((e) => { console.error('Members', e); });
+        if (who === undefined) return lockDown(membersDown(request));
         if (!who) return lockDown(Response.json({ ok: false, message: 'Sign in to see this.' }, { status: 401 }));
         return lockDown(await memberNeeds(request, env, ctx, { siteName: SITE_NAME, who }).catch(broken));
       }
     }
-    // Members area (0.16.0): only when the site has a MEMBERS var (voad-roster sync writes it). Gated here, never by page script.
-    if (env.MEMBERS !== undefined) {
+    // Members area (0.16.0): only when the site has the var "MEMBERS": "on". Gated here, never by page script. When the
+    // database can't be read, nobody gets in.
+    if (membersOn(env)) {
       if (pathname.startsWith('/api/members/')) {
-        const answer = await memberRoutes(request, env, { siteName: SITE_NAME });
+        const answer = await memberRoutes(request, env, { siteName: SITE_NAME }).catch((e) => { console.error('Members', e); return membersDown(request); });
         if (answer) return answer.headers.get('Content-Type')?.includes('text/html') ? answer : lockDown(answer);
       }
-      if (inMembersArea(pathname)) return memberGate(request, env);
+      if (inMembersArea(pathname)) return memberGate(request, env).catch((e) => { console.error('Members', e); return lockDown(membersDown(request)); });
     }
     // Emailed-code sign-in (vars SIGNIN = "email"): its own sign-in page, and the editor's GitHub calls go through here.
     if (env.SIGNIN === 'email' && pathname.startsWith('/api/')) {
@@ -89,6 +92,7 @@ function inMembersArea(pathname) {
   try { path = decodeURIComponent(pathname); } catch { return true; }
   return /^\/+members(\/|$)/i.test(path.replace(/\/{2,}/g, '/').replace(/\\/g, '/'));
 }
+const membersDown = (request) => reply(request, 503, 'The members area is not available just now. Please try again in a minute.');
 async function memberGate(request, env) {
   if (await memberSession(request, env)) {
     const response = await env.ASSETS.fetch(request);
@@ -113,6 +117,13 @@ async function adminGate(request, env, ctx) {
     if (new URL(request.url).pathname === '/admin/activation.json') {
       const who = signedIn?.email ?? request.headers.get('Cf-Access-Authenticated-User-Email') ?? (typeof signedIn === 'string' ? signedIn : '');
       return lockDown(await adminActivation(request, env, ctx, who));
+    }
+    if (new URL(request.url).pathname === '/admin/members.json') {
+      const who = signedIn?.email ?? request.headers.get('Cf-Access-Authenticated-User-Email') ?? (typeof signedIn === 'string' ? signedIn : '');
+      return lockDown(await adminMembers(request, env, who).catch((e) => {
+        console.error('Members', e);
+        return Response.json({ ok: false, message: 'The members list could not be reached. Please try again.' }, { status: 503 });
+      }));
     }
     if (new URL(request.url).pathname === '/admin/site-status.json') return lockDown(await siteStatusReport(request, env));
     if (new URL(request.url).pathname === '/admin/status.json') {

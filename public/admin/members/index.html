@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Members · %%SITE_NAME%%</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/admin/nav.js" defer></script>
+<script src="/admin/members/spreadsheet.js" defer></script>
+<script src="/admin/members/members.js" defer></script>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 var(--a-font, system-ui, sans-serif); }
+main { max-width: 1040px; margin: 0 auto; padding: 4px max(16px, env(safe-area-inset-left, 0px)) 56px; }
+.sub, .quiet { color: var(--muted); }
+.bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0; }
+.bar select, .bar input, button, .filelabel { font: inherit; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--fg); }
+.bar input[type=search] { flex: 1 1 14rem; }
+button, .filelabel { cursor: pointer; }
+button[disabled] { opacity: .6; cursor: progress; }
+button.main { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+button.danger { color: #c0392b; }
+.filelabel { display: inline-flex; align-items: center; }
+.filelabel:focus-within, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.filelabel input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.scroll { overflow-x: auto; }
+.scroll table { min-width: 42rem; }
+table { width: 100%; border-collapse: collapse; font-size: .95rem; background: var(--panel); border: 1px solid var(--line); }
+td, th { text-align: left; padding: 8px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+td { overflow-wrap: anywhere; }
+tr.off td { color: var(--muted); }
+.tag { display: inline-block; margin: 2px 4px 0 0; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; font-size: .82rem; color: var(--muted); }
+dialog { width: min(40rem, calc(100vw - 24px)); border: 1px solid var(--line); border-radius: 8px; padding: 20px; background: var(--panel); color: var(--fg); }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog h2 { margin: 0 0 12px; }
+dialog form { display: grid; gap: 14px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+dialog label:not(.choice) { font-weight: 700; }
+dialog label:not(.choice) > input { display: block; width: 100%; margin-top: 4px; font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--fg); }
+label.choice { display: flex; gap: 8px; align-items: baseline; }
+.help { font-weight: 400; color: var(--muted); font-size: .9rem; }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.buttons .danger { margin-left: auto; }
+.say { margin: 0; font-weight: 700; } .say:empty { display: none; } .bad { color: #c0392b; }
+[hidden] { display: none !important; }
+@media (max-width: 560px) { .two { grid-template-columns: 1fr; } }
+</style>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<main>
+  <h1>Members</h1>
+  <p class="sub">Everyone here can sign in to the members-only part of the site with a code sent to their email. They can't edit the site. People who can edit it are members too; add them here only to put them in the directory. Changes count at once, with no publishing.</p>
+  <p class="sub">These are people's contact details: use them for VOAD business only, and delete a downloaded spreadsheet when you are done with it.</p>
+  <div class="bar">
+    <input type="search" id="find" placeholder="Find a name, organization, role or email" aria-label="Find a person" autocomplete="off">
+    <select id="which" aria-label="Who to show"><option value="current">Current</option><option value="past">Ended or past their date</option><option value="all">Everyone</option></select>
+    <button type="button" id="add" class="main">Add a person</button>
+  </div>
+  <p id="count" class="quiet" role="status">Loading…</p>
+  <p id="say" class="say" role="status"></p>
+  <div class="scroll"><table id="table" hidden><thead><tr><th>Name</th><th>Organization</th><th>Email and phone</th><th>Access ends</th><th><span class="quiet">Change</span></th></tr></thead><tbody id="rows"></tbody></table></div>
+
+  <h2>Spreadsheet</h2>
+  <p class="sub">Download the list, or load many people at once. In Excel, use Save As and choose <b>CSV UTF-8</b>. The first row holds the headings: Name, Organization, Role, Email, Phone, Access ends. You see what would change before anything is saved. Loading a spreadsheet only adds and updates: an empty cell changes nothing, and nobody is removed.</p>
+  <div class="bar">
+    <button type="button" id="csv">Download as a spreadsheet (CSV)</button>
+    <label class="filelabel">Load a spreadsheet (CSV)<input type="file" id="file" accept=".csv,text/csv"></label>
+  </div>
+
+  <h2>Recent changes</h2>
+  <div class="scroll"><table><thead><tr><th>When</th><th>What</th><th>Who</th><th>By</th></tr></thead><tbody id="log"></tbody></table></div>
+</main>
+
+<dialog id="edit" aria-labelledby="edit-h">
+  <form id="f">
+    <h2 id="edit-h">Add a person</h2>
+    <label>Name <input name="name" maxlength="120" required autocomplete="off"></label>
+    <div class="two">
+      <label>Organization <input name="org" maxlength="160" autocomplete="off" list="orgs"></label>
+      <label>Role <input name="role" maxlength="120" autocomplete="off"></label>
+      <label>Email <input name="email" type="email" maxlength="200" autocomplete="off"><span class="help">Sign-in codes go here. Without one they can't sign in.</span></label>
+      <label>Phone <input name="phone" type="tel" maxlength="40" autocomplete="off"></label>
+    </div>
+    <datalist id="orgs"></datalist>
+    <label>Access ends <input name="until" type="date"><span class="help">Access stops by itself after this date. Leave empty only for people who keep access until you end it.</span></label>
+    <label class="choice"><input type="checkbox" name="listed"> <span>Show in the members-only directory</span></label>
+    <label class="choice" id="needs-row"><input type="checkbox" name="needs"> <span>Needs board coordinator <span class="help">Can add needs, and sees every family's contact details.</span></span></label>
+    <label class="choice"><input type="checkbox" name="ended"> <span>Ended: left or replaced <span class="help">No sign-in, not in the directory. Their details stay here.</span></span></label>
+    <p id="edit-say" class="say bad" role="alert"></p>
+    <div class="buttons">
+      <button type="submit" class="main">Save</button>
+      <button type="button" data-close>Cancel</button>
+      <button type="button" id="delete" class="danger">Delete for good</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="load" aria-labelledby="load-h">
+  <h2 id="load-h">Load a spreadsheet</h2>
+  <div id="plan"></div>
+  <p id="load-say" class="say bad" role="alert"></p>
+  <div class="buttons">
+    <button type="button" id="load-go" class="main">Save these changes</button>
+    <button type="button" data-close>Cancel</button>
+  </div>
+</dialog>
+</body>
+</html>

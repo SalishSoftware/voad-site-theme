@@ -3,27 +3,12 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
+import { withMembers } from './d1.mjs';
 import worker from '../worker/index.js';
 
 const SITE = 'https://wa.example';
 const SECRET = 'test-secret';
 globalThis.caches = { default: { match: async () => undefined, put: async () => {}, delete: async () => true } };
-
-/** Enough of Cloudflare D1 for the Worker. */
-function d1() {
-  const sql = new DatabaseSync(':memory:');
-  const prepare = (text, args = []) => {
-    const go = () => {
-      const s = sql.prepare(text);
-      if (/^\s*select/i.test(text)) return { results: s.all(...args), meta: { changes: 0 } };
-      const r = s.run(...args);
-      return { results: [], meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } };
-    };
-    return { bind: (...a) => prepare(text, a), run: async () => go(), all: async () => go(), first: async () => go().results[0] ?? null, go };
-  };
-  return { prepare, batch: async (list) => list.map((s) => s.go()), sql };
-}
 
 const incidents = [
   { id: 'practice-fire', name: 'Practice fire', status: 'active', exercise: true },
@@ -36,9 +21,10 @@ beforeEach(() => {
   sent = [];
   waiting = [];
   env = {
-    EDITOR_REPO: 'x/y', SITE_NAME: 'Test VOAD', SIGNIN: 'email', SIGNIN_FROM: 'sign-in@example.com', SESSION_SECRET: SECRET, NEEDS: 'exercise', FORMS_DB: d1(),
+    EDITOR_REPO: 'x/y', SITE_NAME: 'Test VOAD', SIGNIN: 'email', SIGNIN_FROM: 'sign-in@example.com', SESSION_SECRET: SECRET, NEEDS: 'exercise',
     EDITORS: JSON.stringify([{ email: 'web@example.com', name: 'Web', admin: true }]),
-    MEMBERS: JSON.stringify([
+    MEMBERS: 'on',
+    FORMS_DB: withMembers([
       { name: 'Chris', email: 'chris@example.com', org: 'State VOAD', needs: true },
       { name: 'Ana', email: 'ana@example.com', org: 'Helping Hands' },
       { name: 'Abe', email: 'abe@example.com', org: 'helping hands.' },

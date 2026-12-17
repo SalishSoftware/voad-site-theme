@@ -14,7 +14,7 @@ declare const __VOAD_SKIN__: string;
 /** Two-letter state code for NWS alerts (src/lib/nws.mjs), or null. */
 declare const __VOAD_STATE__: string | null;
 declare const __VOAD_LEVEL__: string;
-/** True when the site has a members area (src/data/member-people.json, theme 0.16.0). */
+/** True when the site has a members area ("MEMBERS": "on" in wrangler.jsonc, theme 0.26.0). */
 declare const __VOAD_MEMBERS__: boolean;
 declare module 'virtual:voad-skin';
 /** National VOAD's shared pages for this site (tools/national.mjs), or null when the site doesn't show them. */

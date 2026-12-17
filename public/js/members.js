@@ -22,6 +22,7 @@
   var status = box.querySelector('.people-status');
   var filter = document.getElementById('people-filter');
   var people = [];
+  var MOST = 300; // a long list is drawn in part; typing narrows it
 
   function line(parent, cls, text) {
     if (!text) return;
@@ -34,7 +35,7 @@
     var q = filter.value.trim().toLowerCase();
     var shown = people.filter(function (p) { return !q || (p.name + ' ' + p.org + ' ' + p.role).toLowerCase().indexOf(q) >= 0; });
     list.textContent = '';
-    shown.forEach(function (p) {
+    shown.slice(0, MOST).forEach(function (p) {
       var li = document.createElement('li');
       var name = document.createElement('strong');
       name.textContent = p.name;
@@ -50,7 +51,7 @@
       }
       list.appendChild(li);
     });
-    status.textContent = shown.length ? '' : (people.length ? 'No one matches that.' : 'No people are listed yet.');
+    status.textContent = shown.length > MOST ? 'Showing the first ' + MOST + ' of ' + shown.length + ' people. Type a name or organization to find someone.' : shown.length ? '' : (people.length ? 'No one matches that.' : 'No people are listed yet.');
     status.hidden = !status.textContent;
     list.hidden = !shown.length;
   }

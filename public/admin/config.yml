@@ -273,28 +273,7 @@ collections:
                   - { name: link, label: Website, widget: string, required: false, pattern: ['^(https?://\S+)?$', "A full web address starting with https://"] }
                   - { name: byline, label: One line about them, widget: string, required: false }
                   - { name: logo, label: Logo, widget: image, required: false, media_folder: /src/assets/members, public_folder: /src/assets/members }
-      # Members area (0.16.0): who may sign in to /members/, and the people shown in its directory. Never shown on the public site.
-      - name: member_people
-        label: Members area - people
-        file: src/data/member-people.json
-        format: json
-        fields:
-          - name: people
-            label: People
-            label_singular: person
-            widget: list
-            summary: "{{fields.name}}  ·  {{fields.org}}"
-            hint: "Everyone here can sign in to the members-only part of the site with a code sent to their email, and appears in the members-only directory (unless unticked). They cannot edit the site. Editors are members too; list them here only to put them in the directory. Takes effect when the site next publishes."
-            fields:
-              - { name: name, label: Name, widget: string }
-              - { name: org, label: Organization, widget: string, required: false }
-              - { name: role, label: Role, widget: string, required: false }
-              - { name: email, label: Email (sign-in and directory), widget: string, required: false, pattern: ['^([^@\s]+@[^@\s]+\.[^@\s]+)?$', "An email address"], hint: "Seen only by signed-in members. Sign-in codes go here." }
-              - { name: phone, label: Phone, widget: string, required: false, hint: "Seen only by signed-in members." }
-              - { name: needs_coordinator, label: Needs board coordinator, widget: boolean, required: false, default: false, hint: "Can add needs to the needs board and sees every family's contact details. Other members see a contact only after their organization claims that need." }
-              - { name: listed, label: Show in the members-only directory, widget: boolean, required: false, default: true }
-              - { name: status, label: Status, widget: select, required: false, default: active, options: [{ label: "Active", value: active }, { label: "Ended: left or replaced (no access)", value: ended }] }
-              - { name: term_ends, label: Access ends, widget: datetime, time_format: false, format: YYYY-MM-DD, required: false, hint: "Member access stops by itself after this date unless you change it. Leave empty only for people who should keep access until removed." }
+      # Who may sign in to /members/ is not here: it is in the site's database (Site tools > Members).
       - name: member_documents
         label: Members area - documents
         file: src/data/member-documents.json

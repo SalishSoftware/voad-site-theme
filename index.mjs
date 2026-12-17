@@ -19,8 +19,7 @@ import { applyFlair } from './tools/flair.mjs';
 import { checkLocalLinks } from './tools/local-links.mjs';
 import { writeEditorDemo } from './tools/editor-demo.mjs';
 import { fixedPages, legalPages } from './tools/fixed-pages.mjs';
-import { readRoster, syncEditors, readMembers, syncMembers } from './tools/roster.mjs';
-import { findLeaks } from './tools/check-members-leak.mjs';
+import { readRoster, syncEditors } from './tools/roster.mjs';
 import { readForms, writeFormSettings } from './tools/forms.mjs';
 import { stateCode } from './src/lib/nws.mjs';
 import { CATEGORIES, REACH, INCIDENT_STATUS, INCIDENT_TYPES, editorOptions } from './src/lib/network.mjs';
@@ -84,6 +83,16 @@ function listFiles(dir, base = dir) {
  * @param {'national'|'state'|'regional'} [o.level] Whose site this is: 'national' (National VOAD), 'state' (default), 'regional' (county VOADs, COADs,
  *   long-term recovery groups: lighter and simpler; 'local' also works). Env VOAD_LEVEL overrides it.
  */
+/** Is the members area on? "MEMBERS": "on" in wrangler.jsonc. Also stops a build that would lose or expose a list kept the old way (before 0.26.0). */
+export function membersSwitch(root) {
+  const path = join(root, 'wrangler.jsonc');
+  const value = existsSync(path) ? readFileSync(path, 'utf8').match(/^[ \t]*"MEMBERS"\s*:\s*"((?:[^"\\]|\\.)*)"/m)?.[1] : undefined;
+  if (existsSync(join(root, 'src/data/member-people.json'))) throw new Error('src/data/member-people.json: member people now live in the site\'s database (theme 0.26.0, README "Members area"). Load them there, then delete this file.');
+  if (value === undefined) return false;
+  if (value !== 'on') throw new Error('wrangler.jsonc: set "MEMBERS" to "on"; the people are in the site\'s database (theme 0.26.0, README "Members area").');
+  return true;
+}
+
 export default function voad(o) {
   for (const k of ['repo', 'worker', 'name']) if (!o?.[k]) throw new Error(`voad(): "${k}" is required`);
   const preview = o.preview ?? process.env.PREVIEW !== '0';
@@ -106,6 +115,10 @@ export default function voad(o) {
     // Site tools > State sites (D5): only on a site that lists the state VOADs (src/data/states.json, i.e. National's).
     SITE_STATUS_ITEM: existsSync(join(root, 'src/data/states.json'))
       ? '<li><a href="/admin/site-status/"><b>State sites</b><span>Is each state VOAD\'s own website up? Checked about every 45 minutes; only people who look after this site see it.</span></a></li>'
+      : '',
+    // Site tools > Members (0.26.0): only with the members area on.
+    MEMBERS_ITEM: membersOn
+      ? '<li><a href="/admin/members/"><b>Members</b><span>Who can sign in to the members area and who its directory lists. Add, change or end people, or load a spreadsheet.</span></a></li>'
       : '',
     // Site tools > Activation banner: an example link that exists on this site.
     UPDATES_LINK: updatesPage(root) ? `${updatesPage(root).path} or https://...` : 'https://...',
@@ -175,8 +188,9 @@ export default function voad(o) {
         if (national.errors.length) throw new Error(`National pages check failed:\n${national.errors.join('\n')}`);
         if (national.source) logger.info(`National pages: ${national.pages.filter((p) => !p.hidden).length} shown, ${national.pages.filter((p) => p.hidden).length} hidden, from ${national.source.repo} ${String(national.source.commit).slice(0, 7)} (${national.source.date})`);
         pages = fixedPages(root, o.redirects ?? [], national.pages.map((p) => p.path));
-        // The members area (0.16.0) is on only for a site with src/data/member-people.json; elsewhere /members/ is an ordinary public page.
-        membersOn = existsSync(join(root, 'src/data/member-people.json'));
+        // The members area (0.16.0) is on only for a site whose wrangler.jsonc has "MEMBERS": "on", the same switch the Worker reads;
+        // elsewhere /members/ is an ordinary public page.
+        membersOn = membersSwitch(root);
         const page = (p) => join(THEME, 'src/pages', p);
         injectRoute({ pattern: '/', entrypoint: page('index.astro') });
         injectRoute({ pattern: '/[...path]', entrypoint: page('[...path].astro') });
@@ -216,10 +230,6 @@ export default function voad(o) {
         const roster = readRoster(root);
         for (const w of roster.warnings) logger.warn(`Roster: ${w}`);
         if (roster.errors.length) throw new Error(`Roster check failed (src/data/leadership.json):\n${roster.errors.join('\n')}`);
-        // Members (0.16.0): member-people.json is checked the same way; a mistake stops the build.
-        const members = readMembers(root);
-        for (const w of members.warnings) logger.warn(`Members: ${w}`);
-        if (members.errors.length) throw new Error(`Members check failed (src/data/member-people.json):\n${members.errors.join('\n')}`);
         // The site's own forms: a mistake stops the build, so a form never quietly loses answers.
         const forms = readForms(root);
         for (const w of forms.warnings) logger.warn(`Forms: ${w}`);
@@ -283,12 +293,12 @@ export default function voad(o) {
           writeFileSync(join(out, 'admin/site-status-list.json'), JSON.stringify({ sites }));
           logger.info(`State sites: ${sites.filter((s) => s.url).length} addresses for the status check (admin/site-status-list.json)`);
         } else rmSync(join(out, 'admin/site-status'), { recursive: true, force: true });
+        // Site tools > Members: only with the members area on.
+        if (!membersOn) rmSync(join(out, 'admin/members'), { recursive: true, force: true });
         if (o.editor === 'demo') logger.info(`Editor demo (saving off), seeded with ${writeEditorDemo({ root, out, name: o.name })} content files`);
         // The Worker's EDITORS list comes from the roster; Workers Builds deploys right after this build.
         const editorsSync = syncEditors(root);
         if (editorsSync !== 'none') logger.info(`Roster: EDITORS in wrangler.jsonc ${editorsSync === 'changed' ? 'updated from' : 'matches'} the Leadership list`);
-        const membersSync = syncMembers(root);
-        if (membersSync !== 'none') logger.info(`Members: MEMBERS in wrangler.jsonc ${membersSync === 'changed' ? 'updated from' : 'matches'} src/data/member-people.json`);
         const flair = applyFlair({ root, out, siteName: o.name });
         if (flair) logger.info(`State touches (${flair.state}) on ${flair.pages} Site tools pages and the map page`);
         // On a preview, the VOAD's present website (site.json hosts) is another website too.
@@ -298,10 +308,6 @@ export default function voad(o) {
         const broken = checkLocalLinks(out);
         for (const b of broken) logger.warn(`Broken link to ${b.href} on ${b.pages.slice(0, 3).join(', ')}${b.pages.length > 3 ? ` and ${b.pages.length - 3} more` : ''}`);
         if (!broken.length) logger.info('Local links: all land on a page, file or redirect');
-        // Personnel contacts (member-people.json) must not appear anywhere in dist/, including the network feed.
-        const leaks = findLeaks(root, out);
-        if (leaks.length) throw new Error(`Members-only contacts leaked into the public site:\n${leaks.slice(0, 20).map((l) => `  ${l.who}'s ${l.what} is in ${l.file}`).join('\n')}`);
-        logger.info('Members: no personnel contacts in dist/ or the network feed');
         logger.info(`Search: ${found.pages} pages and ${found.pdfs} PDFs indexed${found.noText ? `; ${found.noText} scanned PDFs have no text to search` : ''}`);
       },
     },

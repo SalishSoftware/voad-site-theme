@@ -10,8 +10,8 @@
 //    and forwards them to GitHub with a GitHub App installation token limited to this site's repo. Editors need
 //    no GitHub account; each commit message ends with "Edited by <name> <email>".
 //
-// Members (0.16.0, D4): the same code flow with a lower role. The MEMBERS var (written from src/data/member-people.json by
-// voad-roster sync) lists who may sign in to /members/ and who shows in the member directory; editors are members too. Member
+// Members (0.16.0): the same code flow with a lower role. The site's database (worker/members.js; Site tools > Members) holds
+// who may sign in to /members/ and who shows in the member directory; editors are members too. Member
 // codes and sessions are signed with different prefixes, so a member code or cookie is never an editor's, and a member
 // session opens nothing under /admin or the editor's GitHub calls. Personnel contacts are served only from here
 // (/api/members/people), never from static files.
@@ -20,7 +20,12 @@
 // domain), EDITORS (JSON: [{ "email": "...", "name": "..." }]); bindings send_email EMAIL and ratelimits
 // SIGNIN_LIMIT; secrets SESSION_SECRET, GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY, optional GITHUB_APP_INSTALLATION_ID.
 
+import { directoryPeople, memberByEmail } from './members.js';
+
 const SESSION_DAYS = 14;
+// Longer for members, so fewer codes go out. It opens no editing, and removing a member ends it at once.
+const MEMBER_SESSION_DAYS = 30;
+const daysFor = (area) => (area === 'member' ? MEMBER_SESSION_DAYS : SESSION_DAYS);
 const CODE_MINUTES = 10;
 const enc = new TextEncoder();
 const b64u = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -56,29 +61,12 @@ export function editors(env) {
 }
 const findEditor = (env, email) => editors(env).find((e) => e.email === String(email || '').trim().toLowerCase());
 
-/** Everyone in the MEMBERS var (written from member-people.json): [{ email?, name, role?, org?, phone?, until?, listed? }]. */
-export function memberEntries(env) {
-  try {
-    return (JSON.parse(env.MEMBERS || '[]')).filter((e) => e?.name).map((e) => ({ ...e, email: e.email ? String(e.email).trim().toLowerCase() : '', name: String(e.name).trim() }));
-  } catch {
-    console.error('MEMBERS is not valid JSON');
-    return [];
-  }
-}
-const currentMembers = (env) => {
-  const today = new Date().toISOString().slice(0, 10);
-  return memberEntries(env).filter((e) => !e.until || e.until >= today);
-};
-/** Who may sign in to the members area: members with an email, and every current editor (editors are members too). */
-const findMember = (env, email) => {
-  const address = String(email || '').trim().toLowerCase();
-  if (!address) return undefined;
-  return currentMembers(env).find((e) => e.email === address) ?? findEditor(env, address);
-};
+/** Who may sign in to the members area: current members (the site's database, worker/members.js) and every current editor (editors are members too). */
+const findMember = async (env, email) => (await memberByEmail(env, email)) ?? findEditor(env, email);
 
 // ---- sessions --------------------------------------------------------------------------------------
 async function makeSession(env, email, area = 'editor') {
-  const exp = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
+  const exp = Math.floor(Date.now() / 1000) + daysFor(area) * 86400;
   const body = `${b64uText(email)}.${exp}`;
   return area === 'member' ? `m1.${body}.${await mac(env, `msession|${body}`)}` : `v1.${body}.${await mac(env, `session|${body}`)}`;
 }
@@ -100,7 +88,9 @@ async function readMemberSession(env, value) {
   const [v, who, exp, sig] = String(value || '').split('.');
   if (v !== 'm1' || !who || !(Number(exp) > Date.now() / 1000) || !env.SESSION_SECRET) return null;
   if (!same(sig, await mac(env, `msession|${who}.${exp}`))) return null;
-  try { return findMember(env, unb64uText(who)) ?? null; } catch { return null; }
+  let email;
+  try { email = unb64uText(who); } catch { return null; }
+  return (await findMember(env, email)) ?? null;
 }
 /** Who is signed in to the members area: a member's own cookie, or an editor's (editors are members). Null when nobody. */
 export async function memberSession(request, env) {
@@ -138,7 +128,7 @@ async function sendCode(request, env, siteName, area = 'editor') {
     return Response.json({ ok: false, message: 'Too many codes asked for. Please wait a minute and try again.' }, { status: 429 });
   }
   const exp = Math.floor(Date.now() / 1000) + CODE_MINUTES * 60;
-  const editor = find(env, address);
+  const editor = await find(env, address);
   const code = sixDigits();
   // Not an editor: the same answer and a challenge no code can match, and no email.
   const challenge = await challengeFor(env, address, exp, editor ? code : crypto.randomUUID(), area);
@@ -170,14 +160,14 @@ async function verifyCode(request, env, area = 'editor') {
   const [exp] = String(challenge || '').split('.');
   if (!(await allowed(env, `verify:${address}`))) return Response.json({ ok: false, message: 'Too many tries. Please wait a minute.' }, { status: 429 });
   if (!(Number(exp) > Date.now() / 1000)) return Response.json({ ok: false, message: 'That code has run out. Ask for a new one.' }, { status: 400 });
-  const editor = (member ? findMember : findEditor)(env, address);
+  const editor = await (member ? findMember : findEditor)(env, address);
   if (!editor || typed.length !== 6 || !same(challenge, await challengeFor(env, address, exp, typed, area))) {
     return Response.json({ ok: false, message: 'That code doesn\u2019t match. Check the newest email and try again.' }, { status: 400 });
   }
   const token = await makeSession(env, editor.email, area);
   // A member's token stays in the cookie (HttpOnly): the page has no use for it.
   return Response.json({ ok: true, ...(member ? {} : { token }), name: editor.name }, {
-    headers: { 'Set-Cookie': `${member ? MEMBER_COOKIE : SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}` },
+    headers: { 'Set-Cookie': `${member ? MEMBER_COOKIE : SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${daysFor(area) * 86400}` },
   });
 }
 
@@ -397,13 +387,6 @@ export async function emailRoutes(request, env, { siteName, repo, adminPath }) {
 /** Where to return after a members sign-in: only a plain path under /members/. */
 export const memberPath = (path) => (/^\/members(\/[A-Za-z0-9._-]+)*\/?$/.test(path ?? '') ? path : '/members/');
 
-/** The members-only people (name, role, org, email, phone): only ever returned to a signed-in member. */
-function peopleList(env) {
-  return currentMembers(env).filter((p) => p.listed !== false).map((p) => ({
-    name: p.name, role: p.role || '', org: p.org || '', email: p.email || '', phone: p.phone || '',
-  }));
-}
-
 /** /api/members/*: the members' sign-in page, code and session routes, and the member directory's people. Null for anything else. */
 export async function memberRoutes(request, env, { siteName }) {
   const url = new URL(request.url);
@@ -422,7 +405,7 @@ export async function memberRoutes(request, env, { siteName }) {
     const who = await memberSession(request, env);
     if (!who) return Response.json({ ok: false, message: 'Sign in to see this.' }, { status: 401 });
     if (pathname === '/api/members/me') return Response.json({ ok: true, name: who.name, email: who.email, via: who.via });
-    return Response.json({ ok: true, people: peopleList(env) });
+    return Response.json({ ok: true, people: await directoryPeople(env) });
   }
   return null;
 }

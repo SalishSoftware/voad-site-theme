@@ -20,9 +20,7 @@
 //                                 (token: CF_ACCESS_TOKEN, or --token-file <path>; account: CF_ACCOUNT_ID or wrangler.jsonc)
 //   voad-roster report            print the access report the Worker emails each quarter
 //
-// Members (0.16.0): src/data/member-people.json lists the people who may sign in to /members/ and who show in the members-only
-// directory (name, role, org, email, phone, listed, status, term_ends). `voad-roster sync` also writes them into the MEMBERS var
-// of wrangler.jsonc, which only the Worker reads. Editors are members too, without being listed here.
+// Members (who may sign in to /members/) are not here: they are in the site's database, kept on Site tools > Members (worker/members.js).
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -105,70 +103,6 @@ export function syncEditors(root, roster = readRoster(root)) {
   return 'changed';
 }
 
-// ---- members (0.16.0) -------------------------------------------------------------------------------
-/** member-people.json people, checked, with each one's effective status on `on`. Access ends on term_ends itself (no grace). */
-export function readMembers(root, on = today()) {
-  const file = join(root, 'src', 'data', 'member-people.json');
-  const data = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
-  const errors = [], warnings = [];
-  const people = (data.people ?? []).map((p, i) => {
-    const who = p.name || `member ${i + 1}`;
-    const status = p.status || 'active';
-    if (blank(p.name)) errors.push(`${who}: a name is needed`);
-    if (!['active', 'ended'].includes(status)) errors.push(`${who}: status "${status}" is not active or ended`);
-    if (!blank(p.term_ends) && !isDate(p.term_ends)) errors.push(`${who}: term_ends "${p.term_ends}" is not a date (YYYY-MM-DD)`);
-    if (!blank(p.email) && !EMAIL.test(String(p.email).trim())) errors.push(`${who}: email "${p.email}" is not an email address`);
-    const effective = status === 'active' && isDate(p.term_ends) && p.term_ends < on ? 'lapsed' : status;
-    if (effective === 'active' && blank(p.email)) warnings.push(`${who}: no email, so they can't sign in (they still show in the directory)`);
-    if (effective === 'active' && !isDate(p.term_ends)) warnings.push(`${who}: no term end, so member access never lapses by itself`);
-    return { ...p, email: blank(p.email) ? undefined : String(p.email).trim().toLowerCase(), status, effective };
-  });
-  const seen = new Set();
-  for (const p of people.filter((p) => p.effective === 'active' && p.email)) {
-    if (seen.has(p.email)) errors.push(`${p.name}: ${p.email} is listed twice`);
-    seen.add(p.email);
-  }
-  return { file, people, errors, warnings, exists: existsSync(file) };
-}
-
-/** The Worker's MEMBERS list: current members only. */
-export function memberList(members) {
-  return members.people.filter((p) => p.effective === 'active').map((p) => ({
-    name: String(p.name).trim(),
-    ...(p.email ? { email: p.email } : {}),
-    ...(blank(p.role) ? {} : { role: String(p.role).trim() }),
-    ...(blank(p.org) ? {} : { org: String(p.org).trim() }),
-    ...(blank(p.phone) ? {} : { phone: String(p.phone).trim() }),
-    ...(isDate(p.term_ends) ? { until: p.term_ends } : {}),
-    ...(p.listed === false ? { listed: false } : {}),
-    ...(p.needs_coordinator === true ? { needs: true } : {}),
-  }));
-}
-
-// A Worker var holds at most 5 KB; stay under it.
-export const MEMBERS_MAX = 4800;
-
-/** wrangler.jsonc text with its MEMBERS var replaced; throws if there is no MEMBERS line or the list is too long for a var. */
-export function withMembers(text, list) {
-  const line = /^([ \t]*"MEMBERS"\s*:\s*)"(?:[^"\\]|\\.)*"(,?)/m;
-  if (!line.test(text)) throw new Error('wrangler.jsonc has no "MEMBERS": "..." line in vars');
-  const json = JSON.stringify(list);
-  if (Buffer.byteLength(json) > MEMBERS_MAX) throw new Error(`The members list is ${Buffer.byteLength(json)} bytes; a Worker variable holds ${MEMBERS_MAX} at most. Move the list to the site's D1 database.`);
-  return text.replace(line, (_, start, comma) => `${start}${JSON.stringify(json)}${comma}`);
-}
-
-/** Writes MEMBERS into wrangler.jsonc. 'changed', 'same', or 'none' (no wrangler.jsonc or no MEMBERS line: members are off). */
-export function syncMembers(root, members = readMembers(root)) {
-  const path = join(root, 'wrangler.jsonc');
-  if (!existsSync(path)) return 'none';
-  const text = readFileSync(path, 'utf8');
-  if (!/"MEMBERS"\s*:/.test(text)) return 'none';
-  const next = withMembers(text, memberList(members));
-  if (next === text) return 'same';
-  writeFileSync(path, next);
-  return 'changed';
-}
-
 // ---- command line ---------------------------------------------------------------------------------
 function wranglerVar(root, name) {
   const path = join(root, 'wrangler.jsonc');
@@ -209,19 +143,10 @@ async function main(args) {
   for (const e of roster.errors) console.error(`ERROR ${e}`);
   for (const w of roster.warnings) console.warn(`note: ${w}`);
   if (command === 'check') {
-    const members = readMembers(root);
-    for (const e of members.errors) console.error(`ERROR ${e}`);
-    for (const w of members.warnings) console.warn(`note: ${w}`);
-    if (members.errors.length) process.exitCode = 1;
-    for (const p of members.people) console.log(`member  ${p.name}${p.role ? `, ${p.role}` : ''}  [${p.effective}${p.listed === false ? ', not in directory' : ''}]`);
     for (const p of roster.people) console.log(`${p.rights === 'none' ? '      ' : p.rights.padEnd(6)}  ${p.name}${p.role ? `, ${p.role}` : ''}  [${p.effective}${p.until ? `, rights to ${p.until}` : ''}]${p.show === false ? ' (not on the page)' : ''}`);
   } else if (command === 'sync') {
     if (roster.errors.length) process.exit(1);
     console.log(`EDITORS in wrangler.jsonc: ${syncEditors(root, roster)}`);
-    const members = readMembers(root);
-    for (const e of members.errors) console.error(`ERROR ${e}`);
-    if (members.errors.length) process.exit(1);
-    console.log(`MEMBERS in wrangler.jsonc: ${syncMembers(root, members)}`);
   } else if (command === 'access') {
     if (!arg) throw new Error('Usage: voad-roster access <policy id> [--apply] [--token-file <path>]');
     if (roster.errors.length) process.exit(1);

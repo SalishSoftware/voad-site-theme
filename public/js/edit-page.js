@@ -22,13 +22,13 @@
     @media print { nav { display: none; } }
   </style><nav aria-label="Edit"></nav>`;
   const nav = root.querySelector('nav');
-  links.forEach(({ label, to }, i) => {
+  links.forEach(({ label, to, href }, i) => {
     const a = document.createElement('a');
-    a.href = `/admin/edit/#${encodeURI(to)}`;
+    a.href = href ?? `/admin/edit/#${encodeURI(to)}`; // href: a Site tools page (the members list)
     if (!i) a.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="m3.5 16.5.8-3.6 9-9a1.6 1.6 0 0 1 2.3 0l.5.5a1.6 1.6 0 0 1 0 2.3l-9 9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
     a.append(label);
     // If the sign-in has run out, signing in again drops the part after #. Leave a note for the editor page (edit/index.html).
-    a.addEventListener('click', () => {
+    if (!href) a.addEventListener('click', () => {
       try { sessionStorage.setItem('voad-edit-to', JSON.stringify({ hash: new URL(a.href).hash, at: Date.now() })); } catch { /* private window: the editor opens at its start page */ }
     });
     nav.append(a);

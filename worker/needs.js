@@ -12,11 +12,11 @@
 //   signed-in members   also the details and which organization claimed it
 //   coordinators, and the organization that has claimed it (until it is released)
 //                       also the family's contact, and where the need came from
-// Coordinators are the members marked "Needs board coordinator" (member-people.json, needs_coordinator).
+// Coordinators are the members marked "Needs board coordinator" (Site tools > Members).
 // Contacts are erased 30 days after a need is handled or withdrawn. Emails never carry a family's contact.
 
 import { CATEGORIES, categoryLabel } from '../src/lib/network.mjs';
-import { memberEntries } from './email-signin.js';
+import { coordinatorEmails, memberByEmail } from './members.js';
 
 const KEEP_CONTACT_DAYS = 30;
 const PUBLIC_TTL = 30;
@@ -117,9 +117,8 @@ export async function publicNeeds(request, env, ctx) {
 }
 
 /** The signed-in person on the board: an editor's session has no organization, so look them up in the members list. */
-function boardPerson(env, who) {
-  const today = new Date().toISOString().slice(0, 10);
-  const listed = memberEntries(env).find((m) => m.email && m.email === who.email && (!m.until || m.until >= today));
+async function boardPerson(env, who) {
+  const listed = await memberByEmail(env, who.email);
   return { name: who.name, email: who.email, org: line(listed?.org ?? who.org, 160), coordinator: listed?.needs === true };
 }
 const holds = (me, n) => ['claimed', 'handled'].includes(n.status) && Boolean(n.claimed_email) && (n.claimed_email === me.email || (Boolean(norm(me.org)) && norm(me.org) === norm(n.claimed_org)));
@@ -139,9 +138,7 @@ function forPerson(me, n) {
 async function notify(request, env, siteName, me, n, action, note) {
   const exercise = Boolean(n.exercise);
   const override = String(env.NEEDS_NOTIFY_TO ?? '').split(/[\s,;]+/).filter((a) => a.includes('@'));
-  const today = new Date().toISOString().slice(0, 10);
-  const coordinators = memberEntries(env).filter((m) => m.needs === true && m.email && (!m.until || m.until >= today)).map((m) => m.email);
-  const to = override.length ? override : coordinators;
+  const to = override.length ? override : await coordinatorEmails(env);
   if (!to.length || !env.EMAIL?.send || !env.SIGNIN_FROM) return;
   const org = me.org || me.name;
   const did = { claim: 'claimed', release: 'released', handled: 'marked as handled' }[action];
@@ -156,7 +153,7 @@ async function notify(request, env, siteName, me, n, action, note) {
 
 /** /api/members/needs (GET the board, POST one action). who: the signed-in member; the caller has checked the session. */
 export async function memberNeeds(request, env, ctx, { siteName, who }) {
-  const me = boardPerson(env, who);
+  const me = await boardPerson(env, who);
   const exercise = mode(env) === 'exercise';
   const d = await db(env);
   const incidents = await boardIncidents(request, env);
