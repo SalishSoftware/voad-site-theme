@@ -169,9 +169,15 @@ async function trim(cache, max, keep = () => false) {
   }
 }
 
-/** On install (each publish): the home page and the core pages, and the styles, scripts and pictures they use. */
+/** On install (each publish): the home page and the core pages, the styles, scripts and pictures they use, and the
+ *  activation answer (the page asks for it before this worker is in charge, then keeps it a minute in the tab, so without
+ *  this a visitor who goes offline soon after a first visit would see "status unknown" instead of the last answer). */
 async function saveCore() {
   const pages = await caches.open(PAGES), files = await caches.open(FILES);
+  try {
+    const r = await fetch('/api/activation', { cache: 'no-store', headers: { Accept: 'application/json' } });
+    if (keepable(r)) await (await caches.open(LIVE)).put(new URL('/api/activation', self.location.origin).href, await stamped(r));
+  } catch { /* no Worker or offline: the banner says the status is unknown */ }
   const used = new Set();
   for (const path of CONFIG.core) {
     try {
@@ -222,7 +228,9 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 async function offlinePage(href) {
   const list = await savedPages();
   const when = (iso) => { try { return new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { return ''; } };
-  const items = list.map((p) => `<li><a href="${esc(p.path)}">${esc(p.title.replace(/&amp;/g, '&'))}</a> <small>saved ${esc(when(p.at))}</small></li>`).join('');
+  // "About Us | Washington VOAD" → "About Us": the site's name is already in the sentence above the list.
+  const name = (p) => (p.path === '/' ? 'Home page' : p.title.replace(/&amp;/g, '&').split(' | ').filter((s) => s !== CONFIG.name).join(' | ') || p.path);
+  const items = list.map((p) => `<li><a href="${esc(p.path)}">${esc(name(p))}</a> <small>saved ${esc(when(p.at))}</small></li>`).join('');
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>Offline | ${esc(CONFIG.name)}</title>
 <style>body{font:1.05rem/1.5 system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem;color:#1a1a1a}h1{font-size:1.5rem}.bar{background:#263376;color:#fff;padding:.6rem 1rem;border-radius:6px}li{margin:.35rem 0}small{color:#555}a{color:#1f4fbf}@media (prefers-color-scheme:dark){body{background:#121212;color:#eee}small{color:#bbb}a{color:#8fb3ff}}</style></head>

@@ -114,6 +114,7 @@ After changing the theme, run `npm install` in the site again (or copy the chang
 | `analytics` | Cloudflare Web Analytics token (cookieless) |
 | `national` | National VOAD's shared pages: `true` (SalishSoftware/nvoad-shared), or `{ repo, ref, dir }` (below) |
 | `state` | Two-letter state or territory code for the live weather alerts on the incidents page; default: the `<st>` of an `<st>.voad.net` address. None means no alerts (National) |
+| `offline` | Offline copies (below): `true`, or `{ pages: ['/plan/'] }` to keep more pages from the start. Off by default; turning it off again removes it from visitors' devices |
 | `skin`, `level` | The look and whose site it is: `skin` `classic` (default), `civic`, `beacon`, `neighbor`; `level` `state` (default), `national`, `regional`. See `docs/skins.md` and the gallery `docs/skins/index.html` |
 
 ## Emailed-code sign-in (`editor: 'email'`)
@@ -352,6 +353,31 @@ new hosts. It is drawn from Lists > Incidents, so nobody edits the map, and the 
 - **County names** are matched to Census codes. A name the map doesn't know stops the build. Alaska's Chugach and Copper
   River areas are newer than the boundaries: they are named beside the map, not drawn. Another state's counties can't be
   named on an incident yet. Territories are not on National's states map (their incidents are in its list).
+
+## Offline copies (not released)
+
+`voad({ offline: true })` lets the public site keep working when the network drops in a disaster (ROADMAP 1.29). A
+service worker (`public/sw.js`) keeps copies on the visitor's device; it is only in production builds.
+
+- **Kept:** the home page and the pages people need in a disaster, saved on the first visit (incidents, current
+  situation, get help, COADs, local groups, contact: those the site has; add more with `offline: { pages: [...] }`),
+  every other public page the visitor opens, the files those pages use, and the last answer of the activation banner,
+  the needs board and the events list. At most 80 pages and 300 files; the oldest go first, the core pages never.
+- **Never kept:** Site tools (`/admin/`), the members area (`/members/`, `/internal/`), sign-in and every other `/api/`
+  address, search, other websites, forms, and pages marked `<meta name="voad-offline" content="no">` (Base adds it to
+  internal pages).
+- **Online,** pages and live answers always come from the network first; a saved copy is used only when the network
+  fails or takes over 6 seconds (5 for live answers).
+- **Offline,** a grey bar says the page is a saved copy and when it was saved (`public/js/offline.js`). The activation
+  banner and the needs board show how old their answer is, or say they can't be checked, so a missing bar never reads
+  as "not activated". A page never opened on the device gets a short offline page listing the pages that are saved.
+- **Installing:** with the option on, the site's manifest asks to open as an app (`display: standalone`).
+- **Off switch:** publish with the option off (or removed). On each device's next visit the worker deletes every copy,
+  removes itself and reloads the page. A device whose visitor never comes back keeps its copies, so turn it on for one
+  site first.
+- **Check before a release:** build a site with the option on, then `node tools/offline-check.mjs <site>/dist [pictures]`.
+  It goes offline in Chrome and checks the bar, the banner's age, a saved page, the offline page, that Site tools and
+  the members area are never kept, axe on the bar in light and dark mode, and the off switch.
 
 ## Light and dark mode, search everywhere (0.14.0)
 

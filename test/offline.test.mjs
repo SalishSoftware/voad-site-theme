@@ -75,7 +75,7 @@ test('offline, a page never opened gets the offline page listing what is saved',
   assert.equal(r.status, 503);
   const body = await r.text();
   assert.match(body, /You're offline/);
-  assert.match(body, /<a href="\/contact-us\/">Contact us \| Example VOAD<\/a>/);
+  assert.match(body, /<a href="\/contact-us\/">Contact us<\/a>/); // the site's name is dropped from saved pages' titles
 });
 
 test('Site tools, the members area, sign-in and other sites are never touched', () => {
