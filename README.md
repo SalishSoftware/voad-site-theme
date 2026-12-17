@@ -54,6 +54,14 @@ Code only: no state's content lives in this repository.
 - **Wide pages:** `wide: true` on a page (editor: "Full width") lets big tables use the whole width.
 - **Tools:** `npx voad-check-links`, `npx voad-make-icons`.
 
+## Layout (0.32.0)
+
+- **Header:** slim, with a menu that folds on small screens and an account button for editors and members.
+- **Menu:** `src/data/menus.json`. The sites use five groups: Get help, Help out, Incidents, Our members, About.
+- **Footer:** short. Social icons show for each address set in `src/data/site.json`: `facebook`, `x`, `instagram`, `linkedin`, `youtube`, `bluesky`.
+- **Find help** (`/get-help/`): built in; a site's own `src/content/pages/get-help.md` replaces it.
+- **Incidents:** each incident also has its own page.
+
 ## Testing and releasing
 
 | Command | What it does |
