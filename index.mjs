@@ -12,6 +12,7 @@ import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
 import { editorRules } from './src/lib/markdown-rules.mjs';
 import { newTabPages } from './tools/new-tab.mjs';
+import { linkNamesPages } from './tools/link-names.mjs';
 import { redirectRules } from './tools/redirects.mjs';
 import { checkEditor } from './tools/check-editor.mjs';
 import { buildSearch } from './tools/search.mjs';
@@ -312,6 +313,8 @@ export default function voad(o) {
         // On a preview, the VOAD's present website (site.json hosts) is another website too.
         const tabbed = newTabPages(out, [new URL(site).host, ...(preview && !o.live ? [] : siteJson.hosts ?? [])]);
         if (tabbed) logger.info(`New tabs: links to other websites completed on ${tabbed} pages`);
+        const links = linkNamesPages(out);
+        if (links.named || links.removed) logger.info(`Links without words: ${links.named} linked pictures named after their address (better: describe the picture in the editor), ${links.removed} empty links removed`);
         const found = await buildSearch({ root, out, membersOn });
         const broken = checkLocalLinks(out);
         for (const b of broken) logger.warn(`Broken link to ${b.href} on ${b.pages.slice(0, 3).join(', ')}${b.pages.length > 3 ? ` and ${b.pages.length - 3} more` : ''}`);
