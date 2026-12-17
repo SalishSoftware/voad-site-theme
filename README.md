@@ -337,7 +337,7 @@ source and when it was checked, and a feed that fails says so rather than showin
 `connect-src`: `gis.fema.gov`, `services3.arcgis.com`, `www.fema.gov`. Script: `public/js/live-feeds.js`; titles and
 source links: `src/lib/nws.mjs` (`LIVE_FEEDS`).
 
-## Incident maps (not released)
+## Incident maps (0.33.0)
 
 A small map drawn by the theme from the Census boundaries in `us-atlas` (`src/lib/county-map.mjs`): no tiles, keys or
 new hosts. It is drawn from Lists > Incidents, so nobody edits the map, and the same facts are always in text beside it.
