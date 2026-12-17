@@ -16,7 +16,8 @@
     "voad-roster": "./tools/roster.mjs"
   },
   "scripts": {
-    "test": "node --test \"test/*.test.mjs\""
+    "test": "node --test \"test/*.test.mjs\"",
+    "test:builds": "node tools/test-builds.mjs"
   },
   "files": [
     "index.mjs",
@@ -49,5 +50,10 @@
     "type": "git",
     "url": "git+https://github.com/SalishSoftware/voad-site-theme.git"
   },
-  "homepage": "https://github.com/SalishSoftware/voad-site-theme"
+  "homepage": "https://github.com/SalishSoftware/voad-site-theme",
+  "devDependencies": {
+    "pixelmatch": "^8.0.0",
+    "playwright-core": "^1.66.0",
+    "pngjs": "^7.0.0"
+  }
 }

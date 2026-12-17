@@ -1,0 +1,14 @@
+{
+  "nav": [
+    { "label": "About Us", "href": "/about-us/", "children": [
+      { "label": "Current Members", "href": "/current-members/" },
+      { "label": "Leadership", "href": "/leadership/" },
+      { "label": "Capabilities", "href": "/capabilities/" }
+    ] },
+    { "label": "Incidents", "href": "/incidents/" },
+    { "label": "Documents", "href": "/documents/" },
+    { "label": "Calendar", "href": "/calendar/" },
+    { "label": "Membership", "href": "/membership/" },
+    { "label": "Contact Us", "href": "/contact-us/" }
+  ]
+}

@@ -1,0 +1,1 @@
+{ "incidents": [ { "id": "practice-flood", "name": "Practice flood", "status": "active", "exercise": true, "type": "Flood", "started": "2026-12-01", "area": "Example County", "summary": "This is an exercise, not a real flood.", "needs": ["feeding"], "needs_note": "", "link": "", "updated": "2026-12-01" } ] }

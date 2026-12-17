@@ -93,6 +93,12 @@ export function membersSwitch(root) {
   return true;
 }
 
+/** Does the site run the theme's Worker ("main" in wrangler.jsonc)? Without it nothing answers /api/*, so pages don't ask. */
+export function runsWorker(root) {
+  const path = join(root, 'wrangler.jsonc');
+  return !existsSync(path) || /^[ \t]*"main"\s*:/m.test(readFileSync(path, 'utf8'));
+}
+
 export default function voad(o) {
   for (const k of ['repo', 'worker', 'name']) if (!o?.[k]) throw new Error(`voad(): "${k}" is required`);
   const preview = o.preview ?? process.env.PREVIEW !== '0';
@@ -219,7 +225,7 @@ export default function voad(o) {
             // Keep scripts in files so the Content-Security-Policy can stay script-src 'self'.
             build: { assetsInlineLimit: 0 },
             ssr: { noExternal: ['@voad/site-theme'] },
-            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_LIVE__: JSON.stringify(Boolean(o.live) || !preview), __VOAD_CREDIT__: JSON.stringify(o.credit !== false), __VOAD_PROPOSED__: JSON.stringify(o.proposed ?? null), __VOAD_LEGAL__: JSON.stringify({ privacy: legal.privacy, accessibility: legal.accessibility }), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name), __VOAD_STATE__: JSON.stringify(stateCode(o.state, site)), __VOAD_MEMBERS__: JSON.stringify(membersOn),
+            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_LIVE__: JSON.stringify(Boolean(o.live) || !preview), __VOAD_CREDIT__: JSON.stringify(o.credit !== false), __VOAD_PROPOSED__: JSON.stringify(o.proposed ?? null), __VOAD_LEGAL__: JSON.stringify({ privacy: legal.privacy, accessibility: legal.accessibility }), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name), __VOAD_STATE__: JSON.stringify(stateCode(o.state, site)), __VOAD_MEMBERS__: JSON.stringify(membersOn), __VOAD_WORKER__: JSON.stringify(runsWorker(root)),
               __VOAD_NATIONAL__: JSON.stringify(national.source ? { ...national.meta, date: national.source.date, pages: national.pages } : null) },
           },
         });

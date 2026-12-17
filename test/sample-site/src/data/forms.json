@@ -1,0 +1,5 @@
+{ "forms": [ { "title": "Contact Sample VOAD", "id": "contact", "send_to": "info@wa.example", "subject": "Message from the sample site", "button": "Send", "thanks": "**Thank you.**", "fields": [
+  { "label": "Name", "type": "text", "required": true },
+  { "label": "Email", "type": "email", "required": true },
+  { "label": "Comment", "type": "textarea", "required": true }
+] } ] }

@@ -1,0 +1,5 @@
+{ "groups": [ { "heading": "Member organizations", "members": [
+  { "name": "Helping Hands of Example County", "link": "https://example.org/", "logo": "" },
+  { "name": "American Red Cross", "link": "https://www.redcross.org/", "logo": "" },
+  { "name": "Sample Food Bank", "link": "", "logo": "" }
+] } ] }

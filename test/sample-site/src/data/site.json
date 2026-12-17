@@ -1,0 +1,11 @@
+{
+  "title": "Sample VOAD",
+  "full_name": "Sample Voluntary Organizations Active in Disaster",
+  "description": "A made-up VOAD for testing the website theme.",
+  "email": "info@wa.example",
+  "alert": "This is a test site.",
+  "footer_about": "Sample VOAD is made up, for tests.",
+  "timezone": "America/Los_Angeles",
+  "hosts": ["wa.example"],
+  "redirects": []
+}

@@ -16,6 +16,8 @@ declare const __VOAD_STATE__: string | null;
 declare const __VOAD_LEVEL__: string;
 /** True when the site has a members area ("MEMBERS": "on" in wrangler.jsonc, theme 0.26.0). */
 declare const __VOAD_MEMBERS__: boolean;
+/** The site runs the Worker, so /api/* answers (false: static files only, as on the state previews). */
+declare const __VOAD_WORKER__: boolean;
 declare module 'virtual:voad-skin';
 /** National VOAD's shared pages for this site (tools/national.mjs), or null when the site doesn't show them. */
 declare const __VOAD_NATIONAL__: null | {

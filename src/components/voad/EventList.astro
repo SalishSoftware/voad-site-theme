@@ -15,7 +15,7 @@ const feed = calendarFeed();
 const googleId = feed.match(/calendar\.google\.com\/calendar\/ical\/([^/]+)\/public\//)?.[1];
 const googleAdd = googleId ? `https://calendar.google.com/calendar/u/0/r?cid=${googleId}` : '';
 ---
-<div class="events-wrap" data-events-count={count ?? ''} data-events-level={level}>
+<div class="events-wrap" data-events-count={count ?? ''} data-events-level={level} data-events-live={__VOAD_WORKER__ ? '' : undefined}>
   {!count && <p class="events-zone">Times are {zoneName(tz)}.</p>}
   <div class="events-list" set:html={html} />
   {subscribe && feed && (

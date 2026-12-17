@@ -43,6 +43,7 @@
   for (const wrap of document.querySelectorAll('.events-wrap')) {
     const list = wrap.querySelector('.events-list');
     addButtons(list);
+    if (wrap.dataset.eventsLive === undefined) continue; // static files only: nothing answers /api/events
     const q = new URLSearchParams({ level: wrap.dataset.eventsLevel || 'h2' });
     if (wrap.dataset.eventsCount) q.set('count', wrap.dataset.eventsCount);
     fetch(`/api/events?${q}`, { headers: { Accept: 'application/json' } })

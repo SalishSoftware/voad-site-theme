@@ -1,0 +1,46 @@
+# Every push: the Worker tests, the skins' color contrast, then the sample site built in every skin and level and tried in Chrome
+# (tools/test-builds.mjs), with pictures compared with the latest release. Tag a release only after this is green.
+name: Test
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node tools/check-skins.mjs
+      - name: Build and try every look
+        run: |
+          # The latest release that isn't this very commit.
+          last=$(git tag --sort=-v:refname --no-contains HEAD | head -1)
+          node tools/test-builds.mjs --compare "$last"
+      - name: Keep the pictures that changed
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: pictures
+          path: .tmp/pictures
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
