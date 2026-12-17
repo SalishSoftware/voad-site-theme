@@ -118,7 +118,7 @@ export async function smoke(context, url, { basic = false, pages = 4, searchFor 
       if (!r.ok() || !/^image\//.test(r.headers()['content-type'] ?? '')) add(`the picture for shared links, ${u.pathname}, answered ${r.status()}`);
     });
     await step('light and dark', null, async () => {
-      const button = page.locator('.theme-toggle').first();
+      const button = page.locator('.theme-toggle:visible').first(); // the header's; on a phone it is in the Menu
       if (!(await button.count())) return missing('light and dark switch');
       const now = () => page.evaluate(() => document.documentElement.dataset.theme);
       const before = await now();
@@ -129,18 +129,20 @@ export async function smoke(context, url, { basic = false, pages = 4, searchFor 
       else if ((await background()) === was) add('the light and dark switch does not change the colors');
       await page.reload();
       if ((await now()) === before) add('the light and dark choice is forgotten on the next page');
-      await page.locator('.theme-toggle').first().click();
+      await page.locator('.theme-toggle:visible').first().click();
     });
     await step('phone menu', null, async () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await fits(390);
-      const button = page.locator('.nav-toggle').first();
+      // Themes before 1.30 had a .nav-toggle button and #site-nav; the slim header has a <details> menu.
+      const old = (await page.locator('.nav-toggle').count()) > 0;
+      const button = page.locator(old ? '.nav-toggle' : '.mh-menu > summary').first();
       if (!(await button.count())) return missing('phone menu button');
-      const nav = page.locator('#site-nav');
+      const nav = page.locator(old ? '#site-nav' : '.mh-panel');
       if (await nav.isVisible()) add('the phone menu is open before anyone opens it');
       await button.click();
       await nav.waitFor({ state: 'visible' });
-      if (!(await nav.locator('a').first().isVisible())) add('the phone menu opens without links');
+      if (!(await nav.locator(old ? 'a' : 'summary, a').first().isVisible())) add('the phone menu opens without links');
       await page.keyboard.press('Escape');
       await nav.waitFor({ state: 'hidden' });
     });

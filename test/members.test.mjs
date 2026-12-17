@@ -169,3 +169,19 @@ test('spreadsheets: quotes, line breaks, Excel dates, other headings, formulas',
   assert.ok(csv.includes(`"'=1+1"`));
   assert.deepEqual(read(csv).people[0], { row: 2, name: '=1+1', org: 'A "B", C', email: 'x@example.com', phone: '+1 360-555-0100', listed: false, status: 'ended' });
 });
+
+test('the account button: a member gets a readable hint; an editor who signs in there gets Site tools too; sign out ends both', async () => {
+  const signIn = async (email) => {
+    const asked = await call('/api/members/email', { body: { email } });
+    const code = /\d{6}/.exec(sent.at(-1).subject)[0];
+    return (await call('/api/members/verify', { body: { email, code, challenge: asked.data.challenge } })).headers.getSetCookie();
+  };
+  const member = await signIn('ana@example.com');
+  assert.ok(member.some((c) => /^voad_member=1; /.test(c) && !/HttpOnly/.test(c)));
+  assert.ok(!member.some((c) => /^(admin_session|voad_editor)=/.test(c)));
+  const editor = await signIn('web@example.com');
+  assert.ok(editor.some((c) => /^admin_session=.+HttpOnly/.test(c)));
+  assert.ok(editor.some((c) => c.startsWith('voad_editor=1; ')));
+  const out = (await call('/api/members/logout', { body: {} })).headers.getSetCookie();
+  for (const name of ['member_session', 'admin_session', 'voad_member', 'voad_editor']) assert.ok(out.some((c) => c.startsWith(`${name}=;`) && /Max-Age=0/.test(c)), name);
+});

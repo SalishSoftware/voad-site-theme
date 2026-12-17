@@ -2,6 +2,8 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import PageView from '../components/PageView.astro';
 import PostView from '../components/PostView.astro';
+import IncidentView from '../components/IncidentView.astro';
+import { allIncidents, incidentsPage } from '../lib/incidents';
 
 // Every page except "home", which is the front page (src/pages/index.astro), then every news post.
 // Fixed pages: the file name is the address (or path, for file-repository/downloads). Your own pages: path.
@@ -9,7 +11,7 @@ import PostView from '../components/PostView.astro';
 export async function getStaticPaths() {
   const pages = (await getCollection('pages')).filter((p) => (p.data.path ?? p.id) !== 'home');
   const taken = new Set<string>();
-  const out: { params: { path: string }; props: { page?: CollectionEntry<'pages'> | CollectionEntry<'national'>; post?: CollectionEntry<'posts'>; national?: boolean } }[] = [];
+  const out: { params: { path: string }; props: { incident?: any; base?: string; list?: CollectionEntry<'pages'>; page?: CollectionEntry<'pages'> | CollectionEntry<'national'>; post?: CollectionEntry<'posts'>; national?: boolean } }[] = [];
   for (const page of pages) {
     const path = (page.data.path ?? page.id.replace(/^own\//, '')).replace(/^\/+|\/+$/g, '');
     taken.add(path);
@@ -29,9 +31,16 @@ export async function getStaticPaths() {
     if (taken.has(post.id)) throw new Error(`News post "${post.id}" has the same address as a page; rename one of them`);
     out.push({ params: { path: post.id }, props: { post } });
   }
+  // One page per incident, under the page that lists them.
+  const base = await incidentsPage();
+  const list = pages.find((p) => p.data.show === 'incidents');
+  for (const incident of base && list ? allIncidents() : []) {
+    const path = `${base}/${incident.id}`;
+    if (!taken.has(path)) out.push({ params: { path }, props: { incident, base, list } });
+  }
   return out;
 }
 
-const { page, post, national } = Astro.props as { page?: CollectionEntry<'pages'> | CollectionEntry<'national'>; post?: CollectionEntry<'posts'>; national?: boolean };
+const { page, post, national, incident, base, list } = Astro.props as { incident?: any; base?: string; list?: CollectionEntry<'pages'>; page?: CollectionEntry<'pages'> | CollectionEntry<'national'>; post?: CollectionEntry<'posts'>; national?: boolean };
 ---
-{page ? <PageView page={page} national={national} /> : <PostView post={post!} />}
+{incident ? <IncidentView incident={incident} base={base!} list={list!} /> : page ? <PageView page={page} national={national} /> : <PostView post={post!} />}

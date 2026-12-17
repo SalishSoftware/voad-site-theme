@@ -1,0 +1,32 @@
+---
+// One incident: on the incidents page with its name linking to its own page, and alone on that page (solo).
+import CrisisCleanup from './CrisisCleanup.astro';
+import RedCross from './RedCross.astro';
+import SmokeLinks from './SmokeLinks.astro';
+import { categoryLabel, statusLabel } from '../../lib/network.mjs';
+import { opensNewTab } from '../../lib/content';
+
+interface Props { i: any; members: string; href?: string; solo?: boolean }
+const { i, members: memberHref, href, solo = false } = Astro.props;
+const tab = (to?: string | null) => (opensNewTab(to) ? { target: '_blank', rel: 'noopener' } : {});
+---
+<article class:list={['incident', `status-${i.status}`, { exercise: i.exercise }]} id={i.id}>
+  <p class="incident-tags">
+    {i.exercise && <span class="tag-exercise">Exercise</span>}
+    <span class="tag-status">{statusLabel(i.status)}</span>
+    {i.type && <span>{i.type}</span>}
+    {i.started && <span>Since {i.started}</span>}
+  </p>
+  {!solo && <h2><a href={href}>{i.exercise ? `EXERCISE: ${i.name}` : i.name}</a></h2>}
+  {i.area && <p class="incident-area">{i.area}</p>}
+  {i.summary && <p>{i.summary}</p>}
+  {i.needs.length > 0 && (
+    <div class="incident-needs"><b>Help needed:</b> <ul>{i.needs.map((n) => <li>{categoryLabel(n)}</li>)}</ul>{i.needs_note && <p>{i.needs_note}</p>}</div>
+  )}
+  {i.crisis_cleanup && <CrisisCleanup {...i.crisis_cleanup} exercise={i.exercise} members={memberHref} />}
+  {/fire|smoke/i.test(i.type ?? '') && <SmokeLinks />}
+  {i.red_cross.length > 0 && <RedCross offices={i.red_cross} exercise={i.exercise} />}
+  {__VOAD_MEMBERS__ && <div class="needs-public" data-incident={i.id} hidden></div>}
+  {i.link && <p><a href={i.link} {...tab(i.link)}>More about this incident</a></p>}
+  {i.updated && <p class="update-date">Updated {i.updated}</p>}
+</article>

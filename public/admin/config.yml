@@ -466,6 +466,11 @@ collections:
           - { name: description, label: Search-engine description, widget: text }
           - { name: email, label: Email, widget: string, hint: "Shown on the site hidden from spam robots." }
           - { name: facebook, label: Facebook link, widget: string, required: false }
+          - { name: x, label: X (Twitter) link, widget: string, required: false }
+          - { name: instagram, label: Instagram link, widget: string, required: false }
+          - { name: linkedin, label: LinkedIn link, widget: string, required: false }
+          - { name: youtube, label: YouTube link, widget: string, required: false }
+          - { name: bluesky, label: Bluesky link, widget: string, required: false }
           - { name: skin, label: Design, widget: select, required: false, options: %%SKIN_OPTIONS%%, hint: "The look of the whole site. Words, pictures and logos stay the same, and you can change back at any time. Pictures of each: https://new.voad.net/designs/" }
           - { name: logo_on_dark, label: Logo for dark mode, widget: image, required: false, hint: "Optional: a light-colored copy of your logo (PNG with a clear background). Without it, dark mode shows your usual logo on a white plate." }
           - { name: alert, label: Bar across the top, widget: markdown, required: false, hint: "One short line on every page. Leave empty to hide the bar." }
@@ -500,10 +505,10 @@ collections:
             widget: list
             collapsed: true
             summary: "{{fields.label}}  →  {{fields.href}}"
-            hint: "The footer lists the same links."
+            hint: "An entry with links under it becomes a group that opens. Five or six plain-word groups work best: with more than seven, computers show a Menu button instead."
             fields:
               - { name: label, label: Label, widget: string }
-              - { name: href, label: Link, widget: string, pattern: ['^(?!/home/?$)(/|#|https?://|mailto:)', "Start with / for a page on this site (the home page is just /), or https:// for another site."], hint: "For example /contact-us/" }
+              - { name: href, label: Link, widget: string, required: false, pattern: ['^(?!/home/?$)(/|#|https?://|mailto:)', "Start with / for a page on this site (the home page is just /), or https:// for another site."], hint: "For example /contact-us/. Leave empty for a group that only opens." }
               - name: children
                 label: Drop-down links
                 label_singular: link

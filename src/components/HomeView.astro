@@ -6,6 +6,7 @@ import { getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Cards from './Cards.astro';
 import NewsList from './voad/NewsList.astro';
+import IncidentStrip from './voad/IncidentStrip.astro';
 import { newsPage, showPage } from '../lib/news';
 import EventList from './voad/EventList.astro';
 import { findImage, markdown, finishHtml, tabAttrs } from '../lib/content';
@@ -45,6 +46,8 @@ const bandButtonClass = (i: number) => (i === 0 ? 'btn btn-primary' : 'btn btn-g
       </div>
     </section>
   )}
+
+  <IncidentStrip />
 
   {intro && (intro.heading || introText) && (
     <section class="section what-is">

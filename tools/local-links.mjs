@@ -20,7 +20,7 @@ export function checkLocalLinks(out) {
     const page = '/' + relative(out, file).replace(/\\/g, '/').replace(/index\.html$/, '');
     if (page.startsWith('/admin/')) continue;
     for (const [, href] of readFileSync(file, 'utf8').matchAll(/(?:href|src)="(\/(?!\/)[^"#?]*)/g)) {
-      if (href.startsWith('/pagefind/') || href.startsWith('/cdn-cgi/') || built(href) || redirected(href)) continue;
+      if (href.startsWith('/pagefind/') || href.startsWith('/cdn-cgi/') || href.startsWith('/api/') || href === '/admin/sign-in' || built(href) || redirected(href)) continue;
       if (!broken.has(href)) broken.set(href, new Set());
       broken.get(href).add(page);
     }

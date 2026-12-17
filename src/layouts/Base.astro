@@ -1,6 +1,8 @@
 ---
 // Shared page frame (first built for WA VOAD from its prototype's layout.html).
 import '../styles/site.css';
+// Header, footer and account button (layouts 1.30).
+import '../styles/chrome.css';
 // The chosen skin's CSS (voad({ skin, level }); empty for classic at the state level). After site.css, before the site's custom.css.
 import 'virtual:voad-skin';
 // Dark mode: after the skin, so its colors win (built from src/styles/dark.css and the skin's .dark.css; see tools/skins.mjs).
@@ -11,7 +13,9 @@ import { encodeContact, findImage, markdown, tabAttrs } from '../lib/content';
 import { logo, darkLogo, footerLogo } from '../lib/data';
 import { STATES } from '../lib/nws.mjs';
 import SiteCredit from '../components/SiteCredit.astro';
-import ProposedStamp from '../components/ProposedStamp.astro';
+import ProposedBar from '../components/ProposedBar.astro';
+import LangMenu from '../components/LangMenu.astro';
+import { icon, SOCIAL } from '../lib/icons';
 import type { EditLink } from '../lib/edit-links';
 import manrope from '../assets/site/manrope-latin.woff2?url';
 import montserrat from '../assets/site/montserrat-latin.woff2?url';
@@ -42,16 +46,25 @@ const jsonLd = !home ? '' : JSON.stringify(__VOAD_LIVE__ && !__VOAD_PROPOSED__
   ? { '@context': 'https://schema.org', '@type': 'NGO', name: site.full_name || site.title, url: site.hosts?.[0] ? `https://${site.hosts[0]}/` : canonical, logo: new URL('/icon-512.png', Astro.site).href, description: summary, ...(__VOAD_STATE__ ? { areaServed: STATES[__VOAD_STATE__] } : {}) }
   : { '@context': 'https://schema.org', '@type': 'WebSite', name: fullTitle, url: canonical, description: summary }).replace(/</g, '\\u003c');
 const onDark = findImage(site.logo_on_dark) ?? darkLogo;
-const social = new URL(image ?? '/icon-512.png', Astro.site).href;
+const shareImage = new URL(image ?? '/icon-512.png', Astro.site).href;
 
-type Link = { label: string; href: string; children?: Link[] };
+type Link = { label: string; href?: string; children?: Link[] };
 const nav = site.nav as Link[];
-const isHere = (href: string) => href === here;
-const isActive = (item: Link) => isHere(item.href) || (item.children ?? []).some((c) => isHere(c.href));
-const footerLinks = nav.flatMap((i) => [i, ...(i.children ?? [])]);
+const isHere = (href?: string) => href === here;
+const within = (href?: string) => Boolean(href && href !== '/' && href.startsWith('/') && here.startsWith(href));
+// A menu entry with links under it is a group that opens; its own address, if it isn't already in the list, comes first.
+const menu = nav.map((item) => {
+  const kids = item.children ?? [];
+  const links = kids.length && item.href && !kids.some((c) => c.href === item.href) ? [{ label: item.label, href: item.href }, ...kids] : kids;
+  return { ...item, links, active: within(item.href) || links.some((c) => isHere(c.href) || within(c.href)) };
+});
+// Past seven entries the computer menu doesn't fit on one row, so the Menu button is used at every width.
+const long = menu.length > 7;
+const contactPage = nav.flatMap((i) => [i, ...(i.children ?? [])]).find((i) => /^\/contact/.test(i.href ?? ''))?.href;
 // Short Markdown settings (a link in the alert bar or footer) without the wrapping paragraph.
 const inline = async (text?: string | null) => (await markdown(text)).replace(/^<p>([\s\S]*)<\/p>\s*$/, '$1');
 const alert = await inline(site.alert);
+const accounts = SOCIAL.map((n) => ({ ...n, href: (site as Record<string, any>)[n.key] as string | undefined })).filter((n) => n.href);
 const footerAbout = await inline(site.footer_about);
 const mc = site.mailchimp;
 // Skin and audience (docs/skins.md). Nothing is added to the page for classic at the state level, so those builds do not change.
@@ -62,13 +75,8 @@ const internal = (area ?? ((__VOAD_MEMBERS__ ? /^\/(members|internal)(\/|$)/ : /
 const inSearch = search && !internal;
 const skinAttrs = skinned ? { 'data-skin': __VOAD_SKIN__, 'data-level': __VOAD_LEVEL__, 'data-area': internal ? 'internal' : 'public' } : {};
 
-// Language menu (/js/translate.js): in-place translation on the device where the browser can, else Google
-// Translate. The most spoken languages at home in the US after English; Site Settings > languages can change the list.
-const LANGUAGES: Record<string, string> = { es: 'Español', zh: '中文 (Chinese)', vi: 'Tiếng Việt', tl: 'Tagalog', ar: 'العربية (Arabic)', fr: 'Français',
-  ko: '한국어 (Korean)', ru: 'Русский', ht: 'Kreyòl ayisyen', pt: 'Português', uk: 'Українська', so: 'Soomaali', hmn: 'Hmoob (Hmong)',
-  de: 'Deutsch', ja: '日本語', hi: 'हिन्दी', fa: 'فارسی', am: 'አማርኛ', ne: 'नेपाली', my: 'မြန်မာ', sm: 'Gagana Samoa', ch: 'Chamoru' };
-const langCodes: string[] = (site.languages?.length ? site.languages : ['es', 'zh', 'vi', 'tl', 'ar', 'fr', 'ko', 'ru', 'ht', 'pt', 'uk']).filter((c: string) => LANGUAGES[c]);
-const translateUrl = (c: string) => `https://translate.google.com/translate?sl=en&tl=${c}&hl=${c}&u=${encodeURIComponent(canonical)}`;
+// The footer's sign-up form opens by itself on the pages where people look for it.
+const signupOpen = /^\/(contact[a-z-]*|news)\/$/.test(here);
 ---
 <!doctype html>
 <html lang="en" {...skinAttrs}>
@@ -84,7 +92,7 @@ const translateUrl = (c: string) => `https://translate.google.com/translate?sl=e
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={summary} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={social} />
+    <meta property="og:image" content={shareImage} />
     {jsonLd && <script is:inline type="application/ld+json" set:html={jsonLd}></script>}
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -100,49 +108,54 @@ const translateUrl = (c: string) => `https://translate.google.com/translate?sl=e
   </head>
   <body class={home ? 'home' : 'inner'}>
     <a class="skip-link" href="#main">Skip to content</a>
-    {__VOAD_PROPOSED__ && <ProposedStamp />}
+    {__VOAD_PROPOSED__ && <ProposedBar note={alert} />}
     {skinned && internal && <div class="members-band" role="note"><div class="container">Members only <span>This page is for members, not the public.</span></div></div>}
-    {internal && <div id="member-bar" class="member-bar" hidden><div class="container"><span id="member-who"></span><form method="post" action="/api/members/logout" id="member-out"><button type="submit">Sign out</button></form></div></div>}
+    {internal && <div id="member-bar" class="member-bar" hidden><div class="container"><span id="member-who"></span></div></div>}
     <div id="activation-banner" role="region" aria-label="Disaster status" hidden></div>
-    {alert && <div class="alert-bar" role="region" aria-label="Notice"><div class="container" set:html={alert} /></div>}
-    <header class="site-header">
-      <div class="container header-inner">
+    {alert && !__VOAD_PROPOSED__ && <div class="alert-bar" role="region" aria-label="Notice"><div class="container"><div class="alert-text" set:html={alert} /><button type="button" class="alert-close" aria-label="Close this notice" hidden>×</button></div></div>}
+    <header class:list={['site-header', 'mh', { long }]}>
+      <div class="container mh-in">
         <a class="brand" href="/" aria-label={`${site.title} home`}>
           {logo ? <><img class:list={[onDark && 'logo-light']} src={logo.src} alt={site.full_name} width={logo.width} height={logo.height} />{onDark && <img class="logo-dark" src={onDark.src} alt={site.full_name} width={onDark.width} height={onDark.height} loading="lazy" />}</> : <span class="brand-name">{site.title}</span>}
         </a>
-        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
-          <span class="bars" aria-hidden="true"></span><span class="nav-toggle-label">Menu</span>
-        </button>
-        <nav id="site-nav" class="site-nav" aria-label="Main">
-          <ul>
-            {nav.map((item) => (
-              <li class:list={[{ 'has-sub': item.children?.length, active: isActive(item) }]}>
-                <a href={item.href} aria-current={isHere(item.href) ? 'page' : undefined} {...tabAttrs(item.href)}>{item.label}</a>
-                {item.children?.length ? (
-                  <ul>
-                    {item.children.map((c) => <li><a href={c.href} aria-current={isHere(c.href) ? 'page' : undefined} {...tabAttrs(c.href)}>{c.label}</a></li>)}
-                  </ul>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div class="header-tools">
-          <button type="button" class="tool-btn theme-toggle" aria-pressed="false" title="Switch to dark mode"><svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="visually-hidden">Dark mode</span></button>
-          <a class="tool-btn" href="/search/" title="Search this site"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="visually-hidden">Search</span></a>
-          <details class="lang-menu" translate="no">
-            <summary class="tool-btn" title="Translate this page"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span class="visually-hidden">Language</span></summary>
-            <div class="lang-panel">
-              <p class="lang-head">Translate this page</p>
-              <ul>
-                {langCodes.map((c) => <li><a href={translateUrl(c)} data-lang={c} lang={c} hreflang={c}>{LANGUAGES[c]}</a></li>)}
-                <li class="lang-original" hidden><button type="button" data-lang="en">English (original)</button></li>
-              </ul>
-              <p class="lang-status" role="status" aria-live="polite"></p>
-              <p class="lang-note">Machine translation. It can be wrong: check anything important in English.</p>
-            </div>
-          </details>
+        <div class="mh-desk">
+          <nav aria-label="Main">
+            {menu.map((item) => (item.links.length ? (
+              <details class:list={['mh-drop', { here: item.active }]} name="mh-drop">
+                <summary class="m-chev">{item.label}</summary>
+                <div class="m-pop">{item.links.map((c) => <a href={c.href} aria-current={isHere(c.href) ? 'page' : undefined} {...tabAttrs(c.href ?? '')}>{c.label}</a>)}</div>
+              </details>
+            ) : <a class:list={['mh-link', { here: item.active }]} href={item.href} aria-current={isHere(item.href) ? 'page' : undefined} {...tabAttrs(item.href ?? '')}>{item.label}</a>))}
+          </nav>
+          <a class="ico" href="/search/" title="Search this site"><Fragment set:html={icon.search()} /><span class="visually-hidden">Search</span></a>
+          <button type="button" class="ico theme-toggle" aria-pressed="false" title="Switch to dark mode"><Fragment set:html={icon.moon()} /><span class="visually-hidden">Dark mode</span></button>
+          <LangMenu url={canonical} />
         </div>
+        {__VOAD_SIGNIN__ && (
+          <div class="mh-account" data-signin={__VOAD_SIGNIN__} data-members={__VOAD_MEMBERS__ ? 'on' : undefined} data-needs={__VOAD_NEEDS__ ? 'on' : undefined} data-edit={edit?.length ? JSON.stringify(edit) : undefined}>
+            <a class="m-signin" href={__VOAD_SIGNIN__} title="Sign in"><Fragment set:html={icon.user()} /><span class="t">Sign in</span></a>
+          </div>
+        )}
+        <details class="mh-menu">
+          <summary><span class="i-open"><Fragment set:html={icon.menu(20)} /></span><span class="i-close"><Fragment set:html={icon.close(20)} /></span>Menu</summary>
+          <div class="mh-panel">
+            <div class="container">
+              <form class="m-search" role="search" action="/search/"><input type="search" name="q" aria-label="Search this site" placeholder="Search this site" /><button class="m-tool" type="submit" aria-label="Search"><Fragment set:html={icon.search(20)} /></button></form>
+              <nav aria-label="All pages">
+                {menu.map((item) => (item.links.length ? (
+                  <details class="m-group" name="m-group" open={item.active}>
+                    <summary class="m-chev">{item.label}</summary>
+                    <ul>{item.links.map((c) => <li><a href={c.href} aria-current={isHere(c.href) ? 'page' : undefined} {...tabAttrs(c.href ?? '')}>{c.label}</a></li>)}</ul>
+                  </details>
+                ) : <a class="m-group m-single" href={item.href} aria-current={isHere(item.href) ? 'page' : undefined} {...tabAttrs(item.href ?? '')}>{item.label}</a>))}
+              </nav>
+              <div class="m-tools">
+                <LangMenu url={canonical} label="Translate" />
+                <button type="button" class="m-tool theme-toggle" aria-pressed="false"><Fragment set:html={icon.moon(18)} />Light or dark</button>
+              </div>
+            </div>
+          </div>
+        </details>
       </div>
     </header>
 
@@ -159,43 +172,48 @@ const translateUrl = (c: string) => `https://translate.google.com/translate?sl=e
     </main>
 
     <footer class="site-footer">
-      {mc.action && <section class="signup" id="sign-up" aria-labelledby="signup-title">
-        <div class="container signup-inner">
-          <div>
-            <h2 id="signup-title">{mc.signup_heading}</h2>
-            <p>{mc.signup_text}</p>
-          </div>
-          <form class="signup-form" action={mc.action} method="post" target="_blank">
-            <label>Email address <span aria-hidden="true">*</span><input type="email" name="EMAIL" required autocomplete="email" /></label>
-            <label>First name<input type="text" name="FNAME" autocomplete="given-name" /></label>
-            <label>Last name<input type="text" name="LNAME" autocomplete="family-name" /></label>
-            <div class="hp" aria-hidden="true"><input type="text" name={mc.honeypot} tabindex="-1" value="" /></div>
-            <button type="submit" class="btn btn-accent">Subscribe</button>
-          </form>
-        </div>
-      </section>}
       <div class="footer-main">
-        <div class="container footer-grid">
-          <div class="footer-about">
-            {footerLogo && <img src={footerLogo.src} alt="" width="140" height={Math.round(140 * footerLogo.height / footerLogo.width)} class="footer-logo" loading="lazy" />}
-            {footerAbout && <p set:html={footerAbout} />}
-            <p>
-              <span class="protect" data-kind="email" data-k={encodeContact(site.email)}>{site.email.replace('@', ' [at] ')}</span>
-              {site.facebook && <><br /><a href={site.facebook} target="_blank" rel="noopener">{site.title} on Facebook<span class="visually-hidden"> (opens in a new tab)</span></a></>}
-            </p>
+        <div class="container">
+          <div class="footer-who">
+            {footerLogo && <img src={footerLogo.src} alt="" width="240" height={Math.round(240 * footerLogo.height / footerLogo.width)} class="footer-logo" loading="lazy" />}
+            <div><p><strong>{site.title}</strong></p>{footerAbout && <p set:html={footerAbout} />}</div>
           </div>
-          <nav class="footer-nav" aria-label="Footer">
-            <ul>{footerLinks.map((i) => <li><a href={i.href} {...tabAttrs(i.href)}>{i.label}</a></li>)}</ul>
+          {mc.action && (
+            <details class="footer-updates" id="sign-up" open={signupOpen}>
+              <summary class="btn btn-accent m-chev">{mc.signup_heading || 'Get updates by email'}</summary>
+              <div class="signup">
+                {mc.signup_text && <p>{mc.signup_text}</p>}
+                <form class="signup-form" action={mc.action} method="post" target="_blank">
+                  <label><span>Email address <span aria-hidden="true">*</span></span><input type="email" name="EMAIL" required autocomplete="email" /></label>
+                  <label>First name<input type="text" name="FNAME" autocomplete="given-name" /></label>
+                  <label>Last name<input type="text" name="LNAME" autocomplete="family-name" /></label>
+                  <div class="hp" aria-hidden="true"><input type="text" name={mc.honeypot} tabindex="-1" value="" /></div>
+                  <button type="submit" class="btn btn-accent">Subscribe</button>
+                </form>
+              </div>
+            </details>
+          )}
+          <div class="footer-row">
+            <span class="protect" data-kind="email" data-k={encodeContact(site.email)}>{site.email.replace('@', ' [at] ')}</span>
+            {accounts.length > 0 && <ul class="footer-social">{accounts.map((n) => <li><a href={n.href} target="_blank" rel="noopener" title={n.name}><Fragment set:html={n.svg} /><span class="visually-hidden">{site.title} on {n.name} (opens in a new tab)</span></a></li>)}</ul>}
+          </div>
+          <nav aria-label="Footer">
+            <ul class="footer-row">
+              <li><a href="/get-help/">Get help</a></li>
+              {contactPage && <li><a href={contactPage}>Contact us</a></li>}
+              <li><a href={__VOAD_LEGAL__.privacy}>Privacy</a></li>
+              <li><a href={__VOAD_LEGAL__.accessibility}>Accessibility</a></li>
+            </ul>
           </nav>
         </div>
       </div>
       <div class="footer-bottom">
-        <div class="container">© {new Date().getFullYear()} {site.title}. {site.footer_motto}
-          <span class="footer-legal"><a href={__VOAD_LEGAL__.privacy}>Privacy</a><a href={__VOAD_LEGAL__.accessibility}>Accessibility</a></span>
+        <div class="container"><span>© {new Date().getFullYear()} {site.title}.<span class="motto"> {site.footer_motto}</span></span>
           {__VOAD_CREDIT__ && <SiteCredit />}</div>
       </div>
     </footer>
     <script is:inline src="/js/site.js" defer></script>
+    {__VOAD_SIGNIN__ && <script is:inline src="/js/account.js" defer></script>}
     {__VOAD_WORKER__ && <script is:inline src="/js/activation.js" defer></script>}
     <script is:inline src="/js/theme-toggle.js" defer></script>
     <script is:inline src="/js/to-top.js" defer></script>

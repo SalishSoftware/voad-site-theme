@@ -9,7 +9,7 @@ const { offices, exercise } = Astro.props;
 const out = { target: '_blank', rel: 'noopener' };
 const read = new Date(`${tableRead}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 ---
-<aside class="partner-card red-cross-card" data-partner="red-cross">
+<aside aria-label={`American Red Cross${exercise ? ' (exercise)' : ''}`} class="partner-card red-cross-card" data-partner="red-cross">
   <p class="partner-by">{exercise ? 'Exercise: ' : ''}American Red Cross</p>
   <h3>Red Cross {offices.length > 1 ? 'chapters' : 'chapter'} for this area</h3>
   <div class="partner-body">

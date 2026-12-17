@@ -26,7 +26,6 @@
 :root:where([data-skin="neighbor"][data-level="regional"]) {
   --sk-header-h: 68px; --sk-hero-pad: 2.5rem; --sk-h1: clamp(1.9rem, 4vw, 2.4rem); --sk-section: 2.25rem; --sk-shadow: none; --sk-ph-pad: 1.5rem 0 1.25rem; --sk-ph-gap: 1.75rem; --sk-footer-pad: 2rem; --sk-radius: 14px;
 }
-:where([data-skin="neighbor"]) .site-nav > ul > li.active > a { box-shadow: none; background: var(--sk-tint); border-radius: 999px; }
 :where([data-skin="neighbor"]) .btn { padding: .8rem 1.5rem; }
 :where([data-skin="neighbor"]) .eyebrow { text-transform: none; letter-spacing: .02em; font-size: 1rem; }
 :where([data-skin="neighbor"]) .hero-img { box-shadow: var(--sk-shadow); padding: .35rem; }

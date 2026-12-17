@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import IncidentCard from './voad/IncidentCard.astro';
+import { membersPage } from '../lib/incidents';
+import { editLinks } from '../lib/edit-links';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props { incident: any; base: string; list: CollectionEntry<'pages'> }
+const { incident: i, base, list } = Astro.props;
+const name = i.exercise ? `EXERCISE: ${i.name}` : i.name;
+const members = i.crisis_cleanup ? await membersPage() : '';
+---
+<Base title={name} description={i.summary || `${name}: who is responding and where to get help.`} lede={i.area} edit={editLinks(list.filePath, list.data)}>
+  <div class="container prose">
+    <p><a href={`/${base}/`}>All incidents</a></p>
+    <IncidentCard i={i} members={members} solo />
+    {__VOAD_MEMBERS__ && i.status !== 'closed' && <p>Member organizations: <a href="/members/needs/">open the needs board</a> (you will be asked to sign in).</p>}
+    {__VOAD_MEMBERS__ && i.status !== 'closed' && <script is:inline src="/js/needs-public.js" defer></script>}
+  </div>
+</Base>

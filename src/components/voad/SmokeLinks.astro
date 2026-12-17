@@ -1,0 +1,10 @@
+---
+// Where to check wildfire smoke and air quality. Links only. The EPA and Forest Service map covers every state; a state
+// with its own smoke page is listed first. Addresses checked 2026-12-17.
+const own: Record<string, [string, string][]> = {
+  WA: [['Washington air quality map (Ecology)', 'https://airqualitymap.ecology.wa.gov/'], ['Washington Smoke Blog', 'https://wasmoke.blogspot.com/']],
+  OR: [['Oregon Smoke Information', 'https://www.oregonsmoke.org/'], ['Oregon air quality (DEQ)', 'https://aqi.oregon.gov/']],
+};
+const links: [string, string][] = [...(own[__VOAD_STATE__ ?? ''] ?? []), ['AirNow Fire and Smoke Map', 'https://fire.airnow.gov/']];
+---
+<p class="smoke-links"><b>Smoke and air quality:</b> {links.map(([label, href], n) => <>{n > 0 && ' · '}<a href={href} target="_blank" rel="noopener">{label}<span class="visually-hidden"> (opens in a new tab)</span></a></>)}</p>

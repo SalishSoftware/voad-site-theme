@@ -47,19 +47,8 @@
 
 /* ---- Header and menus ---- */
 :where([data-skin]) .site-header { background: var(--sk-header-bg, #fff); border-bottom: var(--sk-border) solid var(--sk-header-line, var(--sk-line)); border-top: var(--sk-header-bar) solid var(--sk-accent); box-shadow: var(--sk-header-shadow, none); }
-:where([data-skin]) .header-inner { min-height: var(--sk-header-h); }
-:where([data-skin]) .nav-toggle { border-color: var(--sk-head); color: var(--sk-head); border-radius: var(--sk-radius-btn); font-family: var(--sk-font-body); }
-:where([data-skin]) .site-nav { background: var(--sk-header-bg, #fff); border-color: var(--sk-line); }
-:where([data-skin]) .site-nav a { color: var(--sk-ink); font-family: var(--sk-nav-font, var(--sk-font-body)); text-transform: var(--sk-nav-case, none); letter-spacing: var(--sk-nav-track, 0); font-weight: var(--sk-nav-weight, 700); }
-:where([data-skin]) .site-nav a:hover, :where([data-skin]) .site-nav a[aria-current="page"] { color: var(--sk-link); }
-:where([data-skin]) .site-nav li ul a { font-weight: 400; text-transform: none; letter-spacing: 0; }
 @media (min-width: 1100px) {
-  :where([data-skin]) .site-nav > ul > li > a { font-size: var(--sk-nav-size, .95rem); border-radius: var(--sk-nav-radius, 6px); }
-  :where([data-skin]) .site-nav > ul > li.active > a { color: var(--sk-link); box-shadow: inset 0 calc(-1 * var(--sk-nav-mark, 3px)) 0 var(--sk-accent); border-radius: 0; }
-  :where([data-skin]) .site-nav li ul { background: var(--sk-surface, #fff); border-color: var(--sk-line); border-radius: var(--sk-radius); box-shadow: var(--sk-pop-shadow, 0 12px 24px rgba(20, 30, 70, .12)); }
 }
-:where([data-skin]) .tool-btn { color: var(--sk-head); border-radius: var(--sk-radius-btn); }
-:where([data-skin]) .tool-btn:hover, :where([data-skin]) .lang-menu[open] > summary { background: var(--sk-tint); color: var(--sk-link); }
 :where([data-skin]) .lang-panel { background: var(--sk-surface, #fff); border-color: var(--sk-line); border-radius: var(--sk-radius); color: var(--sk-ink); }
 :where([data-skin]) .lang-panel a, :where([data-skin]) .lang-panel button { color: var(--sk-ink); }
 :where([data-skin]) .lang-panel a:hover, :where([data-skin]) .lang-panel button:hover, :where([data-skin]) .lang-panel a[aria-current="true"] { background: var(--sk-tint); color: var(--sk-link); }

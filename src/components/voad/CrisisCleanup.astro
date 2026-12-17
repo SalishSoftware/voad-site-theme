@@ -11,7 +11,7 @@ const CC = 'https://crisiscleanup.org';
 const out = { target: '_blank', rel: 'noopener' };
 const closesText = closes && new Date(`${closes}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 ---
-<aside class="partner-card cleanup-card" data-partner="crisis-cleanup">
+<aside aria-label={`Crisis Cleanup${exercise ? ' (exercise)' : ''}`} class="partner-card cleanup-card" data-partner="crisis-cleanup">
   <p class="partner-by">{exercise ? 'Exercise: ' : ''}Crisis Cleanup</p>
   <h3>Cleaning up after the disaster</h3>
   <div class="partner-body">

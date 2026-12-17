@@ -79,6 +79,9 @@ export async function readSession(env, value) {
 }
 export const SESSION_COOKIE = 'admin_session';
 export const MEMBER_COOKIE = 'member_session';
+// Readable by the public pages (/js/account.js), so they can ask who is signed in. They hold no name and open nothing.
+export const hint = (name, seconds) => `${name}=${seconds ? 1 : ''}; Path=/; Secure; SameSite=Lax; Max-Age=${seconds}`;
+const dropCookie = (name) => `${name}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 const cookieValue = (request, name) => (request.headers.get('Cookie') ?? '').match(new RegExp(`(?:^|; )${name}=([^;]+)`))?.[1];
 export async function cookieSession(request, env) {
   return readSession(env, cookieValue(request, SESSION_COOKIE));
@@ -165,10 +168,17 @@ async function verifyCode(request, env, area = 'editor') {
     return Response.json({ ok: false, message: 'That code doesn\u2019t match. Check the newest email and try again.' }, { status: 400 });
   }
   const token = await makeSession(env, editor.email, area);
+  const cookie = (name, value, kind) => `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${daysFor(kind) * 86400}`;
+  const headers = new Headers({ 'Set-Cookie': cookie(member ? MEMBER_COOKIE : SESSION_COOKIE, token, area) });
+  headers.append('Set-Cookie', hint(member ? 'voad_member' : 'voad_editor', daysFor(area) * 86400));
+  // One Sign in button for everyone: an editor who signs in there is signed in to Site tools too. The same emailed code
+  // proves the same address either way.
+  if (member && findEditor(env, address)) {
+    headers.append('Set-Cookie', cookie(SESSION_COOKIE, await makeSession(env, address, 'editor'), 'editor'));
+    headers.append('Set-Cookie', hint('voad_editor', daysFor('editor') * 86400));
+  }
   // A member's token stays in the cookie (HttpOnly): the page has no use for it.
-  return Response.json({ ok: true, ...(member ? {} : { token }), name: editor.name }, {
-    headers: { 'Set-Cookie': `${member ? MEMBER_COOKIE : SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${daysFor(area) * 86400}` },
-  });
+  return Response.json({ ok: true, ...(member ? {} : { token }), name: editor.name }, { headers });
 }
 
 // ---- the sign-in page --------------------------------------------------------------------------------
@@ -399,12 +409,15 @@ export async function memberRoutes(request, env, { siteName }) {
   if (pathname === '/api/members/logout') {
     // Only a POST signs out, so link previews and prefetching can't.
     if (request.method !== 'POST') return new Response(null, { status: 303, headers: { Location: '/members/' } });
-    return new Response(null, { status: 303, headers: { Location: '/', 'Set-Cookie': `${MEMBER_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` } });
+    const headers = new Headers({ Location: '/', 'Set-Cookie': dropCookie(MEMBER_COOKIE) });
+    headers.append('Set-Cookie', dropCookie(SESSION_COOKIE));
+    for (const name of ['voad_member', 'voad_editor']) headers.append('Set-Cookie', hint(name, 0));
+    return new Response(null, { status: 303, headers });
   }
   if (pathname === '/api/members/me' || pathname === '/api/members/people') {
     const who = await memberSession(request, env);
     if (!who) return Response.json({ ok: false, message: 'Sign in to see this.' }, { status: 401 });
-    if (pathname === '/api/members/me') return Response.json({ ok: true, name: who.name, email: who.email, via: who.via });
+    if (pathname === '/api/members/me') return Response.json({ ok: true, name: who.name, email: who.email, role: who.role, via: who.via });
     return Response.json({ ok: true, people: await directoryPeople(env) });
   }
   return null;

@@ -7,14 +7,13 @@
 // Without JavaScript the links still go to Google Translate (their href is the page's public address).
 (() => {
   const KEY = "voad-lang";
-  const menu = document.querySelector(".lang-menu");
-  if (!menu) return;
-  const status = menu.querySelector(".lang-status");
-  const original = menu.querySelector(".lang-original");
-  const links = [...menu.querySelectorAll("a[data-lang]")];
+  const menus = [...document.querySelectorAll(".lang-menu")]; // one in the header, one in the Menu
+  if (!menus.length) return;
+  const links = menus.flatMap((m) => [...m.querySelectorAll("a[data-lang]")]);
   const RTL = new Set(["ar", "fa", "he", "ur"]);
   const onDevice = "Translator" in self;
-  const say = (t) => { status.textContent = t; };
+  let said = "";
+  const say = (t) => { said = t; for (const m of menus) m.querySelector(".lang-status").textContent = t; };
 
   // Google Translate fallback for this exact address
   for (const a of links)
@@ -53,7 +52,7 @@
   }
   function mark(lang) {
     for (const a of links) a.dataset.lang === lang ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current");
-    original.hidden = lang === "en";
+    for (const m of menus) m.querySelector(".lang-original").hidden = lang === "en";
   }
   // keep the spaces around a piece of text: the translator trims them
   async function tr(translator, text) {
@@ -107,23 +106,22 @@
   }
 
   // ---- menu ------------------------------------------------------------------------------------------
-  menu.addEventListener("click", (e) => {
-    const pick = e.target.closest("[data-lang]");
-    if (!pick) return;
-    const lang = pick.dataset.lang;
-    if (lang === "en") { e.preventDefault(); translateTo("en"); menu.open = false; return; }
-    if (!onDevice) return; // plain link: Google Translate
-    e.preventDefault();
-    const href = pick.href;
-    translateTo(lang, true).then((ok) => {
-      if (!ok) { mark("en"); const w = window.open(href, "_blank"); if (w) w.opener = null; else location.href = href; return; }
-      if (!status.textContent) menu.open = false;
+  for (const menu of menus) {
+    menu.addEventListener("click", (e) => {
+      const pick = e.target.closest("[data-lang]");
+      if (!pick) return;
+      const lang = pick.dataset.lang;
+      if (lang === "en") { e.preventDefault(); translateTo("en"); menu.open = false; return; }
+      if (!onDevice) return; // plain link: Google Translate
+      e.preventDefault();
+      const href = pick.href;
+      translateTo(lang, true).then((ok) => {
+        if (!ok) { mark("en"); const w = window.open(href, "_blank"); if (w) w.opener = null; else location.href = href; return; }
+        if (!said) menu.open = false;
+      });
     });
-  });
-  document.addEventListener("click", (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); }
-  });
+  }
+  // The header's own script (site.js) closes the menus on Escape and on a click outside.
 
   const remembered = localStorage.getItem(KEY);
   if (onDevice && remembered && links.some((a) => a.dataset.lang === remembered)) {

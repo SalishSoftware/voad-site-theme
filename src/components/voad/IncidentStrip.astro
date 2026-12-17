@@ -1,0 +1,20 @@
+---
+// Home page: each active incident, with a link to its page. Nothing at all when none is active.
+import { allIncidents, incidentsPage } from '../../lib/incidents';
+
+const base = await incidentsPage();
+const active = base ? allIncidents().filter((i) => i.status === 'active') : [];
+---
+{active.length > 0 && (
+  <div class="container incident-strips">
+    {active.map((i) => (
+      <div class="incident-strip">
+        <div>
+          <h2>{i.exercise ? `EXERCISE: ${i.name}` : i.name}</h2>
+          <p><strong>Active response{i.exercise ? ' (exercise)' : ''}.</strong> {i.area}</p>
+        </div>
+        <a class="btn btn-primary" href={`/${base}/${i.id}/`}>See this incident</a>
+      </div>
+    ))}
+  </div>
+)}

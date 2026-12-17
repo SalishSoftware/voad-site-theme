@@ -101,6 +101,8 @@ async function memberGate(request, env) {
     const page = new Response(response.body, response);
     page.headers.set('Cache-Control', 'private, no-store');
     page.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    // Someone signed in before the account button: give their browser the hint.
+    if (!/(?:^|; )voad_member=1(?:;|$)/.test(request.headers.get('Cookie') ?? '')) page.headers.append('Set-Cookie', 'voad_member=1; Path=/; Secure; SameSite=Lax; Max-Age=86400');
     return page;
   }
   const { pathname } = new URL(request.url);
@@ -125,6 +127,7 @@ async function adminGate(request, env, ctx) {
       const who = signedIn?.email ?? request.headers.get('Cf-Access-Authenticated-User-Email') ?? (typeof signedIn === 'string' ? signedIn : '');
       return lockDown(await adminVersions(request, env, who, { repo: EDITOR_REPO }));
     }
+    if (new URL(request.url).pathname === '/admin/account.json') return lockDown(account(env, signedIn, request));
     if (new URL(request.url).pathname === '/admin/forms/answers.json') return lockDown(await listAnswers(request, env));
     if (new URL(request.url).pathname === '/admin/activation.json') {
       const who = signedIn?.email ?? request.headers.get('Cf-Access-Authenticated-User-Email') ?? (typeof signedIn === 'string' ? signedIn : '');
@@ -222,7 +225,17 @@ function signOut(request, env) {
     headers.append('Set-Cookie', `${SESSION_COOKIE}=; Path=${path}; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
   }
   headers.append('Set-Cookie', hintCookie(0));
+  headers.append('Set-Cookie', `member_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
+  headers.append('Set-Cookie', 'voad_member=; Path=/; Secure; SameSite=Lax; Max-Age=0');
   return new Response(null, { status: 303, headers });
+}
+
+// Who is signed in to Site tools, for the account button. Editors' names come from the site's EDITORS list.
+function account(env, signedIn, request) {
+  const email = String(signedIn?.email ?? request.headers.get('Cf-Access-Authenticated-User-Email') ?? '').toLowerCase();
+  const entry = email ? editorEntries(env).find((e) => String(e.email).toLowerCase() === email) : undefined;
+  const name = entry?.name || signedIn?.name || (typeof signedIn === 'string' ? signedIn : '') || email;
+  return Response.json({ ok: true, name, role: entry?.role || 'Editor' }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
 // Where to return after sign-in: only a plain path on this site under /admin.

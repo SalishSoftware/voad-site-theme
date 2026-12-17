@@ -1,0 +1,20 @@
+---
+// The language list (public/js/translate.js): in-place translation on the device where the browser can, else Google Translate.
+import { LANGUAGES, langCodes } from '../lib/languages';
+import { icon } from '../lib/icons';
+interface Props { url: string; label?: string }
+const { url, label } = Astro.props;
+const to = (c: string) => `https://translate.google.com/translate?sl=en&tl=${c}&hl=${c}&u=${encodeURIComponent(url)}`;
+---
+<details class="lang-menu" translate="no">
+  <summary class={label ? 'm-tool' : 'ico'} title="Translate this page"><Fragment set:html={icon.globe(label ? 18 : 22)} />{label ? label : <span class="visually-hidden">Language</span>}</summary>
+  <div class="lang-panel">
+    <p class="lang-head">Translate this page</p>
+    <ul>
+      {langCodes.map((c) => <li><a href={to(c)} data-lang={c} lang={c} hreflang={c}>{LANGUAGES[c]}</a></li>)}
+      <li class="lang-original" hidden><button type="button" data-lang="en">English (original)</button></li>
+    </ul>
+    <p class="lang-status" role="status" aria-live="polite"></p>
+    <p class="lang-note">Machine translation. It can be wrong: check anything important in English.</p>
+  </div>
+</details>

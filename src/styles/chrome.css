@@ -1,0 +1,137 @@
+/* Header, footer and account button (ROADMAP 1.30). Colors and fonts come from the site's design (--sk-*), with the classic ones as fallbacks. */
+.site-header.mh, .site-footer { --m-head: var(--sk-head, var(--navy)); --m-surface: var(--sk-header-bg, #fff); --m-brand: var(--sk-brand, var(--blue)); --m-r: var(--sk-radius-btn, 8px); --m-font: var(--sk-font-body, var(--font-body)); }
+:root[data-theme="dark"] .site-header.mh { --m-head: var(--sk-head, #c3cdff); --m-surface: var(--sk-header-bg, var(--d-surface)); --m-brand: var(--d-brand); }
+.mh *, .site-footer * { box-sizing: border-box; }
+.mh summary, .site-footer summary { cursor: pointer; list-style: none; }
+.mh summary::-webkit-details-marker, .site-footer summary::-webkit-details-marker { display: none; }
+.mh svg { flex: none; }
+.m-chev::after { content: ""; flex: none; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+details[open] > .m-chev::after { transform: translateY(2px) rotate(-135deg); }
+
+/* The notice: one line, and it can be closed (the disaster banner cannot). */
+.alert-bar .container { display: flex; align-items: center; gap: .5rem; }
+.alert-bar .alert-text { flex: 1; min-width: 0; }
+.alert-bar .alert-text > p { margin: 0; }
+.alert-close { flex: none; width: 36px; height: 36px; margin-right: -8px; border: 0; border-radius: 6px; background: none; color: inherit; font: 400 1.3rem/1 system-ui, sans-serif; cursor: pointer; }
+.alert-close[hidden] { display: none; }
+.alert-close:hover { background: rgba(255, 255, 255, .16); }
+
+/* Slim header: hides on the way down, returns on the way up (/js/site.js). */
+.site-header.mh { position: sticky; top: 0; z-index: 60; background: var(--m-surface); transition: transform .2s ease; }
+.site-header.mh.away { transform: translateY(-101%); }
+.mh-in { display: flex; align-items: center; gap: .5rem; min-height: 62px; }
+.mh .brand { flex: 0 1 auto; min-width: 0; min-height: 44px; margin-right: auto; display: flex; align-items: center; text-decoration: none; }
+.mh .brand img { width: auto; height: 54px; max-width: 100%; object-fit: contain; object-position: left; }
+.mh .brand .logo-dark { display: none; }
+.mh .brand-name { font-size: 1.15rem; line-height: 1.15; }
+.mh .brand img, .site-footer .footer-logo { transition: transform .35s ease; transform-origin: left center; }
+@media (hover: hover) { .mh .brand:hover img, .site-footer .footer-logo:hover { transform: scale(1.08); } }
+
+.mh-menu > summary, .m-signin { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 44px; min-width: 44px; border: 2px solid var(--m-head); border-radius: var(--m-r); font: 700 .95rem/1 var(--m-font); white-space: nowrap; text-decoration: none; cursor: pointer; }
+.mh-menu > summary { padding: 0 .8rem; background: var(--m-head); color: var(--m-surface); }
+.mh-menu[open] .i-open, .mh-menu:not([open]) .i-close { display: none; }
+.mh-menu > summary span { display: inline-flex; }
+
+/* Account button: a person when signed out (with words where there is room), your initials in a filled circle when signed in. */
+.mh .m-signin { padding: 0; border-color: transparent; color: var(--m-head); }
+.m-signin:hover { background: var(--tint); }
+.m-signin .t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mh-acct > summary { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; }
+.mh-acct > summary > span:first-child { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: var(--m-brand); color: #fff; font: 700 .9rem/1 var(--m-font); letter-spacing: .02em; }
+.mh-acct > summary:hover > span:first-child, .mh-acct[open] > summary > span:first-child { box-shadow: 0 0 0 2px var(--m-surface), 0 0 0 4px var(--m-brand); }
+.m-whoami { margin: 0 0 .3rem; padding: .4rem .7rem .6rem; border-bottom: 1px solid var(--line); font-size: .95rem; line-height: 1.35; color: var(--muted); }
+.m-whoami b { display: block; color: var(--ink); }
+.mh-account form { margin: 0; }
+
+/* Panels that drop from the header */
+.m-pop, .mh .lang-panel { position: absolute; z-index: 5; top: calc(100% + 6px); background: var(--m-surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 12px 28px rgba(10, 20, 50, .2); }
+.m-pop { left: 0; min-width: 230px; padding: .4rem; }
+.mh-acct .m-pop { left: auto; right: 1rem; top: 100%; }
+.m-pop a, .m-pop button { display: flex; align-items: center; width: 100%; min-height: 44px; padding: .3rem .7rem; border: 0; border-radius: 6px; background: none; color: var(--ink); font: 500 1rem/1.3 var(--m-font); text-align: start; text-decoration: none; cursor: pointer; }
+.m-pop a:hover, .m-pop button:hover, .m-pop a[aria-current] { background: var(--tint); color: var(--sk-link, var(--blue)); }
+.mh-panel { position: absolute; left: 0; right: 0; top: 100%; max-height: calc(100dvh - 62px); overflow-y: auto; overscroll-behavior: contain; padding: .75rem 0 1rem; background: var(--m-surface); border-bottom: 1px solid var(--line); box-shadow: 0 16px 28px rgba(10, 20, 50, .18); }
+.m-search { display: flex; gap: .5rem; margin: 0 0 .5rem; }
+.m-search input { flex: 1; min-width: 0; min-height: 44px; padding: 0 .8rem; font: inherit; color: var(--ink); background: var(--paper, #fff); border: 2px solid var(--sk-field, #6b7288); border-radius: var(--m-r); }
+.m-search input::placeholder { color: var(--muted); opacity: 1; }
+.m-group { border-bottom: 1px solid var(--line); }
+.m-group > summary, a.m-single { display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding: 0 .7rem 0 .25rem; font: 700 1.08rem/1.2 var(--m-font); color: var(--m-head); text-decoration: none; }
+.m-group ul { list-style: none; margin: 0; padding: 0 0 .5rem; }
+.m-group li a { display: flex; align-items: center; min-height: 44px; padding: .2rem .25rem .2rem .9rem; color: var(--ink); text-decoration: none; }
+.m-group li a:hover, .m-group a[aria-current] { color: var(--sk-link, var(--blue)); text-decoration: underline; }
+.m-tools { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .9rem; }
+.m-tools > * { flex: 1; }
+.m-tool { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 44px; padding: 0 .8rem; border: 1px solid var(--sk-field, #8b91a5); border-radius: var(--m-r); background: none; color: var(--ink); font: 600 .95rem/1 var(--m-font); cursor: pointer; white-space: nowrap; }
+.m-tool:hover { background: var(--tint); }
+.m-tools summary.m-tool { display: flex; }
+.m-tools .lang-menu[open] { flex: 1 0 100%; order: 3; }
+.mh .m-tools .lang-panel { position: static; width: auto; margin-top: .5rem; box-shadow: none; }
+
+/* Computer: the groups sit in the header. A menu too long for one row keeps the Menu button. */
+.mh-desk { display: none; }
+@media (min-width: 1100px) {
+  .mh-in { min-height: 76px; }
+  .mh .brand img { height: 56px; }
+  .mh-desk, .mh-desk nav { display: flex; align-items: center; gap: .15rem; }
+  .mh:not(.long) .mh-menu, .mh.long .mh-desk nav { display: none; }
+  .mh-desk details { position: relative; }
+  .mh-drop > summary, .mh-link { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: 0 .65rem; border-radius: 6px; font: var(--sk-nav-weight, 700) var(--sk-nav-size, .98rem)/1 var(--m-font); text-transform: var(--sk-nav-case, none); letter-spacing: var(--sk-nav-track, 0); color: var(--ink); text-decoration: none; white-space: nowrap; }
+  .mh-drop.here > summary, .mh-link.here { box-shadow: inset 0 calc(-1 * var(--sk-nav-mark, 3px)) 0 var(--sk-accent, var(--orange)); border-radius: 0; }
+  .mh-drop > summary:hover, .mh-drop[open] > summary, .mh-link:hover { background: var(--tint); color: var(--sk-link, var(--blue)); }
+  .mh-desk .ico { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--m-head); cursor: pointer; list-style: none; }
+  .mh-desk .ico:hover, .mh-desk .lang-menu[open] > summary { background: var(--tint); }
+  .mh-desk .lang-panel { right: 0; width: min(300px, calc(100vw - 32px)); }
+  .mh .m-signin { border-color: var(--m-head); padding: 0 .9rem; margin-left: .35rem; }
+  .mh .m-signin .t { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .mh .m-signin svg { width: 18px; }
+  .mh-account { position: relative; }
+  .mh-acct .m-pop { right: 0; top: calc(100% + 6px); }
+}
+
+/* Footer: short */
+.site-footer .footer-main { padding: 1.5rem 0 1.1rem; }
+.footer-who { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.5rem; }
+.footer-who p { margin: 0; font-size: .95rem; line-height: 1.45; }
+.site-footer .footer-logo { width: 220px; max-width: 100%; height: auto; flex: none; margin: 0; }
+.footer-updates { margin: 1rem 0 .4rem; }
+.footer-updates > summary { display: inline-flex; align-items: center; gap: .6rem; min-height: 46px; }
+.footer-updates .signup { max-width: 760px; margin-top: 1rem; padding: 1rem; border-radius: var(--radius); }
+.footer-updates .signup p { margin: 0 0 .75rem; }
+.footer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.4rem; margin: 0; padding: .4rem 0 0; list-style: none; }
+.footer-row a { display: inline-flex; align-items: center; min-height: 40px; text-decoration: none; }
+.footer-row a:hover { text-decoration: underline; }
+.footer-social { display: flex; flex-wrap: wrap; gap: .25rem; margin: 0; padding: 0; list-style: none; }
+.footer-social a { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 8px; }
+.footer-social a:hover { background: rgba(255, 255, 255, .16); text-decoration: none; }
+.site-footer .footer-bottom { padding: .5rem 0; line-height: 1.4; }
+@media (max-width: 999px) { .footer-bottom .motto { display: none; } }
+@media (min-width: 1000px) {
+  .site-footer .footer-main { padding: 2rem 0 1.4rem; }
+  .site-footer .footer-logo { width: 270px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header.mh, .mh .brand img, .site-footer .footer-logo { transition: none; }
+  .mh .brand:hover img, .site-footer .footer-logo:hover { transform: none; }
+}
+/* Dark, Classic design: the bands were the same blue as in light, so on a phone only the header seemed to change. */
+:root[data-theme="dark"]:not([data-skin]) :is(.hero, .page-header) { background-color: #141b3c; }
+:root[data-theme="dark"]:not([data-skin]) .site-footer .footer-main { background: #0a0e1a; border-top: 1px solid #34406b; }
+:root[data-theme="dark"]:not([data-skin]) .site-footer .footer-bottom { background: #05070e; }
+@media print { .mh, .alert-bar, .proposed-bar, .site-footer { display: none; } }
+
+/* Dark mode: the logo sits on a white tile, unless the site has a light copy of it. */
+:root[data-theme="dark"] .mh .brand img { background: #fff; border-radius: 6px; padding: 4px 8px; }
+:root[data-theme="dark"] .mh .brand .logo-light { display: none; }
+:root[data-theme="dark"] .mh .brand .logo-dark { display: block; background: none; padding: 0; }
+
+/* On its own page an incident's card has no heading, so the tags need room below them. */
+.incident .incident-tags + .incident-area { margin-top: .75rem; }
+/* Active incidents on the home page, and the "Find help" page */
+.incident-strips { display: grid; gap: .75rem; padding-top: 1.25rem; }
+.incident-strip { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; padding: .9rem 1rem; border: 2px solid #c62828; border-radius: var(--radius); }
+.incident-strip > div { flex: 1 1 260px; }
+.incident-strip h2 { font-size: 1.2rem; margin: 0 0 .15rem; padding: 0; border: 0; }
+.incident-strip p { margin: 0; font-size: .97rem; line-height: 1.45; }
+.get-help section { border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; margin: 0 0 1rem; }
+.get-help section h2 { margin: 0 0 .35rem; padding: 0; border: 0; }
+.get-help section p:last-child { margin-bottom: 0; }

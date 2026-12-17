@@ -111,6 +111,20 @@ export function lookSwitch(root, editor) {
   return true;
 }
 
+/** Where the header's "Sign in" goes; '' on a site with no sign-in set up (a preview without the Worker, or an editor demo). */
+export function signInAddress(root, members, editor) {
+  if (members) return '/api/members/login';
+  if (!runsWorker(root)) return '';
+  if (lookSwitch(root, editor)) return '/admin/sign-in';
+  return editor === 'demo' ? '' : '/admin/';
+}
+
+/** Does the site have the needs board? A NEEDS var in wrangler.jsonc. */
+export function needsSwitch(root) {
+  const path = join(root, 'wrangler.jsonc');
+  return existsSync(path) && /^[ \t]*"NEEDS"\s*:/m.test(readFileSync(path, 'utf8'));
+}
+
 export default function voad(o) {
   for (const k of ['repo', 'worker', 'name']) if (!o?.[k]) throw new Error(`voad(): "${k}" is required`);
   const preview = o.preview ?? process.env.PREVIEW !== '0';
@@ -226,6 +240,7 @@ export default function voad(o) {
         legal = legalPages(root, national.pages.filter((p) => !p.hidden).map((p) => p.path));
         for (const k of ['privacy', 'accessibility']) if (legal[k] === `/${k}/` && !legal.own.includes(k)) injectRoute({ pattern: `/${k}`, entrypoint: page(`${k}.astro`) });
         injectRoute({ pattern: '/search', entrypoint: page('search.astro') });
+        if (!existsSync(join(root, 'src/content/pages/get-help.md'))) injectRoute({ pattern: '/get-help', entrypoint: page('get-help.astro') });
         injectRoute({ pattern: '/robots.txt', entrypoint: page('robots.txt.ts') });
         // The state's network feed (ADR-0020): members, capabilities, incidents, for National and other states.
         injectRoute({ pattern: '/voad-feed/v1.json', entrypoint: page('voad-feed.ts') });
@@ -246,7 +261,7 @@ export default function voad(o) {
             // Keep scripts in files so the Content-Security-Policy can stay script-src 'self'.
             build: { assetsInlineLimit: 0 },
             ssr: { noExternal: ['@voad/site-theme'] },
-            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_LIVE__: JSON.stringify(Boolean(o.live) || !preview), __VOAD_CREDIT__: JSON.stringify(o.credit !== false), __VOAD_PROPOSED__: JSON.stringify(o.proposed ?? null), __VOAD_LEGAL__: JSON.stringify({ privacy: legal.privacy, accessibility: legal.accessibility }), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name), __VOAD_STATE__: JSON.stringify(stateCode(o.state, site)), __VOAD_MEMBERS__: JSON.stringify(membersOn), __VOAD_WORKER__: JSON.stringify(runsWorker(root)),
+            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_LIVE__: JSON.stringify(Boolean(o.live) || !preview), __VOAD_CREDIT__: JSON.stringify(o.credit !== false), __VOAD_PROPOSED__: JSON.stringify(o.proposed ?? null), __VOAD_LEGAL__: JSON.stringify({ privacy: legal.privacy, accessibility: legal.accessibility }), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name), __VOAD_STATE__: JSON.stringify(stateCode(o.state, site)), __VOAD_MEMBERS__: JSON.stringify(membersOn), __VOAD_WORKER__: JSON.stringify(runsWorker(root)), __VOAD_SIGNIN__: JSON.stringify(signInAddress(root, membersOn, o.editor)), __VOAD_NEEDS__: JSON.stringify(needsSwitch(root)),
               __VOAD_NATIONAL__: JSON.stringify(national.source ? { ...national.meta, date: national.source.date, pages: national.pages } : null) },
           },
         });

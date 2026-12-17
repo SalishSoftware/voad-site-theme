@@ -1,0 +1,22 @@
+---
+// voad({ proposed: { url, name } }): a site that shows what another organization's website could be, and isn't
+// that organization's official site. One line at the top says so and links to the real site; it stays. The site's
+// notice (Site Settings > Bar across the top), if any, follows it on a wide screen.
+interface Props { note?: string }
+const { note } = Astro.props;
+const p = __VOAD_PROPOSED__!;
+const host = new URL(p.url).hostname.replace(/^www\./, '');
+---
+<div class="proposed-bar" role="region" aria-label="Proposed design"><div class="container">
+  <strong>Proposed design.</strong> Real site: <a href={p.url} target="_blank" rel="noopener">{host}<span class="visually-hidden"> (opens in a new tab)</span></a>
+  {note && <span class="proposed-note" set:html={note} />}
+</div></div>
+
+<style is:global>
+  .proposed-bar { background: #1f2937; color: #fff; font-size: .9rem; line-height: 1.4; }
+  .proposed-bar .container { padding-block: .45rem; }
+  .proposed-bar a { color: #ffd98a; font-weight: 700; }
+  .proposed-bar a:focus-visible { outline: 3px solid #ffd24a; outline-offset: 2px; }
+  .proposed-note { display: none; }
+  @media (min-width: 1000px) { .proposed-note { display: inline; margin-left: .5rem; } }
+</style>
