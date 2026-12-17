@@ -131,6 +131,7 @@ test('turned off, the worker deletes its copies and removes itself', async () =>
 });
 
 test('the core pages are the ones the build has, never members or Site tools', () => {
+  mkdirSync(join(import.meta.dirname, '..', '.tmp'), { recursive: true });
   const out = mkdtempSync(join(import.meta.dirname, '..', '.tmp', 'offline-core-'));
   try {
     for (const p of ['', 'incidents', 'contact-us', 'members', 'extra']) {
