@@ -1,0 +1,28 @@
+---
+// Crisis Cleanup on an incident (ROADMAP 3.6): its hotline for people who need help, where volunteers go, and the links
+// relief organizations use. Links only; no data goes either way. Checked 2026-12-16: Crisis Cleanup has no web form for
+// asking for help (people phone a hotline opened per disaster) and does not sign up individual volunteers. Its site answers
+// 200 for any address, so check a changed link by looking at the page.
+import { phoneParts } from '../../lib/network.mjs';
+
+interface Props { hotline: string; closes: string; exercise: boolean; members: string }
+const { hotline, closes, exercise, members } = Astro.props;
+const CC = 'https://crisiscleanup.org';
+const out = { target: '_blank', rel: 'noopener' };
+const closesText = closes && new Date(`${closes}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+---
+<aside class="partner-card cleanup-card" data-partner="crisis-cleanup">
+  <p class="partner-by">{exercise ? 'Exercise: ' : ''}Crisis Cleanup</p>
+  <h3>Cleaning up after the disaster</h3>
+  <div class="partner-body">
+    {exercise && <p class="cleanup-exercise"><b>This is practice.</b> Please don't call or sign up with Crisis Cleanup for this incident. The links below open its real website.</p>}
+    <p><b>Need help cleaning up?</b>{' '}
+      {hotline
+        ? <>Call the Crisis Cleanup hotline: <span class="cleanup-phone">{phoneParts(hotline).map((p) => (p.tel ? <a href={p.tel}>{p.text}</a> : /\d{4}$/.test(p.text) ? <b>{p.text}</b> : p.text))}</span>{exercise && ' (a made-up number)'}{closesText && `, open through ${closesText}`}. </>
+        : 'Crisis Cleanup opens a phone hotline for large disasters. '}
+      <a href={`${CC}/survivor`} {...out}>{hotline ? 'How it works' : 'See which hotlines are open and how it works'}</a>. Volunteer groups help for free, but can't promise to reach everyone.</p>
+    <p><b>Want to volunteer?</b> Crisis Cleanup works through organizations, not individuals, so join one first.{members && <>{' '}<a href={members}>See our member organizations</a>.</>}</p>
+    <p><b>With a relief organization?</b> <a href={`${CC}/login`} {...out}>Sign in to Crisis Cleanup</a>, <a href={`${CC}/register`} {...out}>register your organization</a> or <a href={`${CC}/training`} {...out}>take the short training</a>.</p>
+  </div>
+  <p class="partner-note">Crisis Cleanup is a separate, free service. This site sends it nothing about you.</p>
+</aside>

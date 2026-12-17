@@ -6,6 +6,7 @@ import { getImage } from 'astro:assets';
 import DocList from './DocList.astro';
 import NewsList from './NewsList.astro';
 import EventList from './EventList.astro';
+import CrisisCleanup from './CrisisCleanup.astro';
 import MemberList from './MemberList.astro';
 import MailchimpForm from '../MailchimpForm.astro';
 import site from '../../lib/site';
@@ -67,6 +68,9 @@ const unconfirmed = caps.filter((c) => !c.confirmed).length;
 const allIncidents = show === 'incidents' ? incidentList(data('incidents'), { closed: true }) : [];
 const openIncidents = allIncidents.filter((i) => i.status !== 'closed');
 const closedIncidents = allIncidents.filter((i) => i.status === 'closed');
+// Crisis Cleanup sends volunteers to organizations, so its card links to this site's member list, when there is one.
+const memberPage = openIncidents.some((i) => i.crisis_cleanup) ? (await getCollection('pages')).find((p) => p.data.show === 'members') : undefined;
+const memberHref = memberPage ? `/${(memberPage.data.path ?? memberPage.id.replace(/^own\//, '')).replace(/^\/+|\/+$/g, '')}/` : '';
 // Network view (0.15.0): one live page across the state VOADs. The feeds to read, the optional exercise and the states not
 // yet on the platform come from src/data/network.json and src/data/states.json; /js/network.js does the reading in the visitor's browser.
 const stateFile = data('states'), netFile = data('network');
@@ -247,6 +251,7 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
         {i.needs.length > 0 && (
           <div class="incident-needs"><b>Help needed:</b> <ul>{i.needs.map((n) => <li>{categoryLabel(n)}</li>)}</ul>{i.needs_note && <p>{i.needs_note}</p>}</div>
         )}
+        {i.crisis_cleanup && <CrisisCleanup {...i.crisis_cleanup} exercise={i.exercise} members={memberHref} />}
         {__VOAD_MEMBERS__ && <div class="needs-public" data-incident={i.id} hidden></div>}
         {i.link && <p><a href={i.link} {...tab(i.link)}>More about this incident</a></p>}
         {i.updated && <p class="update-date">Updated {i.updated}</p>}

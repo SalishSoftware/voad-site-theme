@@ -399,6 +399,9 @@ collections:
               - { name: needs, label: Help needed, widget: select, multiple: true, required: false, options: %%CATEGORY_OPTIONS%%, hint: "What the response is short of. Other states see this on National's network view, beside the organizations that offer it." }
               - { name: needs_note, label: More about what's needed, widget: text, required: false }
               - { name: link, label: Link for more, widget: string, required: false, hint: "For example the incident page or the state's FYSA update." }
+              - { name: cleanup, label: Crisis Cleanup is working this incident, widget: boolean, required: false, default: false, hint: "Shows how to get cleanup help, how to volunteer, and links for relief organizations. Turn it on only once crisiscleanup.org lists this disaster." }
+              - { name: cleanup_phone, label: Crisis Cleanup hotline, widget: string, required: false, hint: "Copy it from https://crisiscleanup.org/survivor . More than one is fine: 410-555-0123 (English), 410-555-0124 (Spanish). For an exercise use a made-up number, 555-0100 to 555-0199; any other is not shown." }
+              - { name: cleanup_closes, label: Hotline closes, widget: datetime, time_format: false, format: YYYY-MM-DD, required: false, hint: "The last day, from the same page. Hotlines are often extended, so check it each week. After this day the number comes off the site the next time anything is published." }
               - { name: updated, label: Last updated, widget: datetime, time_format: false, format: YYYY-MM-DD, required: false }
               - { name: id, label: Short name for links, widget: string, required: false, pattern: ['^([a-z0-9-]+)?$', "Lowercase letters, digits and dashes"], hint: "Optional. Made from the name when empty." }
       - name: forms

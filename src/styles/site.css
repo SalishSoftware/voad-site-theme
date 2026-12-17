@@ -447,6 +447,10 @@ main .wide-text > :first-child { margin-top: 0; }
 .partner-body > :last-child { margin-bottom: 0; }
 .partner-note { margin: .75rem 0 0; font-size: .88rem; color: var(--muted); }
 .partner-card iframe { display: block; width: 100%; border: 0; border-radius: 6px; }
+/* Crisis Cleanup inside an incident (CrisisCleanup.astro) */
+.cleanup-card { margin: 1rem 0; max-width: none; }
+.cleanup-phone { font-weight: 700; }
+.cleanup-phone :is(a, b) { white-space: nowrap; }
 /* Network feed embeds (another VOAD's capabilities or incidents shown on this site) use the same card. */
 .partner-card.feed-embed { border-left-color: var(--orange); }
 /* Members-only pages: a band at the top says where you are (Base.astro, pages under /members/ or /internal/). */

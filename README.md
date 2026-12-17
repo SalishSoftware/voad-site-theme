@@ -292,6 +292,14 @@ State-to-state sharing, first steps (ROADMAP H.1-H.3, ADR-0020):
   and events, open to any site (CORS). Format: [docs/voad-feed-v1.md](docs/voad-feed-v1.md). `/api/activation` is
   open to other sites too, so a network view shows each state's banner level live.
 
+## Crisis Cleanup on an incident (0.30.0)
+
+In Lists > Incidents, *Crisis Cleanup is working this incident* adds a card under that incident (`src/components/voad/CrisisCleanup.astro`):
+the hotline, where volunteers go (this site's member list), and sign-in, registration and training for organizations. Links only.
+Crisis Cleanup has no web form for asking for help: it opens a phone hotline per disaster and closes it some weeks later. So an editor
+copies the number and its closing day from https://crisiscleanup.org/survivor, and every build drops a number whose day has passed.
+The site is only rebuilt when something is published, which is why the card also prints the day. An exercise says it is practice and shows only made-up numbers (555-01xx).
+
 ## Weather alerts (0.13.0)
 
 The incidents page (*Show: Incidents*) opens with the state's live **National Weather Service alerts**: warnings and

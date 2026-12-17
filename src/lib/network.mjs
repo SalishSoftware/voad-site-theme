@@ -67,6 +67,38 @@ export function publicCapabilities(file) {
     .filter((c) => c.categories.length);
 }
 
+/** A made-up US phone number: 555-0100 to 555-0199, with or without an area code. */
+const fictional = (phone) => /^1?(\d{3})?55501\d\d$/.test(phone.replace(/\D/g, ''));
+const PHONE = /(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}|\b\d{3}[-. ]\d{4}\b/g;
+
+/**
+ * Crisis Cleanup on an incident (0.30.0): null when it is not working this incident, else its hotline and the
+ * day that closes. Crisis Cleanup opens a phone line per disaster and closes it after some weeks, so a number whose
+ * day has passed is dropped, and an exercise never shows a number that could be real.
+ */
+export function cleanup(i, today = new Date().toISOString().slice(0, 10)) {
+  if (i?.cleanup !== true) return null;
+  const closes = day(i.cleanup_closes);
+  const typed = String(i.cleanup_phone ?? '').trim();
+  const real = (typed.match(PHONE) ?? []).some((p) => !fictional(p));
+  const hotline = (closes && closes < today) || (i.exercise === true && real) ? '' : typed;
+  return { hotline, closes: hotline ? closes : '' };
+}
+
+/** A hotline line cut into text and numbers, so each number can be a phone link: [{ text, tel }]. */
+export function phoneParts(line) {
+  const out = [];
+  let at = 0;
+  for (const m of String(line).matchAll(PHONE)) {
+    if (m.index > at) out.push({ text: line.slice(at, m.index), tel: '' });
+    const digits = m[0].replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+    out.push({ text: m[0], tel: digits.length === 10 && !fictional(digits) ? `tel:+1${digits}` : '' });
+    at = m.index + m[0].length;
+  }
+  if (at < line.length) out.push({ text: line.slice(at), tel: '' });
+  return out;
+}
+
 /** Incidents as published: newest first; closed ones only when asked for (the archive). */
 export function incidents(file, { closed = false } = {}) {
   return (file?.incidents ?? [])
@@ -85,6 +117,7 @@ export function incidents(file, { closed = false } = {}) {
       needs: (i.needs ?? []).filter((x) => ids.has(x)),
       needs_note: i.needs_note || '',
       updated: day(i.updated),
+      crisis_cleanup: cleanup(i),
     }))
     .sort((a, b) => b.started.localeCompare(a.started));
 }
