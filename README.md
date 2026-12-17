@@ -354,7 +354,7 @@ new hosts. It is drawn from Lists > Incidents, so nobody edits the map, and the 
   River areas are newer than the boundaries: they are named beside the map, not drawn. Another state's counties can't be
   named on an incident yet. Territories are not on National's states map (their incidents are in its list).
 
-## Offline copies (not released)
+## Offline copies (0.34.0)
 
 `voad({ offline: true })` lets the public site keep working when the network drops in a disaster (ROADMAP 1.29). A
 service worker (`public/sw.js`) keeps copies on the visitor's device; it is only in production builds.
