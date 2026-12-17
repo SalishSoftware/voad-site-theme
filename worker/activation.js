@@ -7,6 +7,8 @@
 //   POST /admin/activation.json   Site tools: set it ({ level, message, link, until })
 // Levels: "none" (no banner), "monitoring", "activated".
 
+import { fromCache, toCache } from './cache.js';
+
 const LEVELS = ['none', 'monitoring', 'activated'];
 const PUBLIC_TTL = 30;
 const NONE = { level: 'none', message: '', link: '' };
@@ -33,13 +35,12 @@ const current = (row) => {
 
 export async function publicActivation(request, env, ctx) {
   const key = new Request(new URL('/api/activation', request.url));
-  const cache = caches.default;
-  const hit = await cache.match(key);
+  const hit = await fromCache(key);
   if (hit) return hit;
   const store = await db(env).catch(() => null);
   const row = store ? await store.prepare('SELECT * FROM activation WHERE id = 1').first().catch(() => null) : null;
   const response = Response.json(current(row), { headers: { 'Cache-Control': `public, max-age=${PUBLIC_TTL}`, 'Access-Control-Allow-Origin': '*' } });
-  ctx.waitUntil(cache.put(key, response.clone()));
+  ctx.waitUntil(toCache(key, response));
   return response;
 }
 

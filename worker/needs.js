@@ -15,6 +15,7 @@
 // Coordinators are the members marked "Needs board coordinator" (Site tools > Members).
 // Contacts are erased 30 days after a need is handled or withdrawn. Emails never carry a family's contact.
 
+import { fromCache, toCache } from './cache.js';
 import { CATEGORIES, categoryLabel } from '../src/lib/network.mjs';
 import { coordinatorEmails, memberByEmail } from './members.js';
 
@@ -101,7 +102,7 @@ async function loadSamples(request, env, d, incidents) {
 /** GET /api/needs: for the public incidents page. No details, contacts, organizations or sources. */
 export async function publicNeeds(request, env, ctx) {
   const key = new Request(new URL('/api/needs', request.url));
-  const hit = await caches.default.match(key);
+  const hit = await fromCache(key);
   if (hit) return hit;
   const d = await db(env);
   const exercise = mode(env) === 'exercise';
@@ -112,7 +113,7 @@ export async function publicNeeds(request, env, ctx) {
     mode: mode(env),
     needs: results.filter((n) => open.has(n.incident)).map((n) => ({ ...n, kind_label: categoryLabel(n.kind), urgent: Boolean(n.urgent) })),
   }, { headers: { 'Cache-Control': `public, max-age=${PUBLIC_TTL}`, 'Access-Control-Allow-Origin': '*' } }); // wavoad.org shows wa.voad.net's pages
-  ctx.waitUntil(caches.default.put(key, response.clone()));
+  ctx.waitUntil(toCache(key, response));
   return response;
 }
 

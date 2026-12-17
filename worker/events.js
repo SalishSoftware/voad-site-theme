@@ -3,6 +3,7 @@
 // typed events in /admin/events-source.json; without that file the site has no events and this answers 404.
 import { loadEvents } from '../src/lib/events.mjs';
 import { eventsHtml } from '../src/lib/events-html.mjs';
+import { fromCache, toCache } from './cache.js';
 
 const SOURCE = '/admin/events-source.json';
 const TTL = 600;
@@ -13,8 +14,7 @@ export async function serveEvents(request, env, ctx) {
   const level = url.searchParams.get('level') === 'h3' ? 'h3' : 'h2';
   // One cache entry per list shape; the query is normalized so visitors can't fill the cache.
   const key = new Request(`${url.origin}/api/events?count=${count}&level=${level}`);
-  const cache = caches.default;
-  const hit = await cache.match(key);
+  const hit = await fromCache(key);
   if (hit) return hit;
   const src = await env.ASSETS.fetch(new Request(`${url.origin}${SOURCE}`));
   if (!src.ok) return Response.json({ error: 'no events on this site' }, { status: 404 });
@@ -23,7 +23,7 @@ export async function serveEvents(request, env, ctx) {
   // A feed that failed now keeps the build's list (the page already shows it): say so, cache briefly.
   const body = r.error ? { error: r.error } : { html: eventsHtml(r.events, { tz: r.tz, count: count || undefined, level }) };
   const response = Response.json(body, { headers: { 'Cache-Control': `public, max-age=${r.error ? 60 : TTL}` } });
-  ctx.waitUntil(cache.put(key, response.clone()));
+  ctx.waitUntil(toCache(key, response));
   return response;
 }
 
@@ -35,8 +35,7 @@ export async function serveEvents(request, env, ctx) {
 export async function serveEventsJson(request, env, ctx) {
   const url = new URL(request.url);
   const key = new Request(`${url.origin}/api/events.json`);
-  const cache = caches.default;
-  const hit = await cache.match(key);
+  const hit = await fromCache(key);
   if (hit) return hit;
   const cors = { 'Access-Control-Allow-Origin': '*' };
   const src = await env.ASSETS.fetch(new Request(`${url.origin}${SOURCE}`));
@@ -46,6 +45,6 @@ export async function serveEventsJson(request, env, ctx) {
   const events = r.events.slice(0, 100).map(({ title, start, end, all_day, location, link }) => ({ title, start, end, all_day, location, link }));
   const body = { tz: r.tz, events, ...(r.error ? { error: r.error } : {}) };
   const response = Response.json(body, { headers: { ...cors, 'Cache-Control': `public, max-age=${r.error ? 60 : TTL}` } });
-  ctx.waitUntil(cache.put(key, response.clone()));
+  ctx.waitUntil(toCache(key, response));
   return response;
 }
