@@ -380,6 +380,44 @@ main .wide-text > :first-child { margin-top: 0; }
 .incident-needs li { background: #fde8e8; color: #8a1c1c; border-radius: 99px; padding: .05rem .6rem; font-size: .9rem; }
 .incident-archive { margin-top: 2rem; }
 
+/* Incident maps (CountyMap.astro, the states map in Lists.astro). Shading plus stripes, numbers and letter shapes:
+   color is never the only signal. */
+.county-map, .us-map { margin: 1.4rem 0 1.8rem; }
+.county-map h2, .us-map h2 { margin: 0 0 .5rem; }
+.cm-layout { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 700px) { .cm-layout { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; } }
+.cm-figure { margin: 0; }
+.cm-figure > svg { display: block; width: 100%; height: auto; max-height: 75vh; }
+.cm-county, .cm-state { fill: var(--tint); stroke: var(--muted); stroke-width: .8; vector-effect: non-scaling-stroke; }
+.cm-county.real, .cm-state.real, .cm-swatch.real { fill: #f5a112; background-color: #f5a112; }
+.cm-county.practice, .cm-state.practice, .cm-swatch.practice { fill: #c9bbf0; background-color: #c9bbf0; }
+.cm-county.real, .cm-county.practice, .cm-state.real, .cm-state.practice { stroke: var(--ink); stroke-width: 1.8; }
+.cm-state.on, .cm-swatch.quiet-state { stroke: var(--ink); stroke-width: 2; }
+.cm-state.unread { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 3; }
+.cm-hatch { stroke: none; }
+.cm-stripe { fill: #4b2f9e; }
+.cm-overlay { pointer-events: none; }
+.cm-num { font: 700 20px/1 Manrope, system-ui, sans-serif; text-anchor: middle; fill: #111; stroke: #fff; stroke-width: 4; paint-order: stroke; }
+.us-map .cm-num { font-size: 22px; }
+.cm-mark { stroke: #fff; stroke-width: 1.5; }
+.cm-mark.shelter { fill: #0043ad; }
+.cm-mark.fire { fill: #a31616; }
+.cm-mark.warning { fill: #111; }
+.cm-marks text, .cm-icon text { font: 700 13px/1 Manrope, system-ui, sans-serif; text-anchor: middle; fill: #fff; }
+.cm-key { display: flex; flex-wrap: wrap; gap: .3rem 1rem; list-style: none; margin: .5rem 0 0; padding: 0; font-size: .85rem; }
+.cm-key li { display: inline-flex; align-items: center; gap: .35rem; margin: 0; }
+.cm-icon { width: 1.2rem; height: 1.2rem; flex: none; }
+.cm-swatch { width: 1rem; height: 1rem; flex: none; border: 2px solid var(--ink); background-color: var(--tint); }
+.cm-swatch.practice { background-image: repeating-linear-gradient(45deg, transparent 0 3px, #4b2f9e 3px 5px); }
+.cm-swatch.unread { border-style: dashed; }
+.cm-text h3 { margin: 0 0 .4rem; font-size: 1.05rem; }
+.cm-list { margin: 0 0 .8rem; padding-left: 1.4rem; }
+.cm-list.plain { list-style: none; padding-left: 0; }
+.cm-list li { margin-bottom: .6rem; }
+.cm-line { display: block; font-size: .9rem; color: var(--muted); }
+.cm-live ul { list-style: none; margin: 0; padding: 0; font-size: .95rem; }
+.cm-live li { margin-bottom: .4rem; overflow-wrap: anywhere; }
+
 /* Partner and integration blocks (generic "provided by <partner>" card; see docs/skins.md): Crisis Cleanup links,
    211 listings, EOC status and other future embeds. <aside class="partner-card" data-partner="crisis-cleanup">
    <p class="partner-by">Provided by <a>Partner</a></p> <h3>..</h3> <div class="partner-body">..</div> <p class="partner-note">..</p></aside> */
@@ -566,3 +604,5 @@ main .wide-text > :first-child { margin-top: 0; }
 .needs-public { margin: .8rem 0; }
 .needs-public h3 { margin: 0 0 .3rem; }
 .signed-in { background: #e3f4e8; color: #10401f; border: 2px solid #2e7d46; border-radius: var(--radius); padding: .75rem 1rem; font-size: 1.1rem; }
+/* The states map is small on a phone: bigger letters. */
+@media (max-width: 699px) { .us-map .cm-num { font-size: 34px; stroke-width: 6; } }

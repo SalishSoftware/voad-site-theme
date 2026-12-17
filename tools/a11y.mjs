@@ -1,6 +1,6 @@
 // Accessibility test of finished sites in Chrome: axe (WCAG 2.2 A and AA) in light and dark mode, plus a keyboard run.
-//   node tools/a11y.mjs https://wavoad.org [https://nc.voad.net ...] [--pages 40]
-// Opens the home page and the pages its menu and footer link to. The keyboard run presses Tab through each page: the first
+//   node tools/a11y.mjs https://wavoad.org [https://nc.voad.net ...] [--pages 40] [--paths /incidents/,/network/]
+// Opens the home page and the pages its menu and footer link to (or only --paths, for new pages). The keyboard run presses Tab through each page: the first
 // stop must be the skip link, every stop must be visible and show a focus mark, and Tab must not get stuck.
 // Run it from the theme's own folder (axe-core is a development dependency). It never sends a form or signs in.
 import { createRequire } from 'node:module';
@@ -11,6 +11,8 @@ const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/
 const args = process.argv.slice(2);
 const at = args.indexOf('--pages');
 const limit = at < 0 ? 40 : Number(args.splice(at, 2)[1]);
+const pick = args.indexOf('--paths');
+const only = pick < 0 ? null : args.splice(pick, 2)[1].split(',');
 if (!args.length) { console.error('Give one or more site addresses'); process.exit(1); }
 
 const { context, close } = await openBrowser();
@@ -24,7 +26,7 @@ async function testSite(origin) {
   const page = await context.newPage();
   page.setDefaultTimeout(30000);
   await page.goto(`${origin}/`, { waitUntil: 'load' });
-  const paths = await page.evaluate(() => [...new Set(['/', ...[...document.querySelectorAll('header a[href], footer a[href]')]
+  const paths = only ?? await page.evaluate(() => [...new Set(['/', ...[...document.querySelectorAll('header a[href], footer a[href]')]
     .filter((a) => a.origin === location.origin && !/^\/(admin|members|api)\b/.test(a.pathname) && !/\.\w{2,5}$/.test(a.pathname))
     .map((a) => a.pathname)])]);
   const found = new Map(); // problem -> places

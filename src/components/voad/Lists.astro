@@ -7,6 +7,8 @@ import DocList from './DocList.astro';
 import NewsList from './NewsList.astro';
 import EventList from './EventList.astro';
 import IncidentCard from './IncidentCard.astro';
+import CountyMap from './CountyMap.astro';
+import { usStates } from '../../lib/county-map.mjs';
 import MemberList from './MemberList.astro';
 import MailchimpForm from '../MailchimpForm.astro';
 import site from '../../lib/site';
@@ -237,6 +239,7 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
         <noscript><p>See current alerts on the <a href="https://www.weather.gov/alerts">National Weather Service alerts map</a>.</p></noscript>
       </section>
     )}
+    <CountyMap incidents={openIncidents} base={incidentsBase} live={Boolean(nwsArea)} />
     {openIncidents.length ? openIncidents.map((i) => (
       <IncidentCard i={i} members={memberHref} href={`/${incidentsBase}/${i.id}/`} />
     )) : <p>No active incidents.</p>}
@@ -257,6 +260,8 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
       </details>
     )}
     {__VOAD_MEMBERS__ && openIncidents.length > 0 && <script is:inline src="/js/needs-public.js" defer></script>}
+    {/* First, so it is listening before the two readers below announce anything. */}
+    {nwsArea && <script is:inline src="/js/county-map.js" type="module"></script>}
     {nwsArea && <script is:inline src="/js/nws-alerts.js" type="module"></script>}
     {nwsArea && <script is:inline src="/js/live-feeds.js" type="module"></script>}
   </>
@@ -283,6 +288,29 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
 {show === 'network' && (
   <>
     <p class="network-controls"><label><input type="checkbox" id="network-example" /> Show an exercise (a made-up flood in Washington) to see how requests and offers line up</label></p>
+    <section class="us-map" aria-labelledby="us-map-h">
+      <h2 id="us-map-h">Incidents on a map</h2>
+      <p>Shows states on the VOAD.net platform. A blank state may still be responding.</p>
+      <div class="cm-layout">
+        <figure class="cm-figure">
+          <svg viewBox="0 0 975 610" role="img" aria-label="Map of the United States by state. The text beside it gives the same information.">
+            <defs><pattern id="cm-hatch" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="cm-stripe" width="4.5" height="11" /></pattern></defs>
+            <g>{usStates().map((s) => <path class="cm-state" d={s.d} data-abbr={s.abbr} data-x={s.cx} data-y={s.cy}><title>{s.name}</title></path>)}</g>
+            <g class="cm-overlay us-marks"></g>
+          </svg>
+          <figcaption>
+            <ul class="cm-key">
+              <li><span class="cm-swatch real"></span> Active incident</li>
+              <li><span class="cm-swatch practice"></span> Striped: exercise (practice, not real)</li>
+              <li><span class="cm-swatch quiet-state"></span> Thick outline: on the platform</li>
+              <li><span class="cm-swatch unread"></span> Dashed, "?": could not be read</li>
+            </ul>
+          </figcaption>
+        </figure>
+        <div class="cm-text"><p>Reading the state feeds…</p></div>
+      </div>
+      <p class="cm-line">Territories are not drawn; their incidents are in the list.</p>
+    </section>
     <div id="network-app" aria-live="polite"><p class="quiet">Reading the state feeds…</p></div>
     <noscript><p>This page needs JavaScript to read the state feeds.</p></noscript>
     <script type="application/json" id="network-config" set:html={networkConfig}></script>

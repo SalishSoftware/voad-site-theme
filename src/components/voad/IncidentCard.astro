@@ -17,6 +17,8 @@ const tab = (to?: string | null) => (opensNewTab(to) ? { target: '_blank', rel: 
     {i.type && <span>{i.type}</span>}
     {i.started && <span>Since {i.started}</span>}
   </p>
+  {/* Alone on its page, the card's own headings (h3) still need a level above them. */}
+  {solo && <h2 class="visually-hidden">What is happening</h2>}
   {!solo && <h2><a href={href}>{i.exercise ? `EXERCISE: ${i.name}` : i.name}</a></h2>}
   {i.area && <p class="incident-area">{i.area}</p>}
   {i.summary && <p>{i.summary}</p>}

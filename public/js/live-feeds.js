@@ -2,6 +2,7 @@
 // open shelters (FEMA National Shelter System), wildfires not yet contained (National Interagency Fire Center) and
 // federal disaster declarations (OpenFEMA). All public, no key, open CORS; the site's CSP allows them in connect-src.
 // A feed that can't be read says so: it is never shown as "none". Refreshes every 15 minutes while the page is visible.
+// Shelters and fires are also announced to the county map (county-map.js) with a "voad:live" event.
 // The weather alerts above them are nws-alerts.js; the Exercise center (exercise.js) reads the same feeds in short form.
 
 const EVERY = 15 * 60 * 1000;
@@ -43,9 +44,11 @@ const item = (title, ...lines) => el('li', '', el('b', '', title), ...lines.filt
 // Each reader returns { summary, items, folded?: { label, items } }.
 const FEEDS = {
   async shelters(st) {
-    const j = await json(`https://gis.fema.gov/arcgis/rest/services/NSS/OpenShelters/MapServer/0/query?where=${encodeURIComponent(`state='${st}'`)}&outFields=shelter_name,address,city,zip,shelter_status,hours_open,hours_close,org_name,wheelchair_accessible&orderByFields=city&${ARCGIS}`);
+    const j = await json(`https://gis.fema.gov/arcgis/rest/services/NSS/OpenShelters/MapServer/0/query?where=${encodeURIComponent(`state='${st}'`)}&outFields=shelter_name,address,city,zip,latitude,longitude,shelter_status,hours_open,hours_close,org_name,wheelchair_accessible&orderByFields=city&${ARCGIS}`);
     const list = rows(j);
     return {
+      places: list.map((a) => ({ lon: Number(a.longitude ?? NaN), lat: Number(a.latitude ?? NaN) })),
+      more: j.exceededTransferLimit,
       summary: list.length ? `${count(list.length, 'open shelter', 'open shelters', j.exceededTransferLimit)} listed.` : 'No open shelters are listed right now. A shelter that has just opened may not be listed yet.',
       items: list.map((a) => {
         const place = [tidy(a.address), tidy(a.city), [st, a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
@@ -61,7 +64,7 @@ const FEEDS = {
   async wildfires(st) {
     // WF = wildfire (prescribed burns are RX). "Out" and fully contained fires are left out.
     const where = `IncidentTypeCategory='WF' AND POOState='US-${st}' AND FireOutDateTime IS NULL AND (PercentContained IS NULL OR PercentContained<100)`;
-    const j = await json(`https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=${encodeURIComponent(where)}&outFields=IncidentName,POOCounty,IncidentSize,PercentContained,FireDiscoveryDateTime&${ARCGIS}`);
+    const j = await json(`https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=${encodeURIComponent(where)}&outFields=IncidentName,POOCounty,POOFips,IncidentSize,PercentContained,FireDiscoveryDateTime&${ARCGIS}`);
     const list = rows(j).sort((a, b) => (b.IncidentSize || 0) - (a.IncidentSize || 0));
     // Many small fires are never closed out in the feed: one found over 30 days ago with no containment ever reported
     // is folded away, so it doesn't read as burning now.
@@ -74,6 +77,8 @@ const FEEDS = {
       a.FireDiscoveryDateTime && `found ${new Date(a.FireDiscoveryDateTime).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`,
     ].filter(Boolean).join(' · '));
     return {
+      places: main.map((a) => ({ fips: a.POOFips ? [String(a.POOFips)] : [] })),
+      more: j.exceededTransferLimit,
       summary: main.length ? `${count(main.length, 'wildfire', 'wildfires', j.exceededTransferLimit)} not yet reported as fully contained${main.length > 1 ? ', largest first' : ''}.` : 'No current uncontained wildfires are listed.',
       items: main.map(entry),
       folded: stale.length ? { label: `Older reports with no containment update (${stale.length}): found over 30 days ago, may already be out`, items: stale.map(entry) } : null,
@@ -120,6 +125,9 @@ const FEEDS = {
   },
 };
 
+// For the county map; declarations aren't drawn.
+const tell = (source, detail) => { if (source !== 'declarations') document.dispatchEvent(new CustomEvent('voad:live', { detail: { source, ...detail } })); };
+
 const fold = (label, items) => el('details', 'live-more', el('summary', '', label), el('ul', '', ...items));
 
 for (const box of document.querySelectorAll('.live-feed')) {
@@ -138,7 +146,9 @@ for (const box of document.querySelectorAll('.live-feed')) {
       ].filter(Boolean));
       good = new Date();
       status.textContent = `${r.summary} Checked ${clock(good)}.`;
+      tell(box.dataset.feed, { ok: true, rows: r.places, more: r.more });
     } catch {
+      tell(box.dataset.feed, { ok: false });
       status.textContent = good
         ? `Could not be refreshed just now; this is from ${clock(good)}.`
         : 'This list could not be loaded just now, so we can’t say whether there are any. See the source below.';

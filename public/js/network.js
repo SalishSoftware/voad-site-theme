@@ -62,8 +62,55 @@
     return ok;
   }
 
+  // The states map (Lists.astro). A feed that couldn't be read is marked "?", never drawn as quiet.
+  function usMap(ok) {
+    const box = document.querySelector('.us-map');
+    if (!box) return;
+    const unread = feeds.filter((f) => f.error).map((f) => {
+      const host = new URL(f.url, location.href).host;
+      const known = (config.states || []).find((s) => [s.url, s.preview].some((u) => u && new URL(u).host === host));
+      return { abbr: known?.abbr || (host.match(/^([a-z]{2})\.voad\.net$/) || [])[1]?.toUpperCase() || '', name: known?.state || host };
+    });
+    const svg = box.querySelector('svg'), marks = box.querySelector('.us-marks');
+    const shape = (tag, attrs) => {
+      const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+      return e;
+    };
+    marks.replaceChildren();
+    const labels = [];
+    for (const path of svg.querySelectorAll('.cm-state')) {
+      const abbr = path.dataset.abbr;
+      const feed = ok.find((f) => f.feed.state === abbr)?.feed;
+      const open = (feed?.incidents || []).filter((i) => i.status !== 'closed');
+      const failed = !feed && unread.some((u) => u.abbr === abbr);
+      const real = open.some((i) => !i.exercise), practice = open.some((i) => i.exercise);
+      path.setAttribute('class', `cm-state${feed ? ' on' : ''}${real ? ' real' : practice ? ' practice' : ''}${failed ? ' unread' : ''}`);
+      if (practice) marks.append(shape('path', { class: 'cm-hatch', d: path.getAttribute('d'), fill: 'url(#cm-hatch)' }));
+      if (open.length || failed) {
+        const t = shape('text', { class: 'cm-num', x: path.dataset.x, y: Number(path.dataset.y) + 7 });
+        t.textContent = failed ? `${abbr} ?` : abbr;
+        labels.push(t);
+      }
+    }
+    marks.append(...labels); // above every stripe
+    const items = ok.flatMap(({ feed }) => (feed.incidents || []).filter((i) => i.status !== 'closed').map((i) => el('li', {},
+      el('b', {}, `${feed.state_name || feed.state}: `),
+      link(i.link || feed.links?.incidents || feed.site, i.exercise ? `EXERCISE: ${i.name}` : i.name),
+      el('span', { class: 'cm-line' }, `${i.status === 'recovery' ? 'Recovery' : 'Active response'}. ${i.counties?.length ? i.counties.join(', ') : 'No counties listed'}.`),
+      i.updated ? el('span', { class: 'cm-line' }, `Updated ${i.updated}`) : null,
+    )));
+    const read = ok.map(({ feed }) => feed.state_name || feed.state).sort();
+    box.querySelector('.cm-text').replaceChildren(...[
+      items.length ? el('ul', { class: 'cm-list plain' }, items) : el('p', {}, read.length ? 'No active incidents listed by the states that could be read.' : 'No state feed could be read.'),
+      read.length ? el('p', { class: 'cm-line' }, `Read: ${read.join(', ')}.`) : null,
+      unread.length ? el('p', { class: 'cm-line' }, `Could not be read, so we can’t say whether there are incidents: ${unread.map((u) => u.name).join(', ')}.`) : null,
+    ].filter(Boolean));
+  }
+
   function render() {
     const ok = withExample();
+    usMap(ok);
     const categories = ok[0]?.feed.categories || [];
     const label = (id) => categories.find((c) => c.id === id)?.label || id;
     app.replaceChildren(
@@ -80,7 +127,7 @@
     const failed = feeds.filter((f) => f.error);
     return el('section', { class: 'network-section' },
       el('h2', {}, 'States on the platform'),
-      el('table', { class: 'network-table' },
+      el('div', { class: 'table-scroll', tabindex: '0', role: 'region', 'aria-label': 'States on the platform' }, el('table', { class: 'network-table' },
         el('thead', {}, el('tr', {}, ['State', 'Status now', 'Active incidents', 'Members', 'Capabilities listed', 'Feed updated'].map((h) => el('th', { scope: 'col' }, h)))),
         el('tbody', {}, ok.map(({ feed, status }) => {
           const level = status?.level || 'none';
@@ -94,7 +141,7 @@
             el('td', { class: 'quiet' }, (feed.generated || '').slice(0, 10)),
           );
         })),
-      ),
+      )),
       failed.length ? el('p', { class: 'quiet' }, `Couldn't read: ${failed.map((f) => new URL(f.url).host).join(', ')}.`) : null,
     );
   }
@@ -185,5 +232,8 @@
   }
 
   exampleBox?.addEventListener('change', () => config && render());
-  load().catch((e) => { app.replaceChildren(el('p', {}, `Couldn't read the network list (${e.message}).`)); });
+  load().catch((e) => {
+    app.replaceChildren(el('p', {}, `Couldn't read the network list (${e.message}).`));
+    document.querySelector('.us-map .cm-text')?.replaceChildren(el('p', {}, 'The state feeds could not be read, so the map shows nothing about them.'));
+  });
 })();

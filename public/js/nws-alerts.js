@@ -61,6 +61,9 @@ if (box) {
       const main = alerts.filter((p) => kind(p.event) < 2);
       const other = alerts.filter((p) => kind(p.event) === 2);
       list.replaceChildren(...main.map(alertItem));
+      // For the county map: warnings only, by the county codes NWS gives ("053039" is county 53039).
+      const rows = alerts.filter((p) => kind(p.event) === 0).map((p) => ({ label: p.event, fips: (p.geocode?.SAME ?? []).map((c) => c.slice(1)) }));
+      document.dispatchEvent(new CustomEvent('voad:live', { detail: { source: 'warnings', ok: true, rows } }));
       if (other.length) {
         const more = el('details', 'nws-other');
         more.append(el('summary', '', `Other alerts: advisories and statements (${other.length})`), ...other.map(alertItem));
@@ -71,6 +74,7 @@ if (box) {
         ? `${n ? `${n} warning${n === 1 ? '' : 's'} or watch${n === 1 ? '' : 'es'}` : 'No warnings or watches'}${other.length ? `, ${other.length} other alert${other.length === 1 ? '' : 's'}` : ''}. Checked ${when(new Date().toISOString())}.`
         : `No active weather alerts. Checked ${when(new Date().toISOString())}.`;
     } catch {
+      document.dispatchEvent(new CustomEvent('voad:live', { detail: { source: 'warnings', ok: false } }));
       status.textContent = 'Weather alerts could not be loaded just now. See the National Weather Service link below.';
     }
   }

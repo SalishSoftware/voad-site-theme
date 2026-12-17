@@ -337,6 +337,22 @@ source and when it was checked, and a feed that fails says so rather than showin
 `connect-src`: `gis.fema.gov`, `services3.arcgis.com`, `www.fema.gov`. Script: `public/js/live-feeds.js`; titles and
 source links: `src/lib/nws.mjs` (`LIVE_FEEDS`).
 
+## Incident maps (not released)
+
+A small map drawn by the theme from the Census boundaries in `us-atlas` (`src/lib/county-map.mjs`): no tiles, keys or
+new hosts. It is drawn from Lists > Incidents, so nobody edits the map, and the same facts are always in text beside it.
+
+- **A state's site:** the incidents page shades every open (active or recovery) incident's counties on one map; each open
+  incident's own page shades its own. Closed incidents are never shaded. Exercises are striped and called exercises.
+- **Live marks** (incidents page only, `public/js/county-map.js`): open shelters, uncontained wildfires and NWS weather
+  warnings by county, using what `live-feeds.js` and `nws-alerts.js` already read. A source that can't be read says so
+  and is never shown as "none". Only counties are marked: no addresses or exact points.
+- **National** (*Show: Network view*): a states map filled from the same feeds as the rest of the page. It shows only
+  states on the platform, and says that a blank state may still be responding.
+- **County names** are matched to Census codes. A name the map doesn't know stops the build. Alaska's Chugach and Copper
+  River areas are newer than the boundaries: they are named beside the map, not drawn. Another state's counties can't be
+  named on an incident yet. Territories are not on National's states map (their incidents are in its list).
+
 ## Light and dark mode, search everywhere (0.14.0)
 
 Every page follows the visitor's device setting (`prefers-color-scheme`); a sun/moon switch in the header overrides

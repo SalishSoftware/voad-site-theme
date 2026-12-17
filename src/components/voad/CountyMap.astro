@@ -1,0 +1,72 @@
+---
+// The incident county map and, beside it, the same facts as text (ROADMAP 3.21). The list is the main thing: the map is
+// drawn from it, and a state that can't be drawn gets the list alone. With `live`, public/js/county-map.js adds open
+// shelters, uncontained wildfires and weather warnings by county, as marks and as text.
+import { countyMap } from '../../lib/county-map.mjs';
+import { statusLabel } from '../../lib/network.mjs';
+import { countyText } from '../../lib/red-cross.mjs';
+import { STATES } from '../../lib/nws.mjs';
+
+interface Props { incidents: any[]; base?: string; solo?: boolean; live?: boolean }
+const { incidents, base = '', solo = false, live = false } = Astro.props;
+const state = __VOAD_STATE__;
+const map = state ? countyMap(state, incidents) : null;
+const stateName = state ? STATES[state] : '';
+const anyExercise = incidents.some((i) => i.exercise && i.counties.length);
+const anyReal = incidents.some((i) => !i.exercise && i.counties.length);
+const numbered = incidents.filter((i) => i.counties.length).length > 1;
+const updated = incidents.map((i) => i.updated).filter(Boolean).sort().at(-1);
+const title = (i: any) => (i.exercise ? `EXERCISE: ${i.name}` : i.name);
+---
+{map && (
+  <section class="county-map" aria-labelledby="county-map-h">
+    <h2 id="county-map-h">{solo ? 'Where' : 'County map'}</h2>
+    <div class="cm-layout">
+      <figure class="cm-figure" data-live={live ? state : undefined} data-proj={live ? map.proj.join(',') : undefined} data-state-fips={live ? map.stateFips : undefined}>
+        <svg viewBox={map.viewBox} role="img" aria-label={`Map of ${stateName} by county. The text beside it gives the same information.`}>
+          <defs><pattern id="cm-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="cm-stripe" width="3.5" height="9" /></pattern></defs>
+          <g>{map.counties.map((c) => (
+            <path class:list={['cm-county', { real: c.real, practice: c.exercise && !c.real }]} d={c.d} data-fips={c.fips} data-name={c.name} data-x={c.cx} data-y={c.cy}><title>{c.title}</title></path>
+          ))}</g>
+          <g class="cm-overlay">{map.counties.filter((c) => c.exercise).map((c) => <path class="cm-hatch" d={c.d} fill="url(#cm-hatch)" />)}</g>
+          {numbered && <g class="cm-overlay">{map.counties.filter((c) => c.nums.length).map((c) => <text class="cm-num" x={c.cx} y={c.cy - (live ? 8 : -6)}>{c.nums.join(',')}</text>)}</g>}
+          {live && <g class="cm-overlay cm-marks"></g>}
+        </svg>
+        <figcaption>
+          <ul class="cm-key">
+            {anyReal && <li><span class="cm-swatch real"></span> Active incident</li>}
+            {anyExercise && <li><span class="cm-swatch practice"></span> Striped: exercise (practice, not real)</li>}
+            {live && <li><svg class="cm-icon" viewBox="-13 -13 26 26" aria-hidden="true"><rect class="cm-mark shelter" x="-10" y="-10" width="20" height="20" /><text y="5">S</text></svg> Open shelter</li>}
+            {live && <li><svg class="cm-icon" viewBox="-14 -14 28 28" aria-hidden="true"><path class="cm-mark fire" d="M0,-13 L13,10 L-13,10 Z" /><text y="7">F</text></svg> Wildfire</li>}
+            {live && <li><svg class="cm-icon" viewBox="-14 -14 28 28" aria-hidden="true"><path class="cm-mark warning" d="M0,-13 L13,0 L0,13 L-13,0 Z" /><text y="5">!</text></svg> Weather warning</li>}
+          </ul>
+        </figcaption>
+      </figure>
+      <div class="cm-text">
+        {!solo && <h3>Incidents on the map</h3>}
+        {incidents.length ? (
+          <ol class:list={['cm-list', { plain: !numbered }]}>{incidents.map((i) => (
+            <li>
+              {solo ? <b>{title(i)}</b> : <a href={`/${base}/${i.id}/`}>{title(i)}</a>}
+              <span class="cm-line">{statusLabel(i.status)}. {i.counties.length ? `${countyText(i.counties)}, ${stateName}.` : 'No counties listed.'}</span>
+              {i.updated && <span class="cm-line">Updated {i.updated}</span>}
+            </li>
+          ))}</ol>
+        ) : <p>No active incidents.</p>}
+        {map.notDrawn.length > 0 && <p class="cm-line">Not on the map (newer than its boundaries): {map.notDrawn.join(', ')}.</p>}
+        {!solo && updated && <p class="cm-line">Incidents last updated {updated}.</p>}
+        {live && (
+          <div class="cm-live">
+            <h3>Live, by county</h3>
+            <ul>
+              <li data-source="shelters">Open shelters: loading…</li>
+              <li data-source="wildfires">Uncontained wildfires: loading…</li>
+              <li data-source="warnings">Weather warnings: loading…</li>
+            </ul>
+            <noscript><p>Live information needs JavaScript and is not on this map.</p></noscript>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+)}

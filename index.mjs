@@ -25,6 +25,7 @@ import { readForms, writeFormSettings } from './tools/forms.mjs';
 import { stateCode } from './src/lib/nws.mjs';
 import { CATEGORIES, REACH, INCIDENT_STATUS, INCIDENT_TYPES, editorOptions } from './src/lib/network.mjs';
 import { countiesOf } from './src/lib/red-cross.mjs';
+import { unknownCounties } from './src/lib/county-map.mjs';
 import { adminCss, darkCss, resolveSkin, skinBlocks, skinOptions, skinModule, LEVELS } from './tools/skins.mjs';
 import { copyNationalFiles, fetchNational, nationalFile, nationalOptions, readNational } from './tools/national.mjs';
 
@@ -272,6 +273,9 @@ export default function voad(o) {
         const roster = readRoster(root);
         for (const w of roster.warnings) logger.warn(`Roster: ${w}`);
         if (roster.errors.length) throw new Error(`Roster check failed (src/data/leadership.json):\n${roster.errors.join('\n')}`);
+        // The county map matches incident counties to the Census map: a name it doesn't know stops the build, never a blank county.
+        const unknown = unknownCounties(stateCode(o.state, site), readJson(join(root, 'src/data/incidents.json')).incidents);
+        if (unknown.length) throw new Error(`Incidents check failed (src/data/incidents.json):\n${unknown.join('\n')}`);
         // The site's own forms: a mistake stops the build, so a form never quietly loses answers.
         const forms = readForms(root);
         for (const w of forms.warnings) logger.warn(`Forms: ${w}`);
