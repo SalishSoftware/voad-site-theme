@@ -218,6 +218,33 @@ collections:
       - { name: hidden, label: Hidden, widget: boolean, required: false, default: false, hint: "Takes the post off the site without deleting it." }
       - { name: body, label: Text, widget: markdown }
 
+  - name: member_pages
+    label: Member pages
+    label_singular: member page
+    description: "A small page for a member organization that has no website of its own. The member list links to it when the names match. Public information only: never contacts from the members area."
+    folder: src/content/member-pages
+    extension: md
+    format: frontmatter
+    create: true
+    delete: true
+    slug: "{{slug}}"
+    identifier_field: name
+    summary: "{{name}}"
+    fields:
+      - { name: name, label: Organization name, widget: string, hint: "Spelled as in Lists > Members, so the member list links here." }
+      - { name: example, label: Made-up example, widget: boolean, required: false, default: false, hint: "Marks the page as a sample, not a real organization." }
+      - { name: byline, label: One line about them, widget: string, required: false, hint: "Up to about 90 characters. Shown on the member list too." }
+      - { name: area, label: Area served, widget: string, required: false, hint: "For example: Skagit and Island counties" }
+      - { name: logo, label: Logo, widget: image, required: false, media_folder: /src/assets/members, public_folder: /src/assets/members }
+      - { name: body, label: What they do, widget: markdown, required: false }
+      - { name: can, label: In disasters they help with, widget: select, multiple: true, required: false, options: %%CATEGORY_OPTIONS%% }
+      - { name: help, label: How people can help them, widget: markdown, required: false, hint: "Volunteering, donations they need, how to give." }
+      - { name: phone, label: Public phone, widget: string, required: false }
+      - { name: email, label: Public email, widget: string, required: false }
+      - { name: website, label: Web page or social media page, widget: string, required: false, pattern: ['^(https?://\S+)?$', "A full web address starting with https://"] }
+      - { name: address, label: Address or meeting place, widget: string, required: false }
+      - { name: hidden, label: Hidden, widget: boolean, required: false, default: false, hint: "Takes the page off the site without deleting it." }
+
   - name: lists
     label: Lists
     description: "Members, leadership, meeting minutes, downloads, events, capabilities and incidents. Each shows on the page set to show it."

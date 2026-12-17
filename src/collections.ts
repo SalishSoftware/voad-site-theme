@@ -100,4 +100,25 @@ const posts = defineCollection({
   }),
 });
 
-export const collections = { pages, updates, posts, national };
+// A small public page for a member organization that has no website of its own (ROADMAP 2.15), at
+// /<member list page>/<file name>/. The member list links to it by name. Public information only: never
+// contacts from the members area. example: a made-up sample, marked as one on the page and in the list.
+const member_pages = defineCollection({
+  loader: glob({ pattern: '*.md', base: './src/content/member-pages' }),
+  schema: z.object({
+    name: z.string(),
+    example: z.boolean().nullish(),
+    byline: text,
+    area: text,
+    logo: text,
+    can: z.array(z.string()).nullish(),
+    help: text,
+    phone: text,
+    email: text,
+    website: text,
+    address: text,
+    hidden: z.boolean().nullish(),
+  }),
+});
+
+export const collections = { pages, updates, posts, national, member_pages };

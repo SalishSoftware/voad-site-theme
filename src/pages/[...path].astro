@@ -4,6 +4,8 @@ import PageView from '../components/PageView.astro';
 import PostView from '../components/PostView.astro';
 import IncidentView from '../components/IncidentView.astro';
 import { allIncidents, incidentsPage } from '../lib/incidents';
+import MemberPageView from '../components/MemberPageView.astro';
+import { memberPages } from '../lib/member-pages';
 
 // Every page except "home", which is the front page (src/pages/index.astro), then every news post.
 // Fixed pages: the file name is the address (or path, for file-repository/downloads). Your own pages: path.
@@ -38,9 +40,14 @@ export async function getStaticPaths() {
     const path = `${base}/${incident.id}`;
     if (!taken.has(path)) out.push({ params: { path }, props: { incident, base, list } });
   }
+  // One page per member organization without a website (ROADMAP 2.15), under the member list.
+  for (const org of await memberPages()) {
+    if (taken.has(org.path)) throw new Error(`Member page "${org.id}" has the same address as a page; rename one of them`);
+    out.push({ params: { path: org.path }, props: { org } as any });
+  }
   return out;
 }
 
-const { page, post, national, incident, base, list } = Astro.props as { incident?: any; base?: string; list?: CollectionEntry<'pages'>; page?: CollectionEntry<'pages'> | CollectionEntry<'national'>; post?: CollectionEntry<'posts'>; national?: boolean };
+const { page, post, national, incident, base, list, org } = Astro.props as { incident?: any; base?: string; list?: CollectionEntry<'pages'>; page?: CollectionEntry<'pages'> | CollectionEntry<'national'>; post?: CollectionEntry<'posts'>; national?: boolean; org?: Awaited<ReturnType<typeof memberPages>>[number] };
 ---
-{incident ? <IncidentView incident={incident} base={base!} list={list!} /> : page ? <PageView page={page} national={national} /> : <PostView post={post!} />}
+{org ? <MemberPageView org={org} /> : incident ? <IncidentView incident={incident} base={base!} list={list!} /> : page ? <PageView page={page} national={national} /> : <PostView post={post!} />}

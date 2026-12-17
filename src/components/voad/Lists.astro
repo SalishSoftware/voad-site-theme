@@ -18,6 +18,7 @@ import { data } from '../../lib/data';
 import { STATES, LIVE_FEEDS as liveFeeds } from '../../lib/nws.mjs';
 import { CATEGORIES, publicCapabilities, incidents as incidentList, categoryLabel, reachLabel } from '../../lib/network.mjs';
 import { incidentsPage } from '../../lib/incidents';
+import { memberPages, sameName } from '../../lib/member-pages';
 import { chaptersFor } from '../../lib/red-cross.mjs';
 import SmokeLinks from './SmokeLinks.astro';
 
@@ -31,7 +32,25 @@ const tab = (href?: string | null) => (opensNewTab(href) ? { target: '_blank', r
 
 // Members and local groups: cards with a logo and a line about each (MemberList.astro); gaps filled from the shared directory.
 type Group = { heading?: string; members?: { name: string }[] };
-const groups = (show === 'members' ? members.groups ?? [] : show === 'local_groups' ? data('local-groups').groups ?? [] : []) as Group[];
+const listed = (show === 'members' ? members.groups ?? [] : show === 'local_groups' ? data('local-groups').groups ?? [] : []) as Group[];
+// Member pages (ROADMAP 2.15): a listed organization with its own page here links to it. Pages not in the list are
+// added: made-up samples in a group of their own, real ones at the end of the last group.
+const orgPages = show === 'members' || show === 'local_groups' ? await memberPages() : [];
+const pageByName = new Map(orgPages.map((p) => [sameName(p.data.name), p]));
+const used = new Set<string>();
+const asMember = (p: (typeof orgPages)[number]) => ({ name: p.data.name, link: p.href, logo: p.data.logo, byline: p.data.byline, area: p.data.area, can: p.data.can });
+let groups: Group[] = listed.map((g) => ({ ...g, members: (g.members ?? []).map((m: any) => {
+  const p = pageByName.get(sameName(m?.name ?? ''));
+  if (!p) return m;
+  used.add(p.id);
+  return { ...m, link: p.href, logo: m.logo || p.data.logo, byline: m.byline || p.data.byline, area: m.area || p.data.area };
+}) }));
+if (show === 'members') {
+  const rest = orgPages.filter((p) => !used.has(p.id));
+  const real = rest.filter((p) => !p.data.example).map(asMember), samples = rest.filter((p) => p.data.example).map(asMember);
+  if (real.length) groups = groups.length ? groups.map((g, i) => (i === groups.length - 1 ? { ...g, members: [...(g.members ?? []), ...real] } : g)) : [{ members: real }];
+  if (samples.length) groups = [...groups, { heading: 'Examples of member pages (made up, not real organizations)', members: samples }];
+}
 
 const years = show === 'minutes' ? meetingsByYear(minutes.meetings ?? []) : [];
 const files = show === 'downloads' ? ((downloads.files ?? []) as { label: string; file?: string; note?: string }[]).map((f) => doc(f.label, f.file, f.note)) : [];

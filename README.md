@@ -301,6 +301,17 @@ State-to-state sharing, first steps (ROADMAP H.1-H.3, ADR-0020):
   and events, open to any site (CORS). Format: [docs/voad-feed-v1.md](docs/voad-feed-v1.md). `/api/activation` is
   open to other sites too, so a network view shows each state's banner level live.
 
+## Member pages (0.35.0)
+
+A small public page for a member organization that has no website of its own (ROADMAP 2.15): what it does, the area it serves,
+how to help it, how to reach it, and its logo. One Markdown file each, `src/content/member-pages/<name>.md`, edited in
+Site tools > Member pages (`member_pages` in `src/collections.ts` and `public/admin/config.yml`). Each page is at
+`/<member list page>/<name>/` (`/organizations/<name>/` on a site without a member list page). A member in Lists > Members
+whose name matches links to its page; a page not in the list is added at the end. `example: true` marks a made-up sample:
+"Example:" in its title, a notice at the top, and a group of its own on the member list. `hidden: true` takes a page off.
+Public information only: never contacts from the members area. Later (ROADMAP 2.3, 2.4) the page will be built from the
+organization's own record, so it keeps the page current itself.
+
 ## Crisis Cleanup on an incident (0.30.0)
 
 In Lists > Incidents, *Crisis Cleanup is working this incident* adds a card under that incident (`src/components/voad/CrisisCleanup.astro`):

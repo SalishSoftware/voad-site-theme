@@ -1,0 +1,50 @@
+---
+// One member organization's page (ROADMAP 2.15): what it does, the area it serves, how to help it and how to reach it.
+// Public information only. A made-up sample (example: true) says so at the top and in its title.
+import { getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { findImage, finishHtml, markdown, telHref } from '../lib/content';
+import { CATEGORIES, categoryLabel } from '../lib/network.mjs';
+import { initials } from '../lib/orgs.mjs';
+import { membersPage } from '../lib/incidents';
+import type { EditLink } from '../lib/edit-links';
+
+interface Props { org: { id: string; filePath?: string; rendered?: { html?: string }; data: Record<string, any>; href: string } }
+const { org } = Astro.props;
+const d = org.data;
+const title = d.example ? `Example: ${d.name}` : d.name;
+const body = await finishHtml(org.rendered?.html ?? '');
+const help = await markdown(d.help);
+const source = findImage(d.logo);
+const logo = source ? await getImage({ src: source, width: Math.min(source.width, 320), format: 'webp' }) : undefined;
+const can = (d.can ?? []).filter((c: string) => CATEGORIES.some((x) => x.id === c));
+const list = await membersPage();
+const website = /^https?:\/\//.test(d.website ?? '') ? d.website : '';
+const email = /^[^@\s]+@[^@\s]+$/.test(d.email ?? '') ? d.email : '';
+const reach = Boolean(d.phone || email || website || d.address);
+const edit: EditLink[] = org.filePath ? [{ label: 'Edit this page', to: `/collections/member_pages/entries/${org.id}` }] : [];
+---
+<Base title={title} lede={d.area ?? undefined} description={d.byline ?? `${d.name}, a member organization.`} edit={edit}>
+  <div class="container prose member-page">
+    {d.example && <p class="callout warn"><strong>This is a made-up example.</strong> It shows what a page for a member organization without its own website could look like. It is not a real organization, and its phone number and email address don't work.</p>}
+    <div class="member-page-head">
+      <span class="org-logo" aria-hidden="true">{logo ? <img src={logo.src} alt="" width={logo.attributes.width} height={logo.attributes.height} /> : <span class="org-initials">{initials(d.name)}</span>}</span>
+      {d.byline && <p class="member-page-byline">{d.byline}</p>}
+    </div>
+    {body && <><h2>What we do</h2><Fragment set:html={body} /></>}
+    {can.length > 0 && <p><strong>In disasters we help with:</strong> {can.map(categoryLabel).join(' · ')}</p>}
+    {help && <><h2>How you can help</h2><Fragment set:html={help} /></>}
+    {reach && (
+      <>
+        <h2>How to reach us</h2>
+        <ul class="member-page-reach">
+          {d.phone && <li>Phone: <a href={telHref(d.phone)}>{d.phone}</a></li>}
+          {email && <li>Email: <a href={`mailto:${email}`}>{email}</a></li>}
+          {website && <li>Website: <a href={website}>{website.replace(/^https?:\/\/(www\.)?|\/$/g, '')}</a></li>}
+          {d.address && <li>{d.address}</li>}
+        </ul>
+      </>
+    )}
+    {list && <p class="after-grid"><a href={list}>← All member organizations</a></p>}
+  </div>
+</Base>
