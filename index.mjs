@@ -23,7 +23,7 @@ import { readRoster, syncEditors } from './tools/roster.mjs';
 import { readForms, writeFormSettings } from './tools/forms.mjs';
 import { stateCode } from './src/lib/nws.mjs';
 import { CATEGORIES, REACH, INCIDENT_STATUS, INCIDENT_TYPES, editorOptions } from './src/lib/network.mjs';
-import { adminCss, darkCss, resolveSkin, skinBlocks, skinModule, LEVELS } from './tools/skins.mjs';
+import { adminCss, darkCss, resolveSkin, skinBlocks, skinOptions, skinModule, LEVELS } from './tools/skins.mjs';
 import { copyNationalFiles, fetchNational, nationalFile, nationalOptions, readNational } from './tools/national.mjs';
 
 const THEME = dirname(fileURLToPath(import.meta.url));
@@ -77,7 +77,7 @@ function listFiles(dir, base = dir) {
  * @param {boolean|string|{repo?: string, ref?: string, dir?: string}} [o.national] National VOAD's shared pages (ADR-0005):
  *   true for National's repo (SalishSoftware/nvoad-shared), or another repo / branch / local folder. Env NATIONAL_DIR
  *   (a local folder) overrides it, for working on National's pages. Off when left out.
- * @param {'classic'|'civic'|'beacon'|'neighbor'} [o.skin] The look (docs/skins.md). Default 'classic', the original. Env VOAD_SKIN overrides it, to try a skin.
+ * @param {'classic'|'civic'|'beacon'|'neighbor'} [o.skin] The look (docs/skins.md) until someone picks one in the editor (Site Settings > Design), which wins. Default 'classic', the original. Env VOAD_SKIN overrides both, to try a skin.
  * @param {string} [o.state] Two-letter state or territory code (e.g. 'WA'), for the live National Weather Service alerts on the
  *   incidents page. Default: the <st> of an <st>.voad.net address. None (National, most regional sites): no alerts.
  * @param {'national'|'state'|'regional'} [o.level] Whose site this is: 'national' (National VOAD), 'state' (default), 'regional' (county VOADs, COADs,
@@ -102,7 +102,7 @@ export function runsWorker(root) {
 export default function voad(o) {
   for (const k of ['repo', 'worker', 'name']) if (!o?.[k]) throw new Error(`voad(): "${k}" is required`);
   const preview = o.preview ?? process.env.PREVIEW !== '0';
-  const look = resolveSkin(o);
+  let look = resolveSkin(o); // again once the site's folder is known: the design can be chosen in the editor
   if (o.proposed && !(URL.canParse(o.proposed.url) && o.proposed.name)) throw new Error('voad(): proposed needs url and name');
   let legal = {};
   let root, site, pages = {}, national = { pages: [] }, membersOn = false;
@@ -146,6 +146,7 @@ export default function voad(o) {
     // /.well-known/security.txt: good for a little under a year from each publish (the standard's advice).
     SECURITY_EXPIRES: `${new Date(Date.now() + 360 * 86400_000).toISOString().slice(0, 10)}T00:00:00.000Z`,
     SKIN: look.skin,
+    SKIN_OPTIONS: skinOptions(),
     LEVEL: look.level,
     LEVEL_LABEL: LEVELS[look.level],
     PAPERS_NAV: (o.papers ?? []).filter((p) => p.nav).map((p) => JSON.stringify([p.path, p.nav, p.blurb ?? p.title]) + ',').join('\n    '),
@@ -188,6 +189,7 @@ export default function voad(o) {
         root = fileURLToPath(config.root);
         site = config.site?.replace(/\/$/, '');
         if (!site) throw new Error('astro.config.mjs needs site (the preview or live address)');
+        look = resolveSkin(o, readJson(join(root, 'src/data/site.json')).skin);
         // National's shared pages first: they reserve their addresses, and Site Settings lists them.
         national = readNational(root, fetchNational(root, nationalOptions(o.national), logger));
         for (const w of national.warnings) logger.warn(`National pages: ${w}`);

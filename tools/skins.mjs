@@ -9,20 +9,26 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const SKINS = {
-  classic: { label: 'Classic', blurb: 'The original State VOAD look: navy and orange, Manrope and Montserrat.' },
-  civic: { label: 'Civic', blurb: 'Calm and formal, like a public agency: serif headings, square corners, thin rules, a light hero.' },
-  beacon: { label: 'Beacon', blurb: 'Bold and easy to see: large Atkinson Hyperlegible type, thick rules, strong color bands.' },
-  neighbor: { label: 'Neighbor', blurb: 'Light, warm and simple, for county VOADs, COADs and recovery groups: rounded shapes, soft color, big type.' },
+  classic: { label: 'Classic', choice: 'navy and orange, the original', blurb: 'The original State VOAD look: navy and orange, Manrope and Montserrat.' },
+  civic: { label: 'Civic', choice: 'calm and formal, serif headings', blurb: 'Calm and formal, like a public agency: serif headings, square corners, thin rules, a light hero.' },
+  beacon: { label: 'Beacon', choice: 'bold, large type, easiest to read', blurb: 'Bold and easy to see: large Atkinson Hyperlegible type, thick rules, strong color bands.' },
+  neighbor: { label: 'Neighbor', choice: 'warm and rounded, for local groups', blurb: 'Light, warm and simple, for county VOADs, COADs and recovery groups: rounded shapes, soft color, big type.' },
 };
 export const LEVELS = { national: 'National VOAD', state: 'State VOAD', regional: 'Local VOAD' };
 const LEVEL_ALIASES = { local: 'regional', county: 'regional', coad: 'regional' };
 
-/** Check the options (and the VOAD_SKIN / VOAD_LEVEL environment variables, for trying a skin without editing the site). */
-export function resolveSkin(o = {}) {
-  const skin = String(process.env.VOAD_SKIN || o.skin || 'classic').toLowerCase();
+/** The choices under Site Settings > Design in the editor, as YAML flow text for admin/config.yml. */
+export const skinOptions = () => JSON.stringify(Object.entries(SKINS).map(([value, s]) => ({ label: `${s.label}: ${s.choice}`, value })));
+
+/**
+ * Which look: the VOAD_SKIN / VOAD_LEVEL environment variables (to try one without editing the site), then the design chosen in
+ * the editor (`chosen`: "skin" in src/data/site.json), then voad({ skin }), then classic. The level is set only in code.
+ */
+export function resolveSkin(o = {}, chosen) {
+  const skin = String(process.env.VOAD_SKIN || chosen || o.skin || 'classic').toLowerCase();
   const raw = String(process.env.VOAD_LEVEL || o.level || 'state').toLowerCase();
   const level = LEVEL_ALIASES[raw] ?? raw;
-  if (!SKINS[skin]) throw new Error(`voad(): skin "${skin}" is not one of ${Object.keys(SKINS).join(', ')}`);
+  if (!SKINS[skin]) throw new Error(`voad(): skin "${skin}" is not one of ${Object.keys(SKINS).join(', ')} (Site Settings > Design, or astro.config.mjs)`);
   if (!LEVELS[level]) throw new Error(`voad(): level "${level}" is not one of national, state, regional`);
   // classic at the state level is the original build: no attributes, no extra CSS, no changes to the Site tools pages.
   return { skin, level, active: skin !== 'classic' || level !== 'state' };

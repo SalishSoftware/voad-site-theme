@@ -21,7 +21,7 @@
     {
       "target": "section.edit",
       "title": "Contact details and menus",
-      "text": "Site Settings, also in the editor, holds the address, email and phone number shown across the site, and the menus. Fix a contact detail there, not page by page."
+      "text": "Site Settings, also in the editor, holds the address, email and phone number shown across the site, and the menus. Fix a contact detail there, not page by page. The design of the whole site is chosen there too."
     },
     {
       "target": ".health",

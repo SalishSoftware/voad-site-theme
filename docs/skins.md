@@ -2,13 +2,16 @@
 
 A skin is the look of a site: type, colors, spacing, header, menu, footer, cards, buttons and hero. The content, the
 site's own logos (`src/assets/logo.*`, `logo-footer.*`) and its state touches (flag, bird, county map) stay the same in
-every skin. Pick one in `astro.config.mjs`:
+every skin.
+
+**Choosing one:** an editor picks it under Site Settings > Design (saved as `skin` in `src/data/site.json`), and can change it
+back the same way. `astro.config.mjs` sets the design a site starts with, and the level, which only code can change:
 
 ```js
 voad({ repo, worker, name, skin: 'neighbor', level: 'regional' })
 ```
 
-The gallery (`docs/skins/index.html`) shows every skin at every level, on Washington's content.
+Pictures for people choosing: https://new.voad.net/designs/. The full gallery (`docs/skins/index.html`) shows every skin at every level, on Washington's content.
 
 ## Options
 
@@ -31,6 +34,9 @@ Hyperlegible font files are in the build only for `beacon`).
 | `civic` | A state VOAD that wants a calm, institutional look | Serif headings from the system, square 4 px corners, thin rules, light hero, slate-blue and gold. |
 | `beacon` | National VOAD, or a state that wants to stand out in an emergency | Self-hosted Atkinson Hyperlegible (made for low vision), larger type, thick rules, deep blue hero with a bright band, capital-letter buttons and menu. |
 | `neighbor` | County VOADs, COADs, long-term recovery groups | System rounded type, warm paper background, teal and amber, big radius, pill buttons and menu, soft shadows. |
+
+Every skin includes everything else: light and dark mode, search, the language menu, forms, calendar, activation banner,
+incidents with live alerts, members-only pages and Site tools. A VOAD loses nothing by choosing one over another.
 
 ## Levels
 
@@ -102,8 +108,8 @@ controls and focus rings 3:1 (`--verbose` lists each pair; dark pairs are marked
 bands), and `prefers-reduced-motion` stops animations and transitions in every skin. The check works on the token
 colors (flat backgrounds); the hero texture in `beacon` is faint and was checked by eye.
 
-`classic` is left as it is, and the checker lists, without failing, two places where it does not reach 3:1: form field
-borders (2.5:1) and the orange focus ring on white (2.1:1). A state can switch to another skin to fix them.
+`classic` had two gaps until 0.27.0 (form field borders and the orange focus ring on white). Its ring is now navy on light
+backgrounds and orange on the dark bands, and the checker holds it to the same rules as the others.
 
 ## Dark mode
 
@@ -125,7 +131,8 @@ the header, which overrides it and is remembered in `localStorage` (key `theme`,
 * Rules for anything `site.css` or a skin paints with a fixed light color (white cards, form fields, pale chips) are in
   `dark.css` and read the tokens. **New CSS should use the variables (`--ink`, `--line`, `--tint`, `--muted`, `--paper`, or
   the `--sk-*` tokens), not fixed light colors**; if it needs one, add a dark rule to `dark.css`.
-* Logos with a transparent background get a white plate in the header in dark mode.
+* Logos with a transparent background get a white plate in the header in dark mode, unless the site has a logo for dark
+  backgrounds: Site Settings > Logo for dark mode (`logo_on_dark`), or a file `src/assets/logo-dark.*`.
 * Printing from dark mode prints the dark page; use the browser's "background graphics off" option or switch to light first.
 * Sites outside the theme reuse this: copy `theme-init.js`, `theme-toggle.js` and the output of `darkCss(theme, 'classic')`
   (see `nvoad-preview/tools/make-dark.mjs`).

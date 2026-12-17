@@ -462,6 +462,8 @@ collections:
           - { name: description, label: Search-engine description, widget: text }
           - { name: email, label: Email, widget: string, hint: "Shown on the site hidden from spam robots." }
           - { name: facebook, label: Facebook link, widget: string, required: false }
+          - { name: skin, label: Design, widget: select, required: false, options: %%SKIN_OPTIONS%%, hint: "The look of the whole site. Words, pictures and logos stay the same, and you can change back at any time. Pictures of each: https://new.voad.net/designs/" }
+          - { name: logo_on_dark, label: Logo for dark mode, widget: image, required: false, hint: "Optional: a light-colored copy of your logo (PNG with a clear background). Without it, dark mode shows your usual logo on a white plate." }
           - { name: alert, label: Bar across the top, widget: markdown, required: false, hint: "One short line on every page. Leave empty to hide the bar." }
           - { name: footer_about, label: Footer text, widget: markdown, required: false }
           - { name: footer_motto, label: Footer bottom line, widget: string, required: false }

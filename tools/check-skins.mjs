@@ -55,7 +55,6 @@ const PAIRS = [
 ];
 
 let fails = 0, checked = 0;
-const legacy = [];
 const report = [];
 const rows = [];
 for (const mode of ['light', 'dark']) for (const skin of Object.keys(SKINS)) {
@@ -68,7 +67,7 @@ for (const mode of ['light', 'dark']) for (const skin of Object.keys(SKINS)) {
       Object.assign(t, { '--sk-bg': '#ffffff', '--sk-ink': '#1d2233', '--sk-muted': '#555b6e', '--sk-tint': '#f3f5fa', '--sk-surface': '#ffffff', '--sk-link': '#0043ad', '--sk-head': '#263376',
         '--sk-accent-text': '#9a5c00', '--sk-brand': '#0043ad', '--sk-brand-strong': '#263376', '--sk-hero-bg': '#263376', '--sk-hero-ink': '#ffffff', '--sk-hero-sub': '#e3e8ff', '--sk-hero-eyebrow': '#f5a112',
         '--sk-ph-bg': '#263376', '--sk-footer-bg': '#263376', '--sk-footer-ink': '#d9def3', '--sk-footer-bottom-bg': '#1a2459', '--sk-footer-bottom-ink': '#aeb6dd', '--sk-signup-bg': '#f5a112', '--sk-signup-ink': '#1d1300',
-        '--sk-signup-btn': '#263376', '--sk-accent': '#f5a112', '--sk-on-accent': '#1d1300', '--sk-field': '#9aa3c0', '--sk-focus': '#f5a112', '--sk-focus-dark': '#ffd24a', '--sk-focus-hero': '#ffd24a', '--sk-alert-link': '#ffd27a' });
+        '--sk-signup-btn': '#263376', '--sk-accent': '#f5a112', '--sk-on-accent': '#1d1300', '--sk-field': '#7480a6', '--sk-focus': '#263376', '--sk-focus-dark': '#f5a112', '--sk-focus-hero': '#f5a112', '--sk-alert-link': '#ffd27a' });
       if (level === 'national') Object.assign(t, { '--sk-head': '#1f2a44', '--sk-accent-text': '#9a4a00', '--sk-accent': '#f58220' });
     } else {
       Object.assign(t, tokens(css, `:root:where([data-skin="${skin}"])`));
@@ -79,7 +78,7 @@ for (const mode of ['light', 'dark']) for (const skin of Object.keys(SKINS)) {
       if (skin === 'classic') {
         // classic: the page roles come from dark.css; surfaces, brand and field colors are its fallbacks; the bands stay the site's navy
         Object.assign(t, darkClassic, { '--sk-bg': darkClassic['--sk-paper'], '--sk-ink': darkClassic['--sk-ink'], '--sk-muted': darkClassic['--sk-muted'], '--sk-tint': darkClassic['--sk-tint'], '--sk-link': darkClassic['--sk-blue'], '--sk-head': darkClassic['--sk-navy'], '--sk-accent-text': darkClassic['--sk-orange-dark'],
-          '--sk-surface': fallback('surface'), '--sk-brand': fallback('brand'), '--sk-brand-strong': fallback('brand-hover'), '--sk-field': fallback('field'), '--sk-band': level === 'national' ? '#1f2a44' : '#263376', '--sk-focus': '#f5a112', '--sk-int-bg': darkClassic['--sk-paper'], '--sk-int-ink': darkClassic['--sk-ink'] });
+          '--sk-surface': fallback('surface'), '--sk-brand': fallback('brand'), '--sk-brand-strong': fallback('brand-hover'), '--sk-field': fallback('field'), '--sk-band': level === 'national' ? '#1f2a44' : '#263376', '--sk-focus': darkClassic['--sk-navy'], '--sk-int-bg': darkClassic['--sk-paper'], '--sk-int-ink': darkClassic['--sk-ink'] });
       } else {
         const dcss = read(`${skin}.dark.css`);
         Object.assign(t, tokens(dcss, `:root[data-theme="dark"]:where([data-skin="${skin}"])`));
@@ -103,8 +102,7 @@ for (const mode of ['light', 'dark']) for (const skin of Object.keys(SKINS)) {
       const r = ratio(fg, bg);
       checked++;
       const ok = r >= min;
-      if (!ok && skin === 'classic' && mode === 'light') legacy.push(`${level}: ${what}: ${a} ${fg} on ${b} ${bg} = ${r.toFixed(2)} (needs ${min})`);
-      else if (!ok) { fails++; report.push(`FAIL ${tag}: ${what}: ${a} ${fg} on ${b} ${bg} = ${r.toFixed(2)} (needs ${min})`); }
+      if (!ok) { fails++; report.push(`FAIL ${tag}: ${what}: ${a} ${fg} on ${b} ${bg} = ${r.toFixed(2)} (needs ${min})`); }
       else if (verbose) report.push(`ok   ${tag}: ${what} ${r.toFixed(2)}`);
     }
     if (mode === 'dark') continue; // Site tools have their own dark colors (public/admin/admin.css)
@@ -117,6 +115,5 @@ for (const mode of ['light', 'dark']) for (const skin of Object.keys(SKINS)) {
   }
 }
 console.log(report.join('\n'));
-if (legacy.length) console.log(`\nclassic (the original look, left as it is on purpose; not counted):\n  ${legacy.join('\n  ')}\n`);
 console.log(`${checked} pairs checked across ${Object.keys(SKINS).length} skins x ${Object.keys(LEVELS).length} levels x light and dark; ${fails} failing.`);
 process.exit(fails ? 1 : 0);

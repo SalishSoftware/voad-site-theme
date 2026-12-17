@@ -24,7 +24,9 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625r
 img { max-width: 100%; height: auto; display: block; }
 a { color: var(--blue); text-underline-offset: 2px; }
 a:hover { color: var(--navy); }
-:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+/* On the dark bands navy would not show. (:where keeps this as light as the line above, so skins and custom.css still win.) */
+:where(.alert-bar, .hero, .page-header, .footer-main, .footer-bottom, .members-band) :focus-visible { outline-color: var(--orange); }
 h1, h2, h3 { font-family: var(--font-head); color: var(--navy); line-height: 1.2; margin: 0 0 .6em; }
 h1 { font-size: clamp(1.9rem, 4vw, 2.75rem); font-weight: 800; }
 h2 { font-size: clamp(1.4rem, 2.6vw, 1.9rem); font-weight: 700; }
@@ -52,6 +54,7 @@ p, ul, ol, dl { margin: 0 0 1.1em; }
 .site-header { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 50; }
 .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 84px; }
 .brand img { width: 230px; }
+.brand .logo-dark { display: none; }
 .nav-toggle { display: inline-flex; align-items: center; gap: .5rem; background: none; border: 2px solid var(--navy); color: var(--navy); border-radius: 8px; padding: .45rem .8rem; font: 700 .95rem var(--font-body); cursor: pointer; }
 .nav-toggle .bars, .nav-toggle .bars::before, .nav-toggle .bars::after { display: block; width: 18px; height: 2px; background: currentColor; position: relative; content: ""; }
 .nav-toggle .bars::before { position: absolute; top: -6px; }
@@ -267,13 +270,13 @@ details.event-details summary { cursor: pointer; color: var(--blue); }
 .mc-row { display: grid; gap: 1rem; }
 @media (min-width: 640px) { .mc-row { grid-template-columns: 1fr 1fr; } }
 .mc-form label { display: flex; flex-direction: column; gap: .25rem; font-weight: 700; font-size: .95rem; }
-.mc-form input, .mc-form textarea { font: inherit; font-weight: 400; padding: .65rem .8rem; border: 2px solid #9aa3c0; border-radius: 8px; background: #fff; width: 100%; box-sizing: border-box; }
-.mc-form input:focus, .mc-form textarea:focus { outline: 3px solid var(--orange); outline-offset: 1px; border-color: var(--navy); }
+.mc-form input, .mc-form textarea { font: inherit; font-weight: 400; padding: .65rem .8rem; border: 2px solid #7480a6; border-radius: 8px; background: #fff; width: 100%; box-sizing: border-box; }
+.mc-form input:focus, .mc-form textarea:focus { outline: 3px solid var(--navy); outline-offset: 1px; border-color: var(--navy); }
 .mc-form .help { font-weight: 400; font-size: .85rem; color: #4a5068; margin: 0; }
 .mc-form .btn { justify-self: start; }
 /* The site's own forms (SiteForm.astro): choices, drop-downs, the thank-you text. */
-.site-form select { font: inherit; font-weight: 400; padding: .6rem .8rem; border: 2px solid #9aa3c0; border-radius: 8px; background: #fff; width: 100%; }
-.site-form select:focus, .site-form .choice input:focus { outline: 3px solid var(--orange); outline-offset: 1px; }
+.site-form select { font: inherit; font-weight: 400; padding: .6rem .8rem; border: 2px solid #7480a6; border-radius: 8px; background: #fff; width: 100%; }
+.site-form select:focus, .site-form .choice input:focus { outline: 3px solid var(--navy); outline-offset: 1px; }
 .site-form fieldset.choices { border: 0; margin: 0; padding: 0; display: grid; gap: .35rem; }
 .site-form fieldset.choices legend { font-weight: 700; font-size: .95rem; margin-bottom: .25rem; }
 .site-form label.choice { flex-direction: row; align-items: center; gap: .5rem; font-weight: 400; }
@@ -327,7 +330,7 @@ details.event-details summary { cursor: pointer; color: var(--blue); }
 /* Search page (/js/search.js; index built by Pagefind) */
 .search-form label { display: block; font-weight: 700; color: var(--navy); margin-bottom: .4rem; }
 .search-row { display: flex; gap: .5rem; max-width: 640px; }
-.search-row input { flex: 1; min-width: 0; font: inherit; padding: .6rem .8rem; border: 2px solid var(--line); border-radius: 8px; }
+.search-row input { flex: 1; min-width: 0; font: inherit; padding: .6rem .8rem; border: 2px solid #7480a6; border-radius: 8px; }
 .search-row input:focus-visible { border-color: var(--blue); }
 .search-status { color: var(--muted); margin: 1rem 0 .5rem; }
 .search-results { list-style: none; padding: 0; margin: 0; max-width: 820px; }

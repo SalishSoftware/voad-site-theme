@@ -40,7 +40,7 @@ const fid = (f: Field) => `f-${id}-${key(f.label)}`;
           </fieldset>
         );
         if (type === 'select') return (
-          <label for={fid(f)}>{f.label}{star}
+          <label for={fid(f)}><span>{f.label}{star}</span>
             <select id={fid(f)} name={name} required={req} aria-describedby={described}>
               <option value="">Choose…</option>
               {(f.options ?? []).map((o) => <option value={o}>{o}</option>)}
@@ -48,10 +48,10 @@ const fid = (f: Field) => `f-${id}-${key(f.label)}`;
           </label>
         );
         if (type === 'textarea') return (
-          <label for={fid(f)}>{f.label}{star}<textarea id={fid(f)} name={name} rows="5" maxlength="5000" required={req} aria-describedby={described}></textarea>{help}</label>
+          <label for={fid(f)}><span>{f.label}{star}</span><textarea id={fid(f)} name={name} rows="5" maxlength="5000" required={req} aria-describedby={described}></textarea>{help}</label>
         );
         return (
-          <label for={fid(f)}>{f.label}{star}<input id={fid(f)} type={inputType[type] ?? 'text'} name={name} required={req} autocomplete={auto[name] ?? (type === 'email' ? 'email' : type === 'phone' ? 'tel' : undefined)} aria-describedby={described} />{help}</label>
+          <label for={fid(f)}><span>{f.label}{star}</span><input id={fid(f)} type={inputType[type] ?? 'text'} name={name} required={req} autocomplete={auto[name] ?? (type === 'email' ? 'email' : type === 'phone' ? 'tel' : undefined)} aria-describedby={described} />{help}</label>
         );
       })}
       <div class="hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website_url" tabindex="-1" autocomplete="off" value="" /></label></div>

@@ -18,7 +18,7 @@ Code only: no state's content lives in this repository.
 | `src/content/posts/*.md` | News posts (optional): each is a page at `/<file name>/`; a page with `show: news` lists them, and `home.md` can show the newest (`news_count`) |
 | `src/data/*.json` | Site Settings (`site`, `menus`, `mailchimp`) and lists (`members`, `leadership`, `minutes`, `downloads`); any can be left out. `site.languages` (optional) picks the language menu's languages |
 | `src/data/flair.json` | Optional state touches for Site tools (motto, facts, bird, flower, map data); pictures in `public/admin/flair/` |
-| `src/assets/logo.*`, `logo-footer.*` | Header and footer logos (optional; the site name shows instead) |
+| `src/assets/logo.*`, `logo-dark.*`, `logo-footer.*` | Header logo, the one for dark mode, and the footer logo (all optional; without a header logo the site name shows) |
 | `src/assets/**` | Pictures used in pages (found by file name) |
 | `src/custom.css` | Optional: the state's colors (`--navy`, `--blue`, `--orange` ...) and small fixes |
 | `public/` | The state's files (documents, favicons). A file here replaces the theme's file at the same path, e.g. `public/admin/config.yml` |

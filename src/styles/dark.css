@@ -41,6 +41,9 @@
 /* ---- Surfaces that site.css and the skins paint white ---- */
 :root[data-theme="dark"] :is(.site-header, .site-nav, .site-nav li ul, .card, .partner-card, .lang-panel) { background: var(--d-surface); }
 :root[data-theme="dark"] .brand img { background: #fff; border-radius: 6px; padding: 4px 8px; }
+/* A site with its own logo for dark backgrounds: that one, without the white plate. */
+:root[data-theme="dark"] .brand .logo-light { display: none; }
+:root[data-theme="dark"] .brand .logo-dark { display: block; background: none; padding: 0; }
 :root[data-theme="dark"] :is(.mc-form input, .mc-form textarea, .site-form select, .search-row input, .site-form .form-status:not(:empty)) { background: var(--d-surface); color: var(--ink); border-color: var(--d-field); }
 :root[data-theme="dark"] .signup-form input { background: #fff; color: #1d1300; }
 :root[data-theme="dark"] :is(.mc-form input, .mc-form textarea, .search-row input, .signup-form input)::placeholder { color: var(--muted); opacity: 1; }
