@@ -20,8 +20,13 @@ export function editorLinks(file = 'src/data/site.json') {
 /** Editor redirects, then the old site's; a "from" used twice keeps its first rule. */
 export function redirectRules(file, oldUrls = [], warn = console.warn) {
   const seen = new Set();
-  return [...(existsSync(file) ? editorLinks(file) : []), ...oldUrls].filter(([from]) => {
+  const rules = [...(existsSync(file) ? editorLinks(file) : []), ...oldUrls].filter(([from]) => {
     if (seen.has(from)) { warn(`Skipping duplicate redirect for ${from}`); return false; }
     return seen.add(from);
+  });
+  // Cloudflare matches a rule exactly, so "/old/" alone leaves "/old" (as people type it) not found.
+  return rules.flatMap((rule) => {
+    const bare = rule[0].replace(/\/$/, '');
+    return bare && bare !== rule[0] && !seen.has(bare) ? [rule, [bare, ...rule.slice(1)]] : [rule];
   });
 }

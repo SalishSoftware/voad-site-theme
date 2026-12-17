@@ -24,8 +24,11 @@ SOURCES.forEach(walk);
 
 const where = new Map();
 for (const file of files) {
-  for (const [url] of readFileSync(file, 'utf8').matchAll(/https?:\/\/[^\s)"'<>\]]+/g)) {
+  if (/(^|[\\/])src[\\/]data[\\/]states\.json$/.test(file)) continue; // the Worker checks these every day: Site tools > State sites
+  for (const [found] of readFileSync(file, 'utf8').matchAll(/https?:\/\/[^\s)"'<>\]]+/g)) {
+    const url = found.replace(/\\(?=_)/g, '').replace(/[.,;:!?\\]+$/, ''); // Markdown's "\_", and the end of a sentence
     if (/^https?:\/\/(www\.)?w3\.org\//.test(url)) continue; // XML namespaces in inline SVG
+    if (/^https?:\/\/web\.archive\.org\//.test(url)) continue; // saved copies don't move, and the archive is often slow
     if (!where.has(url)) where.set(url, new Set());
     where.get(url).add(file);
   }
@@ -47,10 +50,11 @@ async function check(url) {
       await response.body?.cancel();
       if (response.ok) return null;
       // These answer scripts with a refusal, which says nothing about the link itself.
-      if ([401, 403, 429, 999].includes(response.status)) return null;
+      if ([401, 403, 429, 511, 999].includes(response.status)) return null;
       last = `HTTP ${response.status}`;
     } catch (error) {
-      if (error.cause?.code === 'ERR_HTTP2_STREAM_ERROR') return null; // another way of refusing scripts; browsers get in
+      // Other ways of refusing scripts; browsers get in. (A website that is gone fails to resolve or connect instead.)
+      if (['ERR_HTTP2_STREAM_ERROR', 'UND_ERR_SOCKET'].includes(error.cause?.code)) return null;
       last = error.name === 'TimeoutError' ? 'timed out' : (error.cause?.code ?? error.message);
     }
   }
@@ -112,6 +116,18 @@ await Promise.all(Array.from({ length: 8 }, async () => {
     }
   }
 }));
+
+// No connection at all is often a passing fault on the checking computer's side: wait a minute and try those once more.
+const NO_CONNECTION = /^(UND_ERR_CONNECT_TIMEOUT|ETIMEDOUT|EAI_AGAIN|ECONNRESET|timed out)$/;
+const retry = broken.filter((b) => NO_CONNECTION.test(b.problem));
+if (retry.length) {
+  await pause(60 * PAUSE_MS);
+  for (const b of retry) {
+    b.problem = await check(b.url);
+    await pause(PAUSE_MS);
+  }
+  broken.splice(0, broken.length, ...broken.filter((b) => b.problem));
+}
 
 console.log(`${where.size - skipped} outside links checked, ${broken.length} broken`);
 let report = broken
