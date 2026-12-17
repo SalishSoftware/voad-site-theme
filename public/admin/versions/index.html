@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Known good version · %%SITE_NAME%%</title>
+<title>Known good versions · %%SITE_NAME%%</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/admin/nav.js" defer></script>
 <script src="/admin/edit/status-toast.js" defer></script>
@@ -22,6 +22,19 @@ main { max-width: 760px; margin: 0 auto; padding: 4px max(16px, env(safe-area-in
 .card button.plain { background: var(--panel); color: var(--fg); border-color: var(--line); }
 .card button[disabled] { opacity: .6; cursor: default; }
 .card button:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.card label.note { display: block; font-weight: 700; margin: 0 0 12px; }
+.card label.note input { display: block; width: 100%; margin-top: 4px; font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--fg); }
+.card label.note input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+details { margin: 0 0 12px; }
+summary { cursor: pointer; font-weight: 600; }
+details h3 { margin: 14px 0 4px; font-size: 1rem; }
+details h4 { margin: 12px 0 4px; font-size: .95rem; overflow-wrap: anywhere; }
+details h4 .quiet { font-weight: 400; }
+.lines { border: 1px solid var(--line); border-radius: 4px; font-size: .9rem; overflow-wrap: anywhere; }
+.lines div { padding: 2px 8px; }
+.lines ins, .lines del { text-decoration: none; }
+.lines .in { background: rgb(46 138 78 / .14); }
+.lines .out { background: rgb(192 57 43 / .12); }
 .go { display: flex; flex-wrap: wrap; gap: 10px; }
 #result { font-weight: 700; min-height: 1.5em; }
 #result.bad { color: var(--bad, #c0392b); }
@@ -32,14 +45,14 @@ main { max-width: 760px; margin: 0 auto; padding: 4px max(16px, env(safe-area-in
 </head>
 <body>
 <main>
-  <h1>Known good version</h1>
-  <p class="sub">When the site looks right, mark it. If a later change goes wrong, put the whole site back to the marked version in one step.</p>
+  <h1>Known good versions</h1>
+  <p class="sub">When the site looks right, mark it with a comment. Keep up to five marks, see what has changed since each one, and put the whole site back to any of them in one step.</p>
   <p id="result" role="status"></p>
   <div id="cards"><p class="quiet">Loading…</p></div>
   <section class="card">
     <h2>What a restore does</h2>
     <ul>
-      <li>Puts back the words, lists, menus, settings, pictures and documents as they were at the mark.</li>
+      <li>Puts back the words, lists, menus, settings, pictures and documents as they were at that mark.</li>
       <li>Leaves the Leadership list as it is now, because it decides who can sign in.</li>
       <li>Does not touch members, form answers, the needs board or the activation banner. They are not part of the site's files.</li>
       <li>Erases nothing. Every save since the mark stays in the history, so a restore can be undone.</li>

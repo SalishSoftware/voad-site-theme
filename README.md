@@ -142,10 +142,11 @@ On a site behind Cloudflare Access, the Access app must cover `<host>/admin/sign
 `/admin`. The Worker then reads Access's signed cookie on the other addresses. **Deploy the Worker first, then narrow the Access app.** To
 close Site tools again: put `<host>/admin` back in the Access app, then take the var out.
 
-## Known good version (0.28.0)
+## Known good versions (0.28.0; five, with comments, since 0.29.0)
 
-Site tools > Known good version (`/admin/versions/`, `worker/versions.js`): an admin marks the site when it looks right, and can put it
-back to that version later. The mark is the Git tag `known-good` in the site's repo. A restore is one new commit that puts back
+Site tools > Known good versions (`/admin/versions/`, `worker/versions.js`): an admin marks the site when it looks right, with a comment,
+and can put it back to that version later. Five marks at most; a sixth drops the oldest. "What's changed since" lists the saves and the
+words added and removed. A mark is an annotated Git tag, `known-good-<date>-<time>`, in the site's repo. A restore is one new commit that puts back
 `src/content`, `src/data`, `src/assets`, `public/files` and `public/members`; the Leadership list and its photos, the theme version and
 the site's code stay as they are. Nothing is erased, and it is refused if someone has saved since the page was opened. It needs the GitHub
 App on the repo and a site that publishes by itself (Workers Builds). It doesn't touch the database. For a bad theme release, see
