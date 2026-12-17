@@ -148,6 +148,35 @@ test('a new site makes its tables by itself; with no database nobody gets in', a
   assert.equal((await admin()).data.connected, false);
 });
 
+test('needs board only: the board and nothing else; a spreadsheet keeps it; an editor is never narrowed', async () => {
+  const eve = find(await save({ name: 'Eve', email: 'eve@example.com', org: 'County EOC', board_only: true }), 'Eve');
+  assert.equal(eve.board_only, true);
+  const as = 'eve@example.com';
+  for (const path of ['/members/needs/', '/members/needs', '/members/needs/index.html']) assert.equal((await call(path, { as })).text, 'page', path);
+  for (const path of ['/members/', '/members', '/members/files/x.pdf', '/members/needs/x.pdf', '/members/needs/%2e%2e%2ffiles/x.pdf', '//members//directory/', '/%6Dembers/', '/Members/needs/']) {
+    const r = await call(path, { as });
+    assert.equal(r.status, 302, path);
+    assert.equal(r.headers.get('Location'), '/members/needs/', path);
+  }
+  assert.equal((await call('/api/members/people', { as })).status, 403);
+  assert.equal((await call('/api/members/me', { as })).status, 200);
+  assert.ok(!(await call('/api/members/people', { as: 'ana@example.com' })).data.people.some((p) => p.name === 'Eve'));
+  const after = await admin({ action: 'import', rows: [{ name: 'Eve', email: as, role: 'Desk', board_only: false }], dry: false });
+  assert.deepEqual([find(after, 'Eve').role, find(after, 'Eve').board_only], ['Desk', true]);
+  await save({ name: 'Web', email: 'web@example.com', board_only: true });
+  assert.equal((await call('/members/', { as: 'web@example.com' })).text, 'page');
+});
+
+test('a list made before "needs board only" gets the column the first time it is used', async () => {
+  const old = () => env.FORMS_DB.sql.exec('ALTER TABLE members DROP COLUMN board_only');
+  old();
+  assert.equal((await call('/members/', { as: 'ana@example.com' })).status, 200);
+  old();
+  assert.equal((await call('/api/members/people', { as: 'web@example.com', kind: 'editor' })).data.people.length, 1);
+  old();
+  assert.equal((await save({ name: 'New', email: 'new@example.com', board_only: true })).status, 200);
+});
+
 test('a site without the members area has none of it', async () => {
   delete env.MEMBERS;
   assert.equal((await call('/members/')).text, 'page');

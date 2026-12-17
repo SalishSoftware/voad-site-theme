@@ -87,6 +87,7 @@ label.choice { display: flex; gap: 8px; align-items: baseline; }
     <label>Access ends <input name="until" type="date"><span class="help">Access stops by itself after this date. Leave empty only for people who keep access until you end it.</span></label>
     <label class="choice"><input type="checkbox" name="listed"> <span>Show in the members-only directory</span></label>
     <label class="choice" id="needs-row"><input type="checkbox" name="needs"> <span>Needs board coordinator <span class="help">Can add needs, and sees every family's contact details.</span></span></label>
+    <label class="choice" id="board-only-row"><input type="checkbox" name="board_only"> <span>Needs board only <span class="help">For agency staff who keep their needs up to date. They sign in to the needs board and no other members' page, and aren't in the directory. Give them exactly the agency name the needs use.</span></span></label>
     <label class="choice"><input type="checkbox" name="ended"> <span>Ended: left or replaced <span class="help">No sign-in, not in the directory. Their details stay here.</span></span></label>
     <p id="edit-say" class="say bad" role="alert"></p>
     <div class="buttons">

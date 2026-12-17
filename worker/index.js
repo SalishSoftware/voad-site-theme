@@ -95,8 +95,16 @@ function inMembersArea(pathname) {
   return /^\/+members(\/|$)/i.test(path.replace(/\/{2,}/g, '/').replace(/\\/g, '/'));
 }
 const membersDown = (request) => reply(request, 503, 'The members area is not available just now. Please try again in a minute.');
+// The one members' page someone marked "Needs board only" may open (Site tools > Members).
+const isNeedsBoard = (pathname) => /^\/members\/needs(\/(index\.html)?)?$/.test(decodeURIComponent(pathname).replace(/\/{2,}/g, '/'));
 async function memberGate(request, env) {
-  if (await memberSession(request, env)) {
+  const who = await memberSession(request, env);
+  if (who) {
+    if (who.board_only) {
+      let allowed = false;
+      try { allowed = isNeedsBoard(new URL(request.url).pathname); } catch { /* a path that can't be read is not the board */ }
+      if (!allowed) return lockDown(new Response(null, { status: 302, headers: { Location: '/members/needs/' } }));
+    }
     const response = await env.ASSETS.fetch(request);
     const page = new Response(response.body, response);
     page.headers.set('Cache-Control', 'private, no-store');

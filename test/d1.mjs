@@ -23,7 +23,7 @@ export function d1() {
 export function withMembers(people) {
   const db = d1();
   for (const s of TABLES) db.sql.exec(s);
-  const add = db.sql.prepare("INSERT INTO members (name, org, email, needs, listed, status, until, phone, created, updated) VALUES (?,?,?,?,?,?,?,?,'','')");
-  for (const p of people) add.run(p.name, p.org ?? '', p.email ?? '', p.needs ? 1 : 0, p.listed === false ? 0 : 1, p.status ?? 'active', p.until ?? '', p.phone ?? '');
+  const add = db.sql.prepare("INSERT INTO members (name, org, email, needs, listed, status, until, phone, board_only, created, updated) VALUES (?,?,?,?,?,?,?,?,?,'','')");
+  for (const p of people) add.run(p.name, p.org ?? '', p.email ?? '', p.needs ? 1 : 0, p.listed === false ? 0 : 1, p.status ?? 'active', p.until ?? '', p.phone ?? '', p.board_only ? 1 : 0);
   return db;
 }

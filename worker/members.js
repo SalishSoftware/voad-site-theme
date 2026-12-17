@@ -24,33 +24,38 @@ export const TABLES = [
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, org TEXT NOT NULL DEFAULT '', role TEXT NOT NULL DEFAULT '',
     email TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', needs INTEGER NOT NULL DEFAULT 0, listed INTEGER NOT NULL DEFAULT 1,
     status TEXT NOT NULL DEFAULT 'active', until TEXT NOT NULL DEFAULT '',
-    created TEXT NOT NULL, created_by TEXT, updated TEXT NOT NULL, updated_by TEXT)`,
+    created TEXT NOT NULL, created_by TEXT, updated TEXT NOT NULL, updated_by TEXT, board_only INTEGER NOT NULL DEFAULT 0)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS members_email ON members (email) WHERE email <> ''`,
   `CREATE TABLE IF NOT EXISTS members_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, who TEXT, action TEXT NOT NULL, name TEXT, note TEXT)`,
 ];
-/** Runs a query, making the tables the first time a site needs them. */
+// Added after 0.32.0. A list made before that gets the column the first time it is used.
+const ADD_BOARD_ONLY = 'ALTER TABLE members ADD COLUMN board_only INTEGER NOT NULL DEFAULT 0';
+/** Runs a query, making or updating the tables the first time a site needs it. */
 async function query(env, run) {
   const d = env.FORMS_DB;
   if (!d) throw new Error('The members area needs the FORMS_DB database');
   try { return await run(d); } catch (e) {
-    if (!/no such table/i.test(String(e?.message ?? e))) throw e;
-    await d.batch(TABLES.map((t) => d.prepare(t)));
+    const why = String(e?.message ?? e);
+    if (/no such table/i.test(why)) await d.batch(TABLES.map((t) => d.prepare(t)));
+    else if (/no such column:? .*board_only|no column named board_only/i.test(why)) {
+      try { await d.prepare(ADD_BOARD_ONLY).run(); } catch (e2) { if (!/duplicate column/i.test(String(e2?.message ?? e2))) throw e2; } // another request was first
+    } else throw e;
     return run(d);
   }
 }
 const CURRENT = "status = 'active' AND (until = '' OR until >= ?)";
-const person = (r) => r && ({ ...r, needs: Boolean(r.needs), listed: Boolean(r.listed) });
+const person = (r) => r && ({ ...r, needs: Boolean(r.needs), listed: Boolean(r.listed), board_only: Boolean(r.board_only) });
 
 /** The current member with this email, or null. */
 export async function memberByEmail(env, email) {
   const address = String(email ?? '').trim().toLowerCase();
   if (!address) return null;
-  return person(await query(env, (d) => d.prepare(`SELECT name, org, role, email, needs, listed FROM members WHERE email = ? AND ${CURRENT}`).bind(address, today()).first()));
+  return person(await query(env, (d) => d.prepare(`SELECT name, org, role, email, needs, listed, board_only FROM members WHERE email = ? AND ${CURRENT}`).bind(address, today()).first()));
 }
 /** What the members-only directory shows. */
 export async function directoryPeople(env) {
-  const { results } = await query(env, (d) => d.prepare(`SELECT name, role, org, email, phone FROM members WHERE listed = 1 AND ${CURRENT} ORDER BY name COLLATE NOCASE, id`).bind(today()).all());
+  const { results } = await query(env, (d) => d.prepare(`SELECT name, role, org, email, phone FROM members WHERE listed = 1 AND board_only = 0 AND ${CURRENT} ORDER BY name COLLATE NOCASE, id`).bind(today()).all());
   return results;
 }
 /** Emails of the needs board coordinators. */
@@ -60,15 +65,15 @@ export async function coordinatorEmails(env) {
 }
 
 // ---- Site tools > Members ----------------------------------------------------------------------------
-const FIELDS = ['name', 'org', 'role', 'email', 'phone', 'needs', 'listed', 'status', 'until'];
-const LABELS = { name: 'name', org: 'organization', role: 'role', email: 'email', phone: 'phone', needs: 'needs board coordinator', listed: 'shown in directory', status: 'status', until: 'access ends' };
+const FIELDS = ['name', 'org', 'role', 'email', 'phone', 'needs', 'listed', 'status', 'until', 'board_only'];
+const LABELS = { name: 'name', org: 'organization', role: 'role', email: 'email', phone: 'phone', needs: 'needs board coordinator', listed: 'shown in directory', status: 'status', until: 'access ends', board_only: 'needs board only' };
 const changed = (a, b) => FIELDS.filter((f) => a[f] !== b[f]);
 
 /** One person as typed, tidied: { person } or { error }. */
 function readPerson(raw) {
   const p = {
     name: line(raw?.name, 120), org: line(raw?.org, 160), role: line(raw?.role, 120), email: line(raw?.email, 200).toLowerCase(), phone: line(raw?.phone, 40),
-    needs: raw?.needs === true ? 1 : 0, listed: raw?.listed === false ? 0 : 1, status: raw?.status === 'ended' ? 'ended' : 'active', until: line(raw?.until, 20),
+    needs: raw?.needs === true ? 1 : 0, listed: raw?.listed === false ? 0 : 1, status: raw?.status === 'ended' ? 'ended' : 'active', until: line(raw?.until, 20), board_only: raw?.board_only === true ? 1 : 0,
   };
   if (!p.name) return { error: 'A name is needed.' };
   if (p.email && !EMAIL.test(p.email)) return { error: `"${p.email}" is not a whole email address.` };
@@ -100,7 +105,7 @@ function planImport(existing, rows) {
     const typed = Object.fromEntries(['name', 'org', 'role', 'email', 'phone', 'until'].filter((f) => line(raw?.[f], 300)).map((f) => [f, raw[f]]));
     if (typeof raw?.listed === 'boolean') typed.listed = raw.listed;
     if (['active', 'ended'].includes(raw?.status)) typed.status = raw.status;
-    const base = match ? { ...match, needs: Boolean(match.needs), listed: Boolean(match.listed) } : {};
+    const base = match ? person(match) : {};
     const { person: p, error } = readPerson({ ...base, ...typed });
     if (error) return bad(error);
     const id = match ? `#${match.id}` : p.email || key(p);

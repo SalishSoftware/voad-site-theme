@@ -62,7 +62,11 @@ export function editors(env) {
 const findEditor = (env, email) => editors(env).find((e) => e.email === String(email || '').trim().toLowerCase());
 
 /** Who may sign in to the members area: current members (the site's database, worker/members.js) and every current editor (editors are members too). */
-const findMember = async (env, email) => (await memberByEmail(env, email)) ?? findEditor(env, email);
+const findMember = async (env, email) => {
+  const listed = await memberByEmail(env, email), editor = findEditor(env, email);
+  if (!listed) return editor;
+  return editor ? { ...listed, board_only: false } : listed; // "needs board only" never narrows an editor
+};
 
 // ---- sessions --------------------------------------------------------------------------------------
 async function makeSession(env, email, area = 'editor') {
@@ -418,6 +422,7 @@ export async function memberRoutes(request, env, { siteName }) {
     const who = await memberSession(request, env);
     if (!who) return Response.json({ ok: false, message: 'Sign in to see this.' }, { status: 401 });
     if (pathname === '/api/members/me') return Response.json({ ok: true, name: who.name, email: who.email, role: who.role, via: who.via });
+    if (who.board_only) return Response.json({ ok: false, message: 'Your sign-in is for the needs board only.' }, { status: 403 });
     return Response.json({ ok: true, people: await directoryPeople(env) });
   }
   return null;
