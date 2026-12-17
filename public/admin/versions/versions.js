@@ -58,7 +58,7 @@
       if (d.admin) {
         const mark = el('button', { type: 'button', className: 'plain', textContent: 'Mark this version as good' });
         mark.onclick = () => send({ action: 'mark', head: d.head.sha }, mark, 'Marking…');
-        now.append(el('p', { className: 'quiet', textContent: 'Look over the site first. This replaces the earlier mark.' }), mark);
+        now.append(el('p', { className: 'quiet', textContent: `Look over the site first.${d.good ? ' This replaces the earlier mark.' : ''}` }), mark);
       }
       cards.push(now);
     }
