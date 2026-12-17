@@ -374,6 +374,10 @@ details.event-details summary { cursor: pointer; color: var(--blue); }
 .people .bio p { font-size: .95rem; margin: .5rem 0 0; }
 
 /* Tables in page text (LTRG contacts, volunteer sites, committees) */
+/* Long web addresses wrap instead of making a phone page scroll sideways. */
+main { overflow-wrap: break-word; }
+main iframe { max-width: 100%; }
+.event-body { min-width: 0; overflow-wrap: anywhere; }
 main .prose table, main .wide-text table { border-collapse: collapse; width: 100%; margin: 1.2rem 0; font-size: .95rem; }
 main .prose th, main .prose td, main .wide-text th, main .wide-text td { border: 1px solid var(--line); padding: .45rem .65rem; vertical-align: top; text-align: left; }
 main .prose tr:has(> td:only-child) td, main .wide-text tr:has(> td:only-child) td { background: #f3f5fa; }

@@ -13,6 +13,8 @@ const DAY = 86400_000;
 
 /** One browser with its own profile and temp folder, both inside <tmpRoot>; close() stops it and deletes them. */
 export async function openBrowser(tmpRoot = resolve('.tmp')) {
+  // Chrome on Linux keeps a socket in its temp folder and stops if that path is over about 100 characters.
+  if (process.platform !== 'win32') tmpRoot = '/tmp';
   mkdirSync(tmpRoot, { recursive: true });
   // Left behind by a run that was killed: ours by name, and over a day old.
   for (const n of readdirSync(tmpRoot)) {
@@ -67,7 +69,10 @@ export async function smoke(context, url, { basic = false, pages = 4, searchFor 
     if (m.type() !== 'error' || !page.url().startsWith(origin)) return; // e.g. Cloudflare Access's sign-in page
     const text = m.text(), from = m.location().url || '';
     // Failed requests are reported below, with their address; another company's script may complain about itself.
-    if (/Content Security Policy/i.test(text)) add(`blocked by the Content-Security-Policy: ${text.slice(0, 220)}`);
+    if (/Content Security Policy/i.test(text) && /cloudflareinsights/.test(text)) {
+      const note = "Cloudflare's visitor statistics are switched on but the site blocks them"; // harmless to visitors
+      if (!notes.includes(note)) notes.push(note);
+    } else if (/Content Security Policy/i.test(text)) add(`blocked by the Content-Security-Policy: ${text.slice(0, 220)}`);
     else if (!/^Failed to load resource/.test(text) && (!from || from.startsWith(origin))) add(`browser console: ${text.slice(0, 200)}`);
   });
   // The editor asks for these two; only a site with the Worker has them, and the editor does without.

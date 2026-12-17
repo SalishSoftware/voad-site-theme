@@ -54,6 +54,31 @@ Code only: no state's content lives in this repository.
 - **Wide pages:** `wide: true` on a page (editor: "Full width") lets big tables use the whole width.
 - **Tools:** `npx voad-check-links`, `npx voad-make-icons`.
 
+## Testing and releasing
+
+| Command | What it does |
+|---|---|
+| `npm test` | The Worker: members, needs board, forms and their spam guard |
+| `npm run test:builds` | Packs the theme as a real site installs it, builds the made-up site in `test/sample-site` in every skin and level, and tries each in Chrome with the site's own security headers. About 3 minutes |
+| `npm run test:builds -- --compare v0.26.0` | The same, plus 96 pictures of the main pages (wide and phone, light and dark) compared with that version. Changes are listed and left in `.tmp/pictures`; they are for a person to judge, not a failure |
+| `npm run test:builds -- --site ../wavoad.org` | Builds and tries a real site with the theme as it is now, without touching that site |
+| `node tools/smoke.mjs https://wa.voad.net` | The browser test alone, on live sites. It never sends a form or signs in |
+
+GitHub runs the tests on every push (`.github/workflows/test.yml`). To release: wait for green, look at the pictures
+that changed, then raise the version, tag and push the tag. After the sites are published, run the live test of every site
+(in `voad-states`: `node tools/smoke-all.mjs`, or its "Live test" workflow).
+
+## Undoing a bad release
+
+Cloudflare keeps each site's earlier versions, so the live site can go back in seconds, before anyone finds the cause.
+
+1. `npx wrangler deployments list --name <worker>` shows what was live and when.
+2. `npx wrangler rollback <version id> --name <worker> --message "why"` makes that one live.
+3. Then fix the cause: put the last good theme version back in the site's lockfile (`git revert` the bump) and push. On sites
+   connected to Workers Builds (WA, NC), **the next push or editor save publishes again**, so do this straight away.
+
+A rollback changes the site's files and Worker code, not its database (form answers, members, needs).
+
 ## Developing
 
 A state repo installs this as `"@voad/site-theme": "file:../voad-site-theme"` with `install-links=true`
