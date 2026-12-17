@@ -7,6 +7,7 @@ import DocList from './DocList.astro';
 import NewsList from './NewsList.astro';
 import EventList from './EventList.astro';
 import CrisisCleanup from './CrisisCleanup.astro';
+import RedCross from './RedCross.astro';
 import MemberList from './MemberList.astro';
 import MailchimpForm from '../MailchimpForm.astro';
 import site from '../../lib/site';
@@ -15,6 +16,7 @@ import { doc, meetingsByYear } from '../../lib/voad';
 import { data } from '../../lib/data';
 import { STATES, LIVE_FEEDS as liveFeeds } from '../../lib/nws.mjs';
 import { CATEGORIES, publicCapabilities, incidents as incidentList, categoryLabel, reachLabel, statusLabel } from '../../lib/network.mjs';
+import { chaptersFor } from '../../lib/red-cross.mjs';
 
 const members = data('members'), leadership = data('leadership'), minutes = data('minutes'), downloads = data('downloads');
 
@@ -65,7 +67,7 @@ const capGroups = CATEGORIES.map((c) => ({ ...c, orgs: caps.filter((o) => o.cate
 const capNote = show === 'capabilities' && capFile.note ? await markdown(capFile.note) : '';
 const unconfirmed = caps.filter((c) => !c.confirmed).length;
 // Incidents: active and recovery first, then the archive of closed ones.
-const allIncidents = show === 'incidents' ? incidentList(data('incidents'), { closed: true }) : [];
+const allIncidents = show === 'incidents' ? incidentList(data('incidents'), { closed: true, redCross: (counties: string[], exercise: boolean) => chaptersFor(nwsArea, counties, { exercise }) }) : [];
 const openIncidents = allIncidents.filter((i) => i.status !== 'closed');
 const closedIncidents = allIncidents.filter((i) => i.status === 'closed');
 // Crisis Cleanup sends volunteers to organizations, so its card links to this site's member list, when there is one.
@@ -252,6 +254,7 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
           <div class="incident-needs"><b>Help needed:</b> <ul>{i.needs.map((n) => <li>{categoryLabel(n)}</li>)}</ul>{i.needs_note && <p>{i.needs_note}</p>}</div>
         )}
         {i.crisis_cleanup && <CrisisCleanup {...i.crisis_cleanup} exercise={i.exercise} members={memberHref} />}
+        {i.red_cross.length > 0 && <RedCross offices={i.red_cross} exercise={i.exercise} />}
         {__VOAD_MEMBERS__ && <div class="needs-public" data-incident={i.id} hidden></div>}
         {i.link && <p><a href={i.link} {...tab(i.link)}>More about this incident</a></p>}
         {i.updated && <p class="update-date">Updated {i.updated}</p>}

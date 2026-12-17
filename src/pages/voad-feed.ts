@@ -5,6 +5,7 @@ import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { data } from '../lib/data';
 import { buildFeed } from '../lib/network.mjs';
+import { chaptersFor } from '../lib/red-cross.mjs';
 
 export const GET: APIRoute = async ({ site }) => {
   // The page that shows each list, for links back to it.
@@ -28,6 +29,7 @@ export const GET: APIRoute = async ({ site }) => {
     national: __VOAD_NATIONAL__,
     siteSettings: data('site'),
     pages,
+    redCross: (counties: string[], exercise: boolean) => chaptersFor(__VOAD_STATE__, counties, { exercise }),
   });
   return new Response(JSON.stringify(feed, null, 1), { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 };

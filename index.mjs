@@ -24,6 +24,7 @@ import { readRoster, syncEditors } from './tools/roster.mjs';
 import { readForms, writeFormSettings } from './tools/forms.mjs';
 import { stateCode } from './src/lib/nws.mjs';
 import { CATEGORIES, REACH, INCIDENT_STATUS, INCIDENT_TYPES, editorOptions } from './src/lib/network.mjs';
+import { countiesOf } from './src/lib/red-cross.mjs';
 import { adminCss, darkCss, resolveSkin, skinBlocks, skinOptions, skinModule, LEVELS } from './tools/skins.mjs';
 import { copyNationalFiles, fetchNational, nationalFile, nationalOptions, readNational } from './tools/national.mjs';
 
@@ -80,7 +81,7 @@ function listFiles(dir, base = dir) {
  *   (a local folder) overrides it, for working on National's pages. Off when left out.
  * @param {'classic'|'civic'|'beacon'|'neighbor'} [o.skin] The look (docs/skins.md) until someone picks one in the editor (Site Settings > Design), which wins. Default 'classic', the original. Env VOAD_SKIN overrides both, to try a skin.
  * @param {string} [o.state] Two-letter state or territory code (e.g. 'WA'), for the live National Weather Service alerts on the
- *   incidents page. Default: the <st> of an <st>.voad.net address. None (National, most regional sites): no alerts.
+ *   incidents page and the counties an incident can name. Default: the <st> of an <st>.voad.net address. None (National, most regional sites): no alerts.
  * @param {'national'|'state'|'regional'} [o.level] Whose site this is: 'national' (National VOAD), 'state' (default), 'regional' (county VOADs, COADs,
  *   long-term recovery groups: lighter and simpler; 'local' also works). Env VOAD_LEVEL overrides it.
  */
@@ -118,6 +119,7 @@ export default function voad(o) {
   let legal = {};
   let root, site, pages = {}, national = { pages: [] }, membersOn = false, openAdmin = false;
 
+  const counties = () => countiesOf(stateCode(o.state, site));
   const values = () => ({
     REPO: o.repo,
     WORKER: o.worker,
@@ -154,6 +156,10 @@ export default function voad(o) {
     REACH_OPTIONS: editorOptions(REACH),
     INCIDENT_STATUS_OPTIONS: editorOptions(INCIDENT_STATUS),
     INCIDENT_TYPE_OPTIONS: editorOptions(INCIDENT_TYPES),
+    // Lists > Incidents > Counties: the state's own; no such field on a site without a state (National).
+    COUNTIES_FIELD: counties().length
+      ? `              - { name: counties, label: Counties, widget: select, multiple: true, required: false, options: ${JSON.stringify(counties())}, hint: "Shows which American Red Cross chapter covers the area, with its phone number. An exercise shows the chapter without the number." }`
+      : '',
     // /.well-known/security.txt: good for a little under a year from each publish (the standard's advice).
     SECURITY_EXPIRES: `${new Date(Date.now() + 360 * 86400_000).toISOString().slice(0, 10)}T00:00:00.000Z`,
     SKIN: look.skin,

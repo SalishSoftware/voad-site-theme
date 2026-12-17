@@ -394,7 +394,8 @@ collections:
               - { name: type, label: Type, widget: select, required: false, options: %%INCIDENT_TYPE_OPTIONS%% }
               - { name: started, label: Started, widget: datetime, time_format: false, format: YYYY-MM-DD }
               - { name: ended, label: Ended, widget: datetime, time_format: false, format: YYYY-MM-DD, required: false }
-              - { name: area, label: Where, widget: string, required: false, hint: "Counties or region." }
+              - { name: area, label: Where, widget: string, required: false, hint: "Counties or region, in words." }
+%%COUNTIES_FIELD%%
               - { name: summary, label: Summary, widget: text, required: false, hint: "A few plain sentences: what happened and what the VOAD is doing." }
               - { name: needs, label: Help needed, widget: select, multiple: true, required: false, options: %%CATEGORY_OPTIONS%%, hint: "What the response is short of. Other states see this on National's network view, beside the organizations that offer it." }
               - { name: needs_note, label: More about what's needed, widget: text, required: false }

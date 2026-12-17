@@ -18,7 +18,7 @@ members-only entries (`visibility: network`) stay out until member sign-in exist
 | `officers` | `{ name, role, org }`: the people on the site's leadership page (not pending, ended or hidden). Never email, phone or photo (0.17.0) |
 | `members` | `{ name, link, group }` from the member list |
 | `capabilities` | `{ org, categories[], reach, area, note, contact, confirmed }`. `reach`: `local`, `state`, `region` (neighboring states), `national` |
-| `incidents` | Newest first, up to 25: `{ id, name, type, status, exercise, started, ended, area, summary, link, needs[], needs_note, updated, crisis_cleanup }`. `crisis_cleanup` (0.30.0): `null`, or `{ hotline, closes }` when Crisis Cleanup is working the incident; `hotline` is free text and may be empty. `status`: `active`, `recovery`, `closed`; `needs` uses the category ids |
+| `incidents` | Newest first, up to 25: `{ id, name, type, status, exercise, started, ended, area, counties[], summary, link, needs[], needs_note, updated, crisis_cleanup, red_cross[] }`. `counties` and `red_cross` (0.31.0): county names, and for them `{ chapter, region, city, state, phone, counties[] }`, the American Red Cross chapters that cover them; `phone` is empty for an exercise and for the few offices that list none. `crisis_cleanup` (0.30.0): `null`, or `{ hotline, closes }` when Crisis Cleanup is working the incident; `hotline` is free text and may be empty. `status`: `active`, `recovery`, `closed`; `needs` uses the category ids |
 
 The categories and choices live in `src/lib/network.mjs`. Later versions add the standard feeds ADR-0020 names
 (schema.org Organization, iCalendar, CAP, Open Referral HSDS) beside this index.

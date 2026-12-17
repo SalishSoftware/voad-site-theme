@@ -1,0 +1,25 @@
+---
+// The American Red Cross chapter for an incident's counties (0.31.0). Plain text and links: the Red Cross's emblem is protected by
+// law, so it is never used here.
+import { countyText, tableRead } from '../../lib/red-cross.mjs';
+
+interface Office { chapter: string; city: string; state: string; phone: string; counties: string[] }
+interface Props { offices: Office[]; exercise: boolean }
+const { offices, exercise } = Astro.props;
+const out = { target: '_blank', rel: 'noopener' };
+const read = new Date(`${tableRead}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+<aside class="partner-card red-cross-card" data-partner="red-cross">
+  <p class="partner-by">{exercise ? 'Exercise: ' : ''}American Red Cross</p>
+  <h3>Red Cross {offices.length > 1 ? 'chapters' : 'chapter'} for this area</h3>
+  <div class="partner-body">
+    {exercise && <p><b>This is practice.</b> Please don't call the Red Cross about this incident. Phone numbers show on a real one.</p>}
+    <ul>
+      {offices.map((o) => (
+        <li><b>{countyText(o.counties)}:</b> {o.chapter}{o.city && ` (${o.city}, ${o.state})`}{o.phone && <>, <a class="partner-phone" href={`tel:+1${o.phone.replace(/\D/g, '')}`}>{o.phone}</a></>}</li>
+      ))}
+    </ul>
+    {!exercise && <p><b>Need help now?</b> Call <a class="partner-phone" href="tel:+18007332767">1-800-733-2767</a> (1-800-RED-CROSS) or <a href="https://www.redcross.org/get-help/disaster-relief-and-recovery-services/find-an-open-shelter.html" {...out}>find an open Red Cross shelter</a>.</p>}
+  </div>
+  <p class="partner-note">From the Red Cross's public list of chapter areas, as of {read}. This site is not run by the Red Cross.</p>
+</aside>

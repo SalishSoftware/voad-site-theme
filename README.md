@@ -300,6 +300,16 @@ Crisis Cleanup has no web form for asking for help: it opens a phone hotline per
 copies the number and its closing day from https://crisiscleanup.org/survivor, and every build drops a number whose day has passed.
 The site is only rebuilt when something is published, which is why the card also prints the day. An exercise says it is practice and shows only made-up numbers (555-01xx).
 
+## Red Cross chapter on an incident (0.31.0)
+
+In Lists > Incidents, an editor picks the **Counties**; the incident then shows which American Red Cross chapter covers each one, with its city
+and phone number (`src/components/voad/RedCross.astro`, `src/lib/red-cross.mjs`). An exercise shows the chapter but no number. The list offers the
+site's own state only, and a site without a state (National) has no such field. The table, `src/data/red-cross.json`, covers every state and
+territory. It comes from the Red Cross's [public map layer](https://www.arcgis.com/home/item.html?id=8c6753c3c5814d05be65723cd4615d7c)
+("No constraints, public"), read at release time, so the site makes no calls to the Red Cross. **Refresh it each July**, when the Red Cross's
+year starts: `node tools/red-cross.mjs`, then read the diff. Seven counties, such as Los Angeles, are split and show every chapter.
+The Red Cross emblem is protected by law: don't add it.
+
 ## Weather alerts (0.13.0)
 
 The incidents page (*Show: Incidents*) opens with the state's live **National Weather Service alerts**: warnings and

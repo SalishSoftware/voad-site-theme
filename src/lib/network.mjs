@@ -99,8 +99,11 @@ export function phoneParts(line) {
   return out;
 }
 
-/** Incidents as published: newest first; closed ones only when asked for (the archive). */
-export function incidents(file, { closed = false } = {}) {
+/**
+ * Incidents as published: newest first; closed ones only when asked for (the archive). `redCross(counties, exercise)` looks up
+ * the Red Cross chapters (src/lib/red-cross.mjs); passed in so the Worker, which also uses this file, doesn't carry that table.
+ */
+export function incidents(file, { closed = false, redCross } = {}) {
   return (file?.incidents ?? [])
     .filter((i) => i?.name && (closed || (i.status ?? 'active') !== 'closed') && i.visibility !== 'network')
     .map((i) => ({
@@ -112,12 +115,14 @@ export function incidents(file, { closed = false } = {}) {
       started: day(i.started),
       ended: day(i.ended),
       area: i.area || '',
+      counties: i.counties ?? [],
       summary: i.summary || '',
       link: i.link || '',
       needs: (i.needs ?? []).filter((x) => ids.has(x)),
       needs_note: i.needs_note || '',
       updated: day(i.updated),
       crisis_cleanup: cleanup(i),
+      red_cross: redCross?.(i.counties ?? [], i.exercise === true) ?? [],
     }))
     .sort((a, b) => b.started.localeCompare(a.started));
 }
@@ -140,7 +145,7 @@ export function publicOfficers(file) {
     .map((p) => ({ name: String(p.name).trim(), role: String(p.role).trim(), org: String(p.org ?? '').trim() }));
 }
 
-export function buildFeed({ site, name, flair, members, capabilities, incidents: incidentFile, leadership, national, siteSettings, hasTyped = false, pages = {} }) {
+export function buildFeed({ site, name, flair, members, capabilities, incidents: incidentFile, leadership, national, siteSettings, hasTyped = false, pages = {}, redCross }) {
   const abs = (p) => (p ? new URL(p, site).href : '');
   const hasEvents = Boolean(siteSettings?.calendar_ics || siteSettings?.calendar_embed || hasTyped);
   return {
@@ -169,6 +174,6 @@ export function buildFeed({ site, name, flair, members, capabilities, incidents:
     members: (members?.groups ?? []).flatMap((g) => (g.members ?? []).map((m) => ({ name: m.name, link: m.link || '', group: g.heading || '' }))),
     capabilities: publicCapabilities(capabilities).map((c) => ({ ...c, contact: c.contact.startsWith('/') ? abs(c.contact) : c.contact })),
     // Links in the feed are full addresses: National and other states show them on their own sites.
-    incidents: incidents(incidentFile, { closed: true }).slice(0, 25).map((i) => ({ ...i, link: abs(i.link) })),
+    incidents: incidents(incidentFile, { closed: true, redCross }).slice(0, 25).map((i) => ({ ...i, link: abs(i.link) })),
   };
 }
