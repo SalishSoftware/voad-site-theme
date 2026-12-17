@@ -5,11 +5,11 @@
 const p = __VOAD_PROPOSED__!;
 const host = new URL(p.url).hostname.replace(/^www\./, '');
 ---
-<div class="proposed-bar" role="note"><div class="container">
+<div class="proposed-bar" role="region" aria-label="Proposed design"><div class="container">
   <span><strong>Proposed design.</strong> This is not {p.name}'s official website.</span>
   <a href={p.url} target="_blank" rel="noopener">Go to the real site: {host}<span class="visually-hidden"> (opens in a new tab)</span></a>
 </div></div>
-<div class="proposed-stamp" id="proposed-stamp" data-pagefind-ignore>
+<div class="proposed-stamp" id="proposed-stamp" role="region" aria-label="“Proposed” stamp" data-pagefind-ignore>
   <div class="proposed-mark">
     <span class="proposed-word" aria-hidden="true">Proposed</span>
     <span class="proposed-tools">
@@ -27,10 +27,10 @@ const host = new URL(p.url).hostname.replace(/^www\./, '');
   .proposed-bar a:hover { background: #ffe9e6; color: #8f1d14; text-decoration: underline; }
   .proposed-bar a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   /* Clicks pass through the stamp to the page, except on its link and X. Below the sticky header (z-index 50). */
-  .proposed-stamp { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; overflow: hidden; pointer-events: none; }
+  .proposed-stamp { --stamp: rgba(190, 30, 20, .42); position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; overflow: hidden; pointer-events: none; }
   .proposed-stamp[hidden] { display: none; }
   .proposed-mark { display: flex; flex-direction: column; align-items: center; gap: .6rem; transform: rotate(-18deg); }
-  .proposed-word { padding: .04em .22em; border: .07em solid rgba(190, 30, 20, .42); border-radius: .14em; background: rgba(255, 255, 255, .16); color: rgba(190, 30, 20, .42); font: 900 clamp(3.2rem, 15vw, 12rem)/1 var(--font-head, system-ui, sans-serif); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
+  .proposed-word { padding: .04em .22em; border: .07em solid var(--stamp); border-radius: .14em; background: rgba(255, 255, 255, .16); color: var(--stamp); font: 900 clamp(3.2rem, 15vw, 12rem)/1 var(--font-head, system-ui, sans-serif); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
   .proposed-tools { display: flex; align-items: center; gap: .6rem; pointer-events: auto; }
   .proposed-tools a { display: inline-flex; align-items: center; min-height: 44px; padding: .2rem 1.1rem; border-radius: 999px; background: #8f1d14; color: #fff; font-weight: 700; text-decoration: none; }
   .proposed-tools a:hover { background: #6f130c; text-decoration: underline; }

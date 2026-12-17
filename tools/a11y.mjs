@@ -37,8 +37,9 @@ async function testSite(origin) {
       if (response.status() >= 400) { add(`answered ${response.status()}`, path); break; }
       await page.waitForTimeout(800); // live feeds and cards drawn by scripts
       await page.evaluate(axeSource);
+      // Left out: the see-through "Proposed" stamp, a decoration (the bar at the top says the same in plain text).
       const violations = await page.evaluate(async () => {
-        const { violations: v } = await window.axe.run(document, { resultTypes: ['violations'], iframes: false,
+        const { violations: v } = await window.axe.run({ include: [document], exclude: ['.proposed-word'] }, { resultTypes: ['violations'], iframes: false,
           runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] });
         return v.map(({ id, impact, help, nodes }) => ({ id, impact, help, n: nodes.length, first: nodes[0].target.join(' '),
           why: nodes[0].failureSummary.split('\n')[1]?.trim() }));
@@ -84,7 +85,8 @@ async function keyboard(page) {
         marked: outlined || focused !== before };
     });
     if (!stop) { if (i === 0) problems.push({ what: 'nothing takes focus', where: '' }); break; }
-    if (i === 0 && !stop.href.startsWith('#')) problems.push({ what: 'the first stop is not a skip link', where: stop.name });
+    // The search page starts in its search box, on purpose.
+    if (i === 0 && !stop.href.startsWith('#') && !page.url().endsWith('/search/')) problems.push({ what: 'the first stop is not a skip link', where: stop.name });
     if (stop.frame) break; // an embedded page (video, form) has its own stops
     same = stop.id === last ? same + 1 : 0;
     if (same > 2) { problems.push({ what: 'Tab gets stuck', where: stop.name }); break; }

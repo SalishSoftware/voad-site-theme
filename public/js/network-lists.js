@@ -49,7 +49,7 @@
         const officers = f?.officers || [];
         const leadership = f?.links?.leadership;
         return el('section', { class: 'state-card' },
-          el('h3', {}, s.name || f?.name || s.state),
+          el('h2', {}, s.name || f?.name || s.state),
           el('p', { class: 'state-links' },
             s.url ? link(s.url, 'Website') : el('span', { class: 'quiet' }, 'No website listed'),
             s.preview ? [' · ', link(s.preview, s.live ? 'On the VOAD.net platform' : 'Rebuilt preview')] : null),
