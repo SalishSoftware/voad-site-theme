@@ -5,7 +5,7 @@
   var app = document.getElementById('needs-app');
   if (!app) return;
   var KINDS = JSON.parse(document.getElementById('needs-kinds').textContent);
-  var board = null, view = 'open', kindFilter = '', busy = false;
+  var board = null, view = '', kindFilter = '', busy = false;
 
   function el(tag, props, kids) {
     var e = document.createElement(tag);
@@ -52,7 +52,21 @@
   }
   function button(text, cls, act) { return el('button', { type: 'button', className: 'btn ' + cls, text: text, on: { click: act } }); }
 
+  var shown = {}, editing = 0;
+  function level(n) { return (board.privacy[n.incident] || { level: 'standard' }).level; }
+  function whoSees(n) {
+    var l = level(n), to = { tight: 'the organization whose claim a coordinator has approved', standard: 'the organization that claims the need', open: n.share_wide ? 'every signed-in member' : 'the organization that claims the need' }[l];
+    return 'Never public. ' + (n.contact ? 'The family’s contact is seen only by coordinators, the agency that reported the need, and ' + to + '.' : 'Seen only by coordinators, the agency, and ' + (l === 'open' ? 'signed-in members.' : 'the organization that claims the need.'));
+  }
+  function contactBox(title, c, first) {
+    var dl = el('dl', { className: 'need-contact' });
+    (first || []).concat([['Name', c.name], ['Phone', c.phone, 'tel:' + String(c.phone || '').replace(/[^\d+]/g, '')], ['Email', c.email, 'mailto:' + c.email], ['Address', c.address]]).forEach(function (f) {
+      if (f[1]) dl.append(el('dt', { text: f[0] }), el('dd', {}, [f[2] ? el('a', { href: f[2], text: f[1] }) : f[1]]));
+    });
+    return el('div', { className: 'need-contact-box' }, [el('h4', { text: title }), dl]);
+  }
   function card(n) {
+    if (editing === n.id && (board.me.coordinator || n.ours) && (n.status === 'open' || n.status === 'claimed')) return el('li', { className: 'need need-editing status-' + n.status }, [el('h3', { text: 'Edit: ' + n.kind_label }), needForm(n)]);
     var parts = [
       el('p', { className: 'incident-tags' }, [
         el('span', { className: 'tag-status', text: n.kind_label }),
@@ -69,24 +83,33 @@
         n.claimed_org + (n.claimed_name ? ' (' + n.claimed_name + ')' : '') + ', ' + day(n.status === 'handled' ? n.closed_at : n.claimed_at) + (n.claim_note ? '. Note: ' + n.claim_note : ''),
       ]));
     }
-    if (n.contact) {
-      var c = n.contact, dl = el('dl', { className: 'need-contact' });
-      [['Contact', c.name], ['Phone', c.phone, 'tel:' + c.phone.replace(/[^\d+]/g, '')], ['Email', c.email, 'mailto:' + c.email], ['Address', c.address], ['Reported by', n.source]].forEach(function (f) {
-        if (!f[1]) return;
-        dl.append(el('dt', { text: f[0] }), el('dd', {}, [f[2] ? el('a', { href: f[2], text: f[1] }) : f[1]]));
-      });
-      parts.push(dl);
-    } else if (n.has_contact) {
-      if (n.status === 'open') parts.push(el('p', { className: 'muted', text: 'The family’s contact details show once your organization claims this need.' }));
-    } else if (n.status === 'open' || n.status === 'claimed') parts.push(el('p', { className: 'muted', text: 'No contact details on file. Ask the coordinator.' }));
+    if (n.waiting) parts.push(el('p', { className: 'need-waiting', text: n.mine ? 'Waiting for a coordinator to approve your claim. Then the family’s contact shows here.' : 'This claim is waiting for a coordinator to approve it.' }));
+    var boxes = [];
+    if (n.agency) boxes.push(contactBox('Agency contact', n.agency, [['Agency', n.agency.org]]));
+    if (n.contact) boxes.push(contactBox('Family contact (private)', n.contact));
+    // Coordinators and the agency open contacts on purpose: their screen is often shared with a room.
+    if (boxes.length && (board.me.coordinator || n.ours) && !n.mine) {
+      parts.push(el('details', { className: 'need-contacts', open: Boolean(shown[n.id]), on: { toggle: function (e) { shown[n.id] = e.target.open; } } }, [el('summary', { text: 'Show contacts' }), el('p', { className: 'muted', text: whoSees(n) })].concat(boxes)));
+    } else parts = parts.concat(boxes);
+    if (!n.contact && !n.waiting && (n.status === 'open' || n.status === 'claimed')) {
+      if (n.has_contact && n.status === 'open') parts.push(el('p', { className: 'muted', text: level(n) === 'tight' ? 'The agency’s contact shows once your organization claims this need, and the family’s once a coordinator approves the claim.' : n.agency ? 'The family’s contact shows once your organization claims this need.' : 'Contact details show once your organization claims this need.' }));
+      else if (!n.has_contact && n.agency && (n.mine || !n.public)) parts.push(el('p', { className: 'muted', text: 'No family contact is kept here. The agency puts you in touch.' }));
+      else if (!n.has_contact && n.status === 'open') parts.push(el('p', { className: 'muted', text: 'The agency’s contact shows once your organization claims this need. They put you in touch with the family.' }));
+    }
+    if (n.public && (n.status === 'open' || n.status === 'claimed')) {
+      var p = n.public;
+      parts.push(el('p', { className: 'muted need-public' }, [el('b', { text: 'The public sees: ' }), [p.kind_label + (p.summary ? ': ' + p.summary : ''), p.area, size(p)].filter(Boolean).join(' · ')]));
+    }
 
     var row = el('div', { className: 'btn-row' });
-    if (n.status === 'open') row.append(claimer(n));
+    if (n.status === 'open' && (!n.ours || board.me.coordinator)) row.append(claimer(n));
     if (n.status === 'claimed' && (n.mine || board.me.coordinator)) {
       row.append(button('Mark handled', 'btn-primary', function () { send({ action: 'handled', id: n.id }, function () { say('Marked as handled. Thank you.'); }); }));
       row.append(button(n.mine ? 'Release: we can’t do this' : 'Release this claim', 'btn-ghost-dark', function () { send({ action: 'release', id: n.id }, function () { say('Released. It is open again for another organization.'); }); }));
     }
-    if (board.me.coordinator && (n.status === 'open' || n.status === 'claimed')) {
+    if ((board.me.coordinator || n.ours) && (n.status === 'open' || n.status === 'claimed')) {
+      if (n.waiting && board.me.coordinator) row.prepend(button('Approve this claim', 'btn-primary', function () { send({ action: 'approve', id: n.id }, function () { say('Approved. ' + n.claimed_org + ' can now see the family’s contact.'); }); }));
+      row.append(button('Edit', 'btn-ghost-dark', function () { editing = n.id; say(''); drawList(); var f = app.querySelector('.need-editing input'); if (f) f.focus(); }));
       row.append(button('Withdraw', 'btn-ghost-dark', function () {
         if (confirm('Take this need off the board?')) send({ action: 'withdraw', id: n.id }, function () { say('Taken off the board.'); });
       }));
@@ -103,13 +126,13 @@
     ]);
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      send({ action: 'claim', id: n.id, note: input.value }, function () { view = 'mine'; say('Claimed. Any contact details are shown below. Please get in touch with the family.'); });
+      send({ action: 'claim', id: n.id, note: input.value }, function () { view = 'mine'; say('Claimed. Your contact for it is shown below.'); });
     });
     return form;
   }
 
-  function field(label, name, props, help) {
-    var id = 'need-' + name, tag = props.tag || 'input', rest = {};
+  function field(label, name, props, help, prefix) {
+    var id = 'need-' + (prefix || '') + name, tag = props.tag || 'input', rest = {};
     Object.keys(props).forEach(function (k) { if (k !== 'tag') rest[k] = props[k]; });
     rest.id = id;
     rest.name = name;
@@ -118,62 +141,128 @@
     return el('div', { className: 'need-field' }, kids);
   }
   function tick(name, label, value) { return el('label', { className: 'choice' }, [el('input', { type: 'checkbox', name: name, value: value || 'on' }), label]); }
-  function addForm() {
-    var made = board.mode === 'exercise';
-    var incident = field('Incident', 'incident', { tag: 'select', required: true });
-    board.incidents.forEach(function (i) { incident.querySelector('select').append(el('option', { value: i.id, text: (made ? 'EXERCISE: ' : '') + i.name })); });
+  // One form for adding a need (no n) and for changing one.
+  function needForm(n) {
+    var made = board.mode === 'exercise', org = n && !board.me.coordinator, id = n ? 'e' + n.id + '-' : '';
+    var v = n || {}, a = v.agency || {}, c = v.contact || {};
+    function put(label, name, props, help, value) {
+      var f = field(label, name, props, help, id);
+      if (value) f.querySelector('input,textarea').value = value;
+      return f;
+    }
+    function box(name, label, on) { var t = tick(name, label); t.querySelector('input').checked = Boolean(on); return t; }
+    var incident = null;
+    if (!n) {
+      incident = field('Incident', 'incident', { tag: 'select', required: true });
+      board.incidents.forEach(function (i) { incident.querySelector('select').append(el('option', { value: i.id, text: (made ? 'EXERCISE: ' : '') + i.name })); });
+    }
+    var madeUp = made ? 'Made-up people only: phone numbers from 555-0100 to 555-0199, and emails at example.com. ' : '';
     var form = el('form', { className: 'mc-form site-form need-form' }, [
       incident,
-      el('fieldset', { className: 'choices' }, [
+      !n && el('fieldset', { className: 'choices' }, [
         el('legend', { text: 'Help needed' }),
         el('p', { className: 'help', text: 'Each kind you tick becomes its own need, so different organizations can each take one.' }),
         el('div', { className: 'need-kinds' }, KINDS.map(function (k) { return tick('kinds', k.label, k.id); })),
       ]),
-      field('Summary', 'summary', { required: true, maxLength: 200 }, 'Shown to the public. No names, addresses or phone numbers.'),
-      field('Town or county', 'area', { required: true, maxLength: 120 }, 'Shown to the public.'),
-      el('div', { className: 'mc-row' }, [field('Households', 'households', { type: 'number', min: 0, max: 99999 }), field('People', 'people', { type: 'number', min: 0, max: 99999 })]),
-      tick('urgent', 'Urgent'),
-      field('Details for member organizations', 'details', { tag: 'textarea', rows: 3, maxLength: 2000 }, 'Every signed-in member can read this. Leave out names and contact details.'),
-      el('fieldset', { className: 'choices need-private' }, [
-        el('legend', { text: 'Private: family contact' }),
-        el('p', { className: 'help', text: (made ? 'Made-up people only: phone numbers from 555-0100 to 555-0199, and emails at example.com. ' : '') + 'Seen only by coordinators and the organization that claims the need. Erased ' + board.keep_days + ' days after it is handled.' }),
-        field('Name', 'c_name', { maxLength: 120, autocomplete: 'off' }),
-        el('div', { className: 'mc-row' }, [field('Phone', 'c_phone', { type: 'tel', maxLength: 40, autocomplete: 'off' }), field('Email', 'c_email', { type: 'email', maxLength: 200, autocomplete: 'off' })]),
-        field('Address', 'c_address', { maxLength: 250, autocomplete: 'off' }),
-        field('Reported by', 'source', { maxLength: 200, autocomplete: 'off' }, 'For example, the county emergency operations center.'),
-        tick('consent', 'The family agreed that we may share these details with the organization that helps them.'),
+      put('Summary', 'summary', { required: true, maxLength: 200 }, 'Shown to members. The public sees it too when the need is for 5 or more households. No names, addresses or phone numbers.', v.summary),
+      el('div', { className: 'mc-row' }, [
+        put('Town or neighborhood', 'area', { maxLength: 120 }, 'Shown to the public only for 5 or more households.', v.town),
+        put('County', 'county', { required: true, maxLength: 80 }, 'Shown to the public.', v.county),
       ]),
-      el('button', { type: 'submit', className: 'btn btn-primary', text: 'Add to the board' }),
+      el('div', { className: 'mc-row' }, [put('Households', 'households', { type: 'number', min: 0, max: 99999 }, '', v.households), put('People', 'people', { type: 'number', min: 0, max: 99999 }, '', v.people)]),
+      box('urgent', 'Urgent', v.urgent),
+      put('Details for member organizations', 'details', { tag: 'textarea', rows: 3, maxLength: 2000 }, 'Every signed-in member can read this. Leave out names and contact details.', v.details),
+      el('fieldset', { className: 'choices need-private' }, [
+        el('legend', { text: 'Agency contact' }),
+        el('p', { className: 'help', text: madeUp + 'Who the helping organization calls first, such as a caseworker or the county emergency operations center. They see this when they claim the need.' }),
+        put('Agency or organization', 'agency_org', { required: !org, disabled: Boolean(org), maxLength: 160, autocomplete: 'off' }, org ? 'Ask a coordinator to change this.' : 'People the members list shows at this organization can edit this need.', a.org),
+        put('Name', 'a_name', { maxLength: 120, autocomplete: 'off' }, '', a.name),
+        el('div', { className: 'mc-row' }, [put('Phone', 'a_phone', { type: 'tel', maxLength: 40, autocomplete: 'off' }, '', a.phone), put('Email', 'a_email', { type: 'email', maxLength: 200, autocomplete: 'off' }, '', a.email)]),
+        el('p', { className: 'help', text: 'A phone number or an email is needed.' }),
+      ]),
+      el('details', { className: 'need-family', open: Boolean(v.contact) }, [
+        el('summary', { text: 'Family contact (optional, private)' }),
+        el('fieldset', { className: 'choices need-private' }, [
+          el('legend', { text: 'Family contact' }),
+          el('p', { className: 'help', text: madeUp + 'Leave this empty if the agency can put people in touch. It is never public, and is erased ' + board.keep_days + ' days after the need is handled.' }),
+          put('Name', 'c_name', { maxLength: 120, autocomplete: 'off' }, '', c.name),
+          el('div', { className: 'mc-row' }, [put('Phone', 'c_phone', { type: 'tel', maxLength: 40, autocomplete: 'off' }, '', c.phone), put('Email', 'c_email', { type: 'email', maxLength: 200, autocomplete: 'off' }, '', c.email)]),
+          put('Address', 'c_address', { maxLength: 250, autocomplete: 'off' }, '', c.address),
+          box('consent', 'The family agreed that we may share these details with the organization that helps them.', v.contact),
+          box('share_wide', 'The family also agreed that, in a fast-moving disaster, every signed-in member organization may see them.', v.share_wide),
+        ]),
+      ]),
+      el('div', { className: 'btn-row' }, [
+        el('button', { type: 'submit', className: 'btn btn-primary', text: n ? 'Save changes' : 'Add to the board' }),
+        n && button('Cancel', 'btn-ghost-dark', function () { editing = 0; say(''); drawList(); }),
+      ]),
     ]);
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var f = new FormData(form), g = function (k) { return f.get(k) || ''; };
-      send({
-        action: 'add', incident: g('incident'), kinds: f.getAll('kinds'), summary: g('summary'), area: g('area'), households: g('households'), people: g('people'),
-        urgent: f.has('urgent'), details: g('details'), source: g('source'), consent: f.has('consent'),
+      var body = {
+        action: n ? 'edit' : 'add', summary: g('summary'), area: g('area'), county: g('county'), households: g('households'), people: g('people'),
+        urgent: f.has('urgent'), details: g('details'), consent: f.has('consent'), share_wide: f.has('share_wide'),
+        agency: { org: g('agency_org'), name: g('a_name'), phone: g('a_phone'), email: g('a_email') },
         contact: { name: g('c_name'), phone: g('c_phone'), email: g('c_email'), address: g('c_address') },
-      }, function () { view = 'open'; kindFilter = ''; say('Added to the board.'); });
+      };
+      if (n) { body.id = n.id; body.updated = n.updated; } else { body.incident = g('incident'); body.kinds = f.getAll('kinds'); }
+      send(body, function () {
+        if (n) { editing = 0; say('Saved.'); } else { view = 'open'; kindFilter = ''; say('Added to the board.'); }
+      });
     });
-    return el('details', { className: 'need-add' }, [el('summary', { text: 'Add a need' }), form]);
+    return form;
+  }
+  function addForm() { return el('details', { className: 'need-add' }, [el('summary', { text: 'Add a need' }), needForm()]); }
+
+  // Coordinators: who sees contacts, one setting for each incident.
+  function levelLabel(id) { return (board.levels.filter(function (l) { return l.id === id; })[0] || {}).label; }
+  function privacyForm() {
+    return el('details', { className: 'need-add need-privacy' }, [
+      el('summary', { text: 'Who can see contacts: ' + board.incidents.map(function (i) { return levelLabel(board.privacy[i.id].level) + (board.incidents.length > 1 ? ' (' + i.name + ')' : ''); }).join(', ') }),
+    ].concat(board.incidents.map(function (i) {
+      var now = board.privacy[i.id], why = el('input', { id: 'why-' + i.id, name: 'why', required: true, maxLength: 300, autocomplete: 'off' });
+      var form = el('form', { className: 'mc-form site-form need-form' }, [
+        el('fieldset', { className: 'choices' }, [el('legend', { text: i.name })].concat(board.levels.map(function (l) {
+          return el('label', { className: 'choice' }, [el('input', { type: 'radio', name: 'level', value: l.id, checked: l.id === now.level }), el('span', {}, [el('b', { text: l.label + '. ' }), l.text])]);
+        }))),
+        now.at && el('p', { className: 'help', text: 'Set by ' + now.who + ', ' + day(now.at) + ': ' + now.why + (now.until ? ' Ends ' + day(now.until) + '.' : '') }),
+        el('div', { className: 'need-field' }, [el('label', { htmlFor: why.id, text: 'Reason for the change' }), why]),
+        el('p', { className: 'help', text: 'No level makes a contact public. Going back to a tighter level can’t undo what people have already seen.' }),
+        el('button', { type: 'submit', className: 'btn btn-primary', text: 'Change the level' }),
+      ]);
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var f = new FormData(form);
+        send({ action: 'privacy', incident: i.id, level: f.get('level'), why: f.get('why') }, function () { say('Changed to ' + levelLabel(board.privacy[i.id].level) + '.'); });
+      });
+      return form;
+    })));
   }
 
-  var TABS = [['open', 'Open'], ['mine', 'Ours'], ['claimed', 'Claimed'], ['closed', 'Handled']];
-  var EMPTY = { open: 'No open needs.', mine: 'Your organization has no claimed needs right now.', claimed: 'Nothing is claimed right now.', closed: 'Nothing handled yet.' };
+  var TABS = [['ours', 'Reported by us'], ['open', 'Open'], ['mine', 'Claimed by us'], ['claimed', 'All claimed'], ['closed', 'Handled']];
+  var EMPTY = { ours: 'Nothing here.', open: 'No open needs.', mine: 'Your organization has no claimed needs right now.', claimed: 'Nothing is claimed right now.', closed: 'Nothing handled yet.' };
   function inView(n, v) {
-    return v === 'mine' ? n.mine && n.status === 'claimed' : v === 'closed' ? n.status === 'handled' || n.status === 'withdrawn' : n.status === v;
+    return v === 'ours' ? n.ours && (n.status === 'open' || n.status === 'claimed') : v === 'mine' ? n.mine && n.status === 'claimed' : v === 'closed' ? n.status === 'handled' || n.status === 'withdrawn' : n.status === v;
   }
   var list = el('ul', { className: 'needs-list' });
   function drawList() {
-    var shown = board.needs.filter(function (n) { return inView(n, view) && (!kindFilter || n.kind === kindFilter); });
-    list.replaceChildren.apply(list, shown.length ? shown.map(card) : [el('li', { className: 'muted', text: kindFilter ? 'None of this kind here.' : EMPTY[view] })]);
+    var rows = board.needs.filter(function (n) { return inView(n, view) && (!kindFilter || n.kind === kindFilter); });
+    list.replaceChildren.apply(list, rows.length ? rows.map(card) : [el('li', { className: 'muted', text: kindFilter ? 'None of this kind here.' : EMPTY[view] })]);
   }
   function draw() {
-    var kids = [];
+    var kids = [], reporter = board.needs.some(function (n) { return n.ours; });
+    if (!view || (view === 'ours' && !reporter)) view = reporter && !board.me.coordinator ? 'ours' : 'open';
     if (board.mode === 'exercise') kids.push(el('p', { className: 'ex-banner' }, [el('b', { text: 'EXERCISE' }), ' Every family here is made up. Please don’t enter real people.']));
-    kids.push(el('p', { className: 'muted', text: board.me.coordinator ? 'You are a coordinator: you can add needs and see every contact.' : 'You are here for ' + (board.me.org || board.me.name) + '. Claim a need to see the family’s contact details.' }));
-    if (board.me.coordinator && board.incidents.length) kids.push(addForm());
+    kids.push(el('p', { className: 'muted', text: board.me.coordinator ? 'You are a coordinator: you can add and change needs, and see every contact.' : 'You are here for ' + (board.me.org || board.me.name) + '. ' + (reporter ? 'You can change the needs you reported, and see who claimed them.' : 'Claim a need to see whom to contact.') }));
+    board.incidents.forEach(function (i) {
+      var p = board.privacy[i.id];
+      if (p.level === 'open') kids.push(el('p', { className: 'ex-banner' }, [el('b', { text: 'Open sharing' }), ' Until ' + day(p.until) + ', signed-in members see the contacts for ' + i.name + ' that may be shared.']));
+    });
+    if (board.me.coordinator && board.incidents.length) kids.push(addForm(), privacyForm());
     var tabs = el('div', { className: 'needs-tabs', role: 'group', 'aria-label': 'Show' });
     TABS.forEach(function (t) {
+      if (t[0] === 'ours' && !reporter) return;
       var total = board.needs.filter(function (n) { return inView(n, t[0]); }).length;
       var b = button(t[1] + ' (' + total + ')', '', function () {
         view = t[0];
@@ -200,7 +289,7 @@
   // Other people's changes show by themselves, but never while someone is typing.
   function typing() {
     var a = document.activeElement;
-    return busy || Boolean(app.querySelector('.need-add[open]')) || (app.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) ||
+    return busy || Boolean(app.querySelector('.need-add[open], .need-editing')) || (app.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) ||
       Array.prototype.some.call(app.querySelectorAll('.need-claim input'), function (i) { return i.value; });
   }
   function load(always) {
@@ -213,6 +302,8 @@
         draw();
       });
   }
+  // For a page that changes who is looking (the sample page on new.voad.net).
+  app.addEventListener('needs:reload', function () { view = ''; kindFilter = ''; editing = 0; shown = {}; say(''); load(true); });
   load(true).catch(function () { app.replaceChildren(el('p', { className: 'needs-status', role: 'status', text: 'The needs board is not available just now. Please reload the page to try again.' })); });
   setInterval(function () { if (!document.hidden && board && !typing()) load().catch(function () {}); }, 30000);
 })();

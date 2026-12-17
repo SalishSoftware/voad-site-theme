@@ -15,7 +15,7 @@ const incidents = [
   { id: 'real-flood', name: 'Real flood', status: 'active', exercise: false },
   { id: 'old-practice', name: 'Old practice', status: 'closed', exercise: true },
 ];
-const sample = { incident: 'practice-fire', kinds: ['housing', 'cleanup'], summary: 'Two families need a place', area: 'Carson', households: 2, details: 'Near the school', contact: { name: 'Pat Example', phone: '509-555-0142', email: 'pat@example.com' }, source: 'County EOC' };
+const sample = { incident: 'practice-fire', kinds: ['housing', 'cleanup'], summary: 'Six families need a place', area: 'Carson', county: 'Skamania County', households: 6, agency: { org: 'County EOC', name: 'Dee Desk', phone: '509-555-0111', email: 'desk@example.com' }, details: 'Near the school', contact: { name: 'Pat Example', phone: '509-555-0142', email: 'pat@example.com' } };
 let env, sent, waiting;
 beforeEach(() => {
   sent = [];
@@ -29,6 +29,7 @@ beforeEach(() => {
       { name: 'Ana', email: 'ana@example.com', org: 'Helping Hands' },
       { name: 'Abe', email: 'abe@example.com', org: 'helping hands.' },
       { name: 'Bo', email: 'bo@example.com', org: 'Other Org' },
+      { name: 'Eve', email: 'eve@example.com', org: 'County EOC' },
       { name: 'No Org 1', email: 'n1@example.com' },
       { name: 'No Org 2', email: 'n2@example.com' },
       { name: 'Lapsed', email: 'old@example.com', org: 'Helping Hands', needs: true, until: '2020-01-01' },
@@ -63,6 +64,7 @@ async function call(path, { as, kind, body, origin = SITE, method } = {}) {
 }
 const BOARD = '/api/members/needs';
 const board = (as, body, more) => call(BOARD, { as, body, ...more });
+const agencyIn = (text) => /Dee Desk|555-0111|desk@example\.com/.test(text);
 const contactIn = (text) => /Pat Example|555-0142|pat@example\.com/.test(text);
 
 test('signed-out, tampered and lapsed visitors get nothing', async () => {
@@ -88,13 +90,13 @@ test('samples load, one need per kind of help', async () => {
   assert.match(headers.get('Cache-Control'), /no-store/);
 });
 
-test('the public list has no details, contact, source or organization', async () => {
+test('the public list has no details, contact or organization', async () => {
   const id = (await board('ana@example.com')).data.needs[0].id;
   await board('ana@example.com', { action: 'claim', id });
   const { data, text } = await call('/api/needs');
   assert.equal(data.needs.length, 3);
   assert.deepEqual(Object.keys(data.needs[0]).sort(), ['area', 'households', 'incident', 'kind', 'kind_label', 'people', 'status', 'summary', 'urgent']);
-  assert.ok(!contactIn(text) && !/Near the school|County EOC|Helping Hands|ana@/.test(text));
+  assert.ok(!contactIn(text) && !agencyIn(text) && !/Near the school|County EOC|Helping Hands|ana@/.test(text));
 });
 
 test('a contact shows only to coordinators and the organization holding the claim', async () => {
@@ -130,11 +132,13 @@ test('one claim wins, and others cannot release or finish it', async () => {
 
 test('only coordinators add, withdraw and reset; only from this site', async () => {
   const add = { action: 'add', ...sample, consent: true };
-  for (const body of [add, { action: 'reset' }, { action: 'withdraw', id: 1 }]) assert.equal((await board('ana@example.com', body)).status, 403);
+  for (const body of [add, { action: 'reset' }]) assert.equal((await board('ana@example.com', body)).status, 403);
   assert.equal((await board('chris@example.com', add, { origin: 'https://evil.example' })).status, 403);
   assert.equal((await board('chris@example.com', add, { origin: null })).status, 403);
   assert.equal((await board('chris@example.com', add)).data.needs.length, 2, 'an empty board gets no samples once something is added');
-  assert.equal((await board('chris@example.com', { action: 'reset' })).data.needs.length, 3);
+  const { data } = await board('chris@example.com', { action: 'reset' });
+  assert.equal(data.needs.length, 3);
+  assert.equal((await board('ana@example.com', { action: 'withdraw', id: data.needs[0].id })).status, 403);
 });
 
 test('an exercise board refuses real incidents, phones and emails, and contacts without consent', async () => {
@@ -146,6 +150,10 @@ test('an exercise board refuses real incidents, phones and emails, and contacts 
   assert.match((await add({ consent: false })).data.message, /agreed/);
   assert.equal((await add({ contact: {}, consent: false })).status, 200);
   assert.equal((await add({ kinds: ['nonsense'] })).status, 400);
+  assert.match((await add({ agency: { org: 'County EOC', phone: '206-463-1234' } })).data.message, /made-up phone/);
+  assert.match((await add({ agency: { org: 'County EOC' } })).data.message, /phone number or email/);
+  assert.match((await add({ agency: {} })).data.message, /reported/);
+  assert.match((await add({ county: '' })).data.message, /county/);
 });
 
 test('live mode takes real incidents, keeps exercise needs out, has no samples or reset', async () => {
@@ -186,4 +194,103 @@ test('contacts are erased 30 days after a need is handled', async () => {
   env.FORMS_DB.sql.prepare('UPDATE needs SET closed_at = ? WHERE id = ?').run(new Date(Date.now() - 31 * 86400_000).toISOString(), id);
   await board('ana@example.com');
   assert.equal(stored(), null);
+});
+
+const find = (r, id) => r.data.needs.find((n) => n.id === id);
+const setLevel = (level, more) => board('chris@example.com', { action: 'privacy', incident: 'practice-fire', level, why: 'Testing', ...more });
+
+test('a small need shows the public only the kind of help and the county', async () => {
+  await board('chris@example.com', { action: 'add', ...sample, kinds: ['housing'], summary: 'Older couple lost their home', households: 1, people: 2, consent: true });
+  await board('chris@example.com', { action: 'add', ...sample, kinds: ['donations'], summary: 'Size not known', households: 0, people: 0, consent: true });
+  await board('chris@example.com', { action: 'add', ...sample, kinds: ['feeding'], summary: 'Meals at the shelter', households: 0, people: 140, consent: true });
+  const { data, text } = await call('/api/needs');
+  assert.ok(!/Older couple|Size not known/.test(text));
+  for (const n of data.needs.filter((x) => x.kind !== 'feeding')) assert.deepEqual([n.summary, n.area, n.households, n.people], ['', 'Skamania County', 0, 0]);
+  assert.equal(data.needs.find((n) => n.kind === 'feeding').area, 'Carson, Skamania County');
+  assert.match((await board('bo@example.com')).text, /Older couple/, 'members see it');
+});
+
+test('the agency contact goes to the claiming organization, not to other members', async () => {
+  const id = (await board('ana@example.com')).data.needs[0].id;
+  assert.ok(!agencyIn((await board('ana@example.com')).text));
+  assert.equal(find(await board('ana@example.com', { action: 'claim', id }), id).agency.name, 'Dee Desk');
+  assert.ok(!agencyIn((await board('bo@example.com')).text));
+});
+
+test('the agency that reported a need sees and edits it, and nobody else does', async () => {
+  const first = await board('eve@example.com');
+  const n = first.data.needs[0];
+  assert.ok(n.ours && n.contact.name === 'Pat Example' && first.data.me.coordinator === false);
+  const edit = { action: 'edit', id: n.id, updated: n.updated, ...sample, summary: 'Seven families now', households: 7, consent: true };
+  assert.equal((await board('ana@example.com', edit)).status, 403);
+  await board('ana@example.com', { action: 'claim', id: n.id });
+  assert.equal((await board('ana@example.com', edit)).status, 403, 'nor the organization holding the claim');
+  assert.equal((await board('eve@example.com', edit)).status, 409, 'the claim changed it since the form was opened');
+  const now = find(await board('eve@example.com'), n.id);
+  assert.equal(now.claimed_org, 'Helping Hands');
+  sent.length = 0;
+  const saved = await board('eve@example.com', { ...edit, updated: now.updated, agency: { ...sample.agency, org: 'Other Org', name: 'New Desk' } });
+  const after = find(saved, n.id);
+  assert.deepEqual([after.summary, after.households, after.agency.name, after.agency.org], ['Seven families now', 7, 'New Desk', 'County EOC'], 'an agency cannot hand its need to another organization');
+  assert.deepEqual([...sent[0].to].sort(), ['ana@example.com', 'chris@example.com']);
+  assert.ok(!contactIn(JSON.stringify(sent)) && !/New Desk/.test(JSON.stringify(sent)));
+  const note = env.FORMS_DB.sql.prepare("SELECT note FROM needs_log WHERE action = 'edit'").get().note;
+  assert.equal(note, 'Changed: summary, households, agency contact');
+  assert.match((await board('eve@example.com', { ...edit, updated: after.updated, consent: false })).data.message, /agreed/);
+  assert.equal((await board('eve@example.com', { action: 'approve', id: n.id })).status, 403);
+  assert.equal((await board('eve@example.com', { action: 'privacy', incident: 'practice-fire', level: 'open', why: 'x' })).status, 403);
+  assert.equal((await board('eve@example.com', { action: 'withdraw', id: n.id })).status, 200);
+  assert.equal((await board('eve@example.com', { ...edit, updated: find(await board('eve@example.com'), n.id).updated })).status, 409, 'a closed need cannot be edited');
+});
+
+test('tight: the family contact waits for a coordinator, and a new claim waits again', async () => {
+  assert.equal((await setLevel('tight')).data.privacy['practice-fire'].level, 'tight');
+  const id = (await board('ana@example.com')).data.needs[0].id;
+  const claimed = await board('ana@example.com', { action: 'claim', id });
+  assert.ok(agencyIn(claimed.text) && !contactIn(claimed.text) && find(claimed, id).waiting);
+  assert.match(sent[0].text, /waiting for a coordinator/);
+  assert.equal((await board('ana@example.com', { action: 'approve', id })).status, 403);
+  await board('chris@example.com', { action: 'approve', id });
+  assert.deepEqual(sent[1].to, ['ana@example.com']);
+  assert.ok(contactIn((await board('ana@example.com')).text));
+  assert.ok(!contactIn((await board('bo@example.com')).text));
+  await board('ana@example.com', { action: 'release', id });
+  assert.ok(!contactIn((await board('bo@example.com', { action: 'claim', id })).text));
+});
+
+test('open: agency contacts for members, families only if they agreed, and it ends by itself', async () => {
+  await board('chris@example.com', { action: 'add', ...sample, kinds: ['housing'], consent: true });
+  assert.equal((await setLevel('open', { why: ' ' })).status, 400, 'a reason is needed');
+  await setLevel('tight');
+  const { until } = (await setLevel('open')).data.privacy['practice-fire'];
+  assert.ok(Math.abs(Date.parse(until) - Date.now() - 72 * 3600_000) < 60_000);
+  await setLevel('open'); // again: still goes back to tight afterwards
+  let r = await board('bo@example.com');
+  assert.ok(agencyIn(r.text) && !contactIn(r.text));
+  assert.equal(r.data.privacy['practice-fire'].why, undefined, 'the reason is for coordinators');
+  const web = await board('web@example.com', undefined, { kind: 'editor' });
+  await board('chris@example.com', { action: 'add', ...sample, kinds: ['cleanup'], consent: true, share_wide: true });
+  assert.ok(contactIn((await board('bo@example.com')).text));
+  assert.ok(!agencyIn(web.text) && !contactIn((await board('web@example.com', undefined, { kind: 'editor' })).text), 'a site editor who is not a member sees neither');
+  const pub = (await call('/api/needs')).text;
+  assert.ok(!contactIn(pub) && !agencyIn(pub));
+  env.FORMS_DB.sql.prepare('UPDATE needs_privacy SET until = ?').run(new Date(Date.now() - 1000).toISOString());
+  r = await board('bo@example.com');
+  assert.ok(!agencyIn(r.text) && !contactIn(r.text));
+  assert.equal(r.data.privacy['practice-fire'].level, 'tight');
+  assert.equal(env.FORMS_DB.sql.prepare("SELECT count(*) AS n FROM needs_log WHERE action = 'privacy'").get().n, 3);
+});
+
+test('a board from before 0.32.0 keeps its needs', async () => {
+  env.FORMS_DB.sql.exec(`CREATE TABLE needs (id INTEGER PRIMARY KEY AUTOINCREMENT, exercise INTEGER NOT NULL, incident TEXT NOT NULL, kind TEXT NOT NULL,
+    summary TEXT NOT NULL, area TEXT NOT NULL, households INTEGER NOT NULL DEFAULT 0, people INTEGER NOT NULL DEFAULT 0, urgent INTEGER NOT NULL DEFAULT 0,
+    details TEXT, contact TEXT, source TEXT, status TEXT NOT NULL DEFAULT 'open', claimed_org TEXT, claimed_name TEXT, claimed_email TEXT, claimed_at TEXT,
+    claim_note TEXT, closed_at TEXT, created TEXT NOT NULL, created_by TEXT, updated TEXT NOT NULL);
+    INSERT INTO needs (exercise, incident, kind, summary, area, households, contact, source, created, updated)
+    VALUES (1, 'practice-fire', 'housing', 'One family', 'Carson, Skamania County', 1, '{"name":"Pat Example"}', 'County EOC', '2026-12-16', '2026-12-16')`);
+  assert.equal((await call('/api/needs')).data.needs[0].area, 'Skamania County');
+  const r = await board('eve@example.com');
+  assert.equal(r.data.needs.length, 1);
+  assert.ok(r.data.needs[0].ours && contactIn(r.text));
+  assert.ok(!contactIn((await board('ana@example.com')).text));
 });

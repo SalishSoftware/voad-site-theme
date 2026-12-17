@@ -1,5 +1,5 @@
 // Open needs under each incident on the public incidents page, from /api/needs (worker/needs.js): kind of help, summary,
-// area and counts. Never names, contacts or details: the Worker does not send them here. Nothing shows where the board is off.
+// area and counts; for a small need only the kind and the county. Never names, contacts or details: the Worker does not send them here. Nothing shows where the board is off.
 (function () {
   var boxes = document.querySelectorAll('.needs-public');
   if (!boxes.length) return;
@@ -25,7 +25,7 @@
           var ul = el('ul');
           open.forEach(function (n) {
             var li = el('li');
-            li.append(el('b', n.kind_label), ': ' + n.summary + ' (' + [n.area, size(n)].filter(Boolean).join('; ') + ')');
+            li.append(el('b', n.kind_label), (n.summary ? ': ' + n.summary : '') + ' (' + ([n.area, size(n)].filter(Boolean).join('; ') || 'location shared with members') + ')');
             if (n.urgent) li.append(' ', el('span', 'Urgent', 'need-urgent'));
             ul.append(li);
           });

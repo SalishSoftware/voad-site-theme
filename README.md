@@ -386,11 +386,25 @@ A lower role than editor: a **member** signs in with an emailed code (the same f
 A members page (`path: members/needs`, `show: needs_board`) where a coordinator enters what families need after a disaster, member organizations claim a need, and mark it handled or release it. The public incidents page lists the open needs under each incident (`/js/needs-public.js`). Code: `worker/needs.js`; tests: `npm test`.
 
 - **Off unless** `wrangler.jsonc` has the var `NEEDS`, plus `"MEMBERS": "on"` and the `FORMS_DB` D1 binding (tables `needs`, `needs_log`, made on first use).
-- **`"NEEDS": "exercise"`**: practice only. The Worker takes needs only for incidents marked Exercise, and refuses phone numbers other than 555-0100 to 555-0199 and emails other than example.com/.org/.net. `src/data/needs-exercise.json` (`needs`: `incident`, `kinds`, `summary`, `area`, `households`, `people`, `urgent`, `details`, `contact`, `source`) loads when the board is empty, and a coordinator can start over. **`"NEEDS": "live"`**: real needs, only for incidents that are not exercises; exercise needs don't show.
-- **Who sees what:** everyone: kind of help, summary, area, counts, status. Signed-in members: also the details and who claimed it. Only coordinators and the organization holding the claim: the family's contact and who reported it. An organization is matched by its name in the members list, so colleagues share a claim; someone with no organization holds it alone.
+- **`"NEEDS": "exercise"`**: practice only. The Worker takes needs only for incidents marked Exercise, and refuses phone numbers other than 555-0100 to 555-0199 and emails other than example.com/.org/.net. `src/data/needs-exercise.json` (`needs`: `incident`, `kinds`, `summary`, `area`, `households`, `people`, `urgent`, `details`, `county`, `agency`, `contact`, `share_wide`) loads when the board is empty, and a coordinator can start over. **`"NEEDS": "live"`**: real needs, only for incidents that are not exercises; exercise needs don't show.
+- **Who sees what** (rules in `src/lib/needs.mjs`, run by the Worker; changed in 0.32.0):
+
+  | | Sees |
+  |---|---|
+  | Everyone | Kind of help, summary, place, counts, status. Under 5 households (or under 20 people when households are not given, or no counts at all): only the kind of help and the county |
+  | Signed-in members | Also the summary, town, details and who claimed it |
+  | The organization holding the claim | Also the agency's contact, and the family's contact if there is one |
+  | The agency that reported it, and coordinators | Everything. They can also edit it and withdraw it. Contacts stay folded until opened, because their screens are often shared |
+
+  An organization or agency is matched by its name in the members list, so colleagues share a claim or a reported need; someone with no organization holds a claim alone. So that an agency can keep its needs current, add its people under Site tools > Members with exactly the agency name the needs use. They are then signed-in members, and can open the other members' pages too. An agency can't change which agency a need belongs to.
+- **Agency contact** (organization, and a phone or email) is required on every need. **Family contact** is optional.
+- **Privacy level,** one for each incident, set by a coordinator with a reason (tables `needs_privacy`, `needs_log`): *tight* (a coordinator approves each claim before the family's contact shows), *standard* (the default: claiming shows it), *open* (every signed-in member on the members list sees agency contacts, and the contacts of families who agreed to that; after 72 hours it goes back to the level before). No level makes a contact public.
+- An edit is refused if someone changed the need after the form was opened. `needs_log` names the fields changed, never their contents.
+- A database from before 0.32.0 gets the new columns the first time the board is used; "Reported by" becomes the agency. `needs-exercise.json` needs the new fields (`county`, `agency`, optional `share_wide`): samples without them are skipped.
+- **After changing the board:** run `npm run sync:board` in `new-voad-net`, whose sample page https://new.voad.net/needs-board/ uses copies of these scripts and rules.
 - **Coordinators** are ticked in Site tools > Members. Being a site editor or admin is not enough.
 - Each kind of help becomes its own need, so different organizations can each take one. A contact can be saved only with the family's agreement ticked, and is erased 30 days after the need is handled or withdrawn (at the next visit to the board).
-- Claim, release and handled email the coordinators (never with the contact). `NEEDS_NOTIFY_TO` sends those to another address instead, while trying it out. `needs_log` keeps who did what.
+- Claim, release, handled, edit and withdraw email the coordinators; an edit, approval or withdrawal also emails the person who claimed the need (never with a contact). `NEEDS_NOTIFY_TO` sends those to another address instead, while trying it out. `needs_log` keeps who did what.
 
 ## Search engines and security contact (0.24.0)
 
