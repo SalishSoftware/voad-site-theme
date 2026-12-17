@@ -98,6 +98,7 @@ const signupOpen = /^\/(contact[a-z-]*|news)\/$/.test(here);
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    {internal && <meta name="voad-offline" content="no" />}
     {(!skinned || __VOAD_SKIN__ === 'classic') && <link rel="preload" href={manrope} as="font" type="font/woff2" crossorigin />}
     {(!skinned || __VOAD_SKIN__ === 'classic') && <link rel="preload" href={montserrat} as="font" type="font/woff2" crossorigin />}
     <link rel="preload" href={wave.src} as="image" fetchpriority="high" />
@@ -217,6 +218,7 @@ const signupOpen = /^\/(contact[a-z-]*|news)\/$/.test(here);
     {__VOAD_WORKER__ && <script is:inline src="/js/activation.js" defer></script>}
     <script is:inline src="/js/theme-toggle.js" defer></script>
     <script is:inline src="/js/to-top.js" defer></script>
+    {__VOAD_OFFLINE__ && import.meta.env.PROD && <script is:inline src="/js/offline.js" defer></script>}
     {edit?.length ? <script is:inline src="/js/edit-page.js" data-edit={JSON.stringify(edit)} defer></script> : null}
   </body>
 </html>

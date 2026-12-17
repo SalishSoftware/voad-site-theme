@@ -151,7 +151,7 @@ for (const box of document.querySelectorAll('.live-feed')) {
       tell(box.dataset.feed, { ok: false });
       status.textContent = good
         ? `Could not be refreshed just now; this is from ${clock(good)}.`
-        : 'This list could not be loaded just now, so we can’t say whether there are any. See the source below.';
+        : navigator.onLine ? 'This list could not be loaded just now, so we can’t say whether there are any. See the source below.' : 'You’re offline, so this list can’t be loaded, and we can’t say whether there are any.';
     }
   };
   load();

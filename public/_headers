@@ -46,6 +46,10 @@
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
 
+# The offline copies' service worker (ROADMAP 1.29): browsers must always fetch it fresh, so turning it off reaches every device.
+/sw.js
+  Cache-Control: no-cache
+
 # Site check results, read by the editor page and the build-alert workflow.
 /build-checks.json
   Cache-Control: no-cache

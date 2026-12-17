@@ -46,6 +46,10 @@ p, ul, ol, dl { margin: 0 0 1.1em; }
 .activation-banner.activated { background: #b71c1c; color: #fff; }
 .activation-banner a { color: inherit; font-weight: 700; text-decoration: underline; }
 .activation-banner b { text-transform: uppercase; letter-spacing: .04em; }
+.offline-bar { background: #3a3a3a; color: #fff; padding: .55rem 0; font-size: .95rem; line-height: 1.4; }
+.offline-bar a { color: #ffd27a; font-weight: 700; text-decoration: underline; }
+.activation-banner.unknown { background: #eceff1; color: #1a1a1a; border-bottom: 3px solid #78909c; }
+.activation-banner .as-of { font-size: .9rem; opacity: .9; }
 .alert-bar { background: var(--navy); color: #fff; font-size: .95rem; padding: .55rem 0; }
 .alert-bar a { color: #ffd27a; font-weight: 600; }
 .alert-bar a:hover { color: #fff; }

@@ -18,6 +18,8 @@ declare const __VOAD_LEVEL__: string;
 declare const __VOAD_MEMBERS__: boolean;
 /** The site runs the Worker, so /api/* answers (false: static files only, as on the state previews). */
 declare const __VOAD_WORKER__: boolean;
+/** Offline copies (voad({ offline }), ROADMAP 1.29): public/js/offline.js starts the service worker. */
+declare const __VOAD_OFFLINE__: boolean;
 declare module 'virtual:voad-skin';
 /** National VOAD's shared pages for this site (tools/national.mjs), or null when the site doesn't show them. */
 declare const __VOAD_NATIONAL__: null | {

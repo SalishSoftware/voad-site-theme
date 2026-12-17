@@ -1,8 +1,10 @@
 {
   "name": "%%SITE_NAME%%",
   "short_name": "%%SITE_NAME%%",
+  "id": "/",
   "start_url": "/",
-  "display": "browser",
+  "scope": "/",
+  "display": "%%PWA_DISPLAY%%",
   "background_color": "#ffffff",
   "theme_color": "#263376",
   "icons": [

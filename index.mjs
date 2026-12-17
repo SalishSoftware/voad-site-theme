@@ -83,9 +83,22 @@ function listFiles(dir, base = dir) {
  * @param {'classic'|'civic'|'beacon'|'neighbor'} [o.skin] The look (docs/skins.md) until someone picks one in the editor (Site Settings > Design), which wins. Default 'classic', the original. Env VOAD_SKIN overrides both, to try a skin.
  * @param {string} [o.state] Two-letter state or territory code (e.g. 'WA'), for the live National Weather Service alerts on the
  *   incidents page and the counties an incident can name. Default: the <st> of an <st>.voad.net address. None (National, most regional sites): no alerts.
+ * @param {boolean|{pages?: string[]}} [o.offline] Offline copies (ROADMAP 1.29): a service worker keeps the public pages a visitor opened,
+ *   plus the home page, incidents, local groups and contact page, for when the network is down. Members area and Site tools are never kept.
+ *   { pages } adds more pages to keep from the start. Off by default; turning it off again ships /sw.js that removes itself and its copies.
  * @param {'national'|'state'|'regional'} [o.level] Whose site this is: 'national' (National VOAD), 'state' (default), 'regional' (county VOADs, COADs,
  *   long-term recovery groups: lighter and simpler; 'local' also works). Env VOAD_LEVEL overrides it.
  */
+/** Pages kept for offline use from the start, when they exist: home, incidents, local groups, contact (ROADMAP 1.29). */
+export const OFFLINE_CORE = ['/', '/incidents/', '/situational-awareness/', '/current-situation/', '/get-help/', '/coads/', '/local-groups/', '/local-voads/', '/contact-us/', '/contact/'];
+
+/** The core pages this build has (out: the built site's folder), plus the site's own extra ones. */
+export function offlineCore(out, offline) {
+  const extra = typeof offline === 'object' && Array.isArray(offline.pages) ? offline.pages : [];
+  const paths = [...new Set([...OFFLINE_CORE, ...extra].map((p) => `/${String(p).replace(/^\/+|\/+$/g, '')}/`.replace('//', '/')))];
+  return paths.filter((p) => !/^\/(admin|members|internal|api)(\/|$)/.test(p) && existsSync(join(out, p, 'index.html')));
+}
+
 /** Is the members area on? "MEMBERS": "on" in wrangler.jsonc. Also stops a build that would lose or expose a list kept the old way (before 0.26.0). */
 export function membersSwitch(root) {
   const path = join(root, 'wrangler.jsonc');
@@ -132,6 +145,7 @@ export default function voad(o) {
   let look = resolveSkin(o); // again once the site's folder is known: the design can be chosen in the editor
   if (o.proposed && !(URL.canParse(o.proposed.url) && o.proposed.name)) throw new Error('voad(): proposed needs url and name');
   let legal = {};
+  let offlinePages = ['/'];
   let root, site, pages = {}, national = { pages: [] }, membersOn = false, openAdmin = false;
 
   const counties = () => countiesOf(stateCode(o.state, site));
@@ -140,6 +154,9 @@ export default function voad(o) {
     WORKER: o.worker,
     DASH: o.account ? `https://dash.cloudflare.com/${o.account}` : 'https://dash.cloudflare.com/?to=/:account',
     SITE_NAME: o.name,
+    // public/sw.js: on or off (off removes itself from visitors' devices), and the pages kept from the start.
+    OFFLINE_CONFIG: JSON.stringify({ on: Boolean(o.offline), name: o.name, core: offlinePages, build: new Date().toISOString() }),
+    PWA_DISPLAY: o.offline ? 'standalone' : 'browser',
     BASE_URL: site,
     HOST: new URL(site).host,
     FORM_HOSTS: (o.formHosts ?? []).map((h) => ` https://${h}`).join(''),
@@ -262,7 +279,7 @@ export default function voad(o) {
             // Keep scripts in files so the Content-Security-Policy can stay script-src 'self'.
             build: { assetsInlineLimit: 0 },
             ssr: { noExternal: ['@voad/site-theme'] },
-            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_LIVE__: JSON.stringify(Boolean(o.live) || !preview), __VOAD_CREDIT__: JSON.stringify(o.credit !== false), __VOAD_PROPOSED__: JSON.stringify(o.proposed ?? null), __VOAD_LEGAL__: JSON.stringify({ privacy: legal.privacy, accessibility: legal.accessibility }), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name), __VOAD_STATE__: JSON.stringify(stateCode(o.state, site)), __VOAD_MEMBERS__: JSON.stringify(membersOn), __VOAD_WORKER__: JSON.stringify(runsWorker(root)), __VOAD_SIGNIN__: JSON.stringify(signInAddress(root, membersOn, o.editor)), __VOAD_NEEDS__: JSON.stringify(needsSwitch(root)),
+            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_LIVE__: JSON.stringify(Boolean(o.live) || !preview), __VOAD_CREDIT__: JSON.stringify(o.credit !== false), __VOAD_PROPOSED__: JSON.stringify(o.proposed ?? null), __VOAD_LEGAL__: JSON.stringify({ privacy: legal.privacy, accessibility: legal.accessibility }), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name), __VOAD_STATE__: JSON.stringify(stateCode(o.state, site)), __VOAD_MEMBERS__: JSON.stringify(membersOn), __VOAD_WORKER__: JSON.stringify(runsWorker(root)), __VOAD_SIGNIN__: JSON.stringify(signInAddress(root, membersOn, o.editor)), __VOAD_NEEDS__: JSON.stringify(needsSwitch(root)), __VOAD_OFFLINE__: JSON.stringify(Boolean(o.offline)),
               __VOAD_NATIONAL__: JSON.stringify(national.source ? { ...national.meta, date: national.source.date, pages: national.pages } : null) },
           },
         });
@@ -300,6 +317,7 @@ export default function voad(o) {
         const nationalFiles = copyNationalFiles(root, out, national);
         if (nationalFiles) logger.info(`National pages: ${nationalFiles} files under /${national.meta.base}/files/`);
         // Theme public files, unless the site has its own copy (Astro already copied the site's).
+        if (o.offline) offlinePages = offlineCore(out, o.offline);
         let copied = 0;
         for (const rel of listFiles(THEME_PUBLIC)) {
           const body = themeFile(rel);

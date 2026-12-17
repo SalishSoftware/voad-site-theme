@@ -12,8 +12,10 @@
   function size(n) {
     return [n.households ? n.households + (n.households === 1 ? ' household' : ' households') : '', n.people ? n.people + (n.people === 1 ? ' person' : ' people') : ''].filter(Boolean).join(', ');
   }
+  function when(iso) { return new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+  var saved = null;
   fetch('/api/needs', { headers: { Accept: 'application/json' } })
-    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (r) { saved = r.headers.get('X-Voad-Saved'); return r.ok ? r.json() : null; })
     .then(function (data) {
       if (!data || !data.needs) return;
       boxes.forEach(function (box) {
@@ -21,6 +23,8 @@
         if (!needs.length) return;
         var open = needs.filter(function (n) { return n.status === 'open'; });
         box.append(el('h3', (data.mode === 'exercise' ? 'EXERCISE: ' : '') + open.length + ' open need' + (open.length === 1 ? '' : 's') + ', ' + (needs.length - open.length) + ' claimed'));
+        // A copy kept for offline use (public/sw.js): say how old it is.
+        if (saved) box.append(el('p', 'As of ' + when(saved) + '; may be out of date.', 'as-of'));
         if (open.length) {
           var ul = el('ul');
           open.forEach(function (n) {
@@ -38,5 +42,8 @@
         box.hidden = false;
       });
     })
-    .catch(function () {});
+    .catch(function () {
+      if (navigator.onLine) return;
+      boxes.forEach(function (box) { box.replaceChildren(el('p', 'You’re offline, so open needs can’t be loaded right now.', 'as-of')); box.hidden = false; });
+    });
 })();

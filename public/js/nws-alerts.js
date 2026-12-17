@@ -75,7 +75,7 @@ if (box) {
         : `No active weather alerts. Checked ${when(new Date().toISOString())}.`;
     } catch {
       document.dispatchEvent(new CustomEvent('voad:live', { detail: { source: 'warnings', ok: false } }));
-      status.textContent = 'Weather alerts could not be loaded just now. See the National Weather Service link below.';
+      status.textContent = navigator.onLine ? 'Weather alerts could not be loaded just now. See the National Weather Service link below.' : 'You’re offline, so weather alerts can’t be loaded. Any shown here are not current.';
     }
   }
 
