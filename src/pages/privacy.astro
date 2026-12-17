@@ -10,6 +10,8 @@ const list = Boolean(site.mailchimp?.action);
 // Until the VOAD approves its site (a preview, or a proposal), say so, and send questions to the site's builders.
 const draft = !__VOAD_LIVE__ || __VOAD_PROPOSED__;
 const email = draft ? 'webmaster@voad.net' : site.email;
+// Cloudflare adds its counting script by itself to every voad.net address, with no token in this site's settings.
+const counted = Boolean(__VOAD_ANALYTICS__) || /(^|\.)voad\.net$/.test(Astro.site?.hostname ?? '');
 ---
 <Base title="Privacy" description={`What the ${site.title} website collects, and who to ask about it.`}>
   <div class="container prose">
@@ -27,7 +29,7 @@ const email = draft ? 'webmaster@voad.net' : site.email;
     <h2>Live information, links and embedded content</h2>
     <p>Pages with live disaster information fetch it straight from public sources such as the National Weather Service and FEMA. Some pages link to or include content from other services, such as a Google calendar or a video. Those services see the usual details of a visit (such as your internet address), and their own privacy policies apply.</p>
     <h2>Who hosts it</h2>
-    <p>The site is served by Cloudflare. Like every web host, Cloudflare handles the technical details your browser sends, such as your internet address, to deliver pages and protect the site from attacks.{__VOAD_ANALYTICS__ && ' We count visits with Cloudflare Web Analytics, which uses no cookies and identifies no one.'}</p>
+    <p>The site is served by Cloudflare. Like every web host, Cloudflare handles the technical details your browser sends, such as your internet address, to deliver pages and protect the site from attacks.{counted && ' We count visits with Cloudflare Web Analytics, which uses no cookies and identifies no one.'}</p>
     <h2>Questions</h2>
     <p>Write to {draft ? 'the people building this preview' : site.title}: <span class="protect" data-kind="email" data-k={encodeContact(email)}>{email.replace('@', ' [at] ')}</span></p>
   </div>
