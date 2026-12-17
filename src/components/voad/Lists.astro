@@ -73,7 +73,7 @@ const incidentsBase = show === 'incidents' ? await incidentsPage() : '';
 const openIncidents = allIncidents.filter((i) => i.status !== 'closed');
 const closedIncidents = allIncidents.filter((i) => i.status === 'closed');
 // Crisis Cleanup sends volunteers to organizations, so its card links to this site's member list, when there is one.
-const memberPage = openIncidents.some((i) => i.crisis_cleanup) ? (await getCollection('pages')).find((p) => p.data.show === 'members') : undefined;
+const memberPage = show === 'local_groups' || openIncidents.some((i) => i.crisis_cleanup) ? (await getCollection('pages')).find((p) => p.data.show === 'members') : undefined;
 const memberHref = memberPage ? `/${(memberPage.data.path ?? memberPage.id.replace(/^own\//, '')).replace(/^\/+|\/+$/g, '')}/` : '';
 // Network view (0.15.0): one live page across the state VOADs. The feeds to read, the optional exercise and the states not
 // yet on the platform come from src/data/network.json and src/data/states.json; /js/network.js does the reading in the visitor's browser.
@@ -110,12 +110,8 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
 ---
 {groups.length > 0 && <MemberList groups={groups} />}
 
-{show === 'local_groups' && members.groups?.length > 0 && (
-  <>
-    <h2 class="org-members-heading" id="members">Our member organizations</h2>
-    <p>These statewide and national organizations work across the state, and help wherever they are needed.</p>
-    <MemberList groups={(members.groups as Group[]).map((g, i) => (i ? g : { ...g, heading: '' }))} />
-  </>
+{show === 'local_groups' && memberHref && (
+  <p id="members">Statewide and national organizations, which help wherever they are needed, are listed under <a href={memberHref}>Member organizations</a>.</p>
 )}
 
 {show === 'member_documents' && (memberDocs.length ? <DocList docs={memberDocs} /> : <p>There are no members-only documents yet.</p>)}
