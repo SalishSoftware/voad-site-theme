@@ -53,6 +53,7 @@
   },
   "homepage": "https://github.com/SalishSoftware/voad-site-theme",
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "pixelmatch": "^8.0.0",
     "playwright-core": "^1.66.0",
     "pngjs": "^7.0.0"

@@ -104,7 +104,7 @@ const translateUrl = (c: string) => `https://translate.google.com/translate?sl=e
     {skinned && internal && <div class="members-band" role="note"><div class="container">Members only <span>This page is for members, not the public.</span></div></div>}
     {internal && <div id="member-bar" class="member-bar" hidden><div class="container"><span id="member-who"></span><form method="post" action="/api/members/logout" id="member-out"><button type="submit">Sign out</button></form></div></div>}
     <div id="activation-banner" role="region" aria-label="Disaster status" hidden></div>
-    {alert && <div class="alert-bar"><div class="container" set:html={alert} /></div>}
+    {alert && <div class="alert-bar" role="region" aria-label="Notice"><div class="container" set:html={alert} /></div>}
     <header class="site-header">
       <div class="container header-inner">
         <a class="brand" href="/" aria-label={`${site.title} home`}>

@@ -63,6 +63,7 @@ Code only: no state's content lives in this repository.
 | `npm run test:builds -- --compare v0.26.0` | The same, plus 96 pictures of the main pages (wide and phone, light and dark) compared with that version. Changes are listed and left in `.tmp/pictures`; they are for a person to judge, not a failure |
 | `npm run test:builds -- --site ../wavoad.org` | Builds and tries a real site with the theme as it is now, without touching that site |
 | `node tools/smoke.mjs https://wa.voad.net` | The browser test alone, on live sites. It never sends a form or signs in |
+| `node tools/a11y.mjs https://wavoad.org` | Accessibility of live sites: axe (WCAG 2.2 AA) in light and dark mode on every page the menu and footer link to, and a run through each page with the Tab key. Each quarter, and after a change of look |
 
 GitHub runs the tests on every push (`.github/workflows/test.yml`). To release: wait for green, look at the pictures
 that changed, then raise the version, tag and push the tag. After the sites are published, run the live test of every site
