@@ -4,7 +4,7 @@
   "steps": [
     {
       "title": "Welcome to Site tools",
-      "text": ["This is where you look after the %%SITE_NAME%% website. Visitors don't see these pages.", "The tour takes about two minutes. You can leave at any point and start it again later."]
+      "text": ["This is where you look after the %%SITE_NAME%% website. Visitors can't change anything here.", "The tour takes about two minutes. You can leave at any point and start it again later."]
     },
     {
       "target": "section.edit",

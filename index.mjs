@@ -100,13 +100,23 @@ export function runsWorker(root) {
   return !existsSync(path) || /^[ \t]*"main"\s*:/m.test(readFileSync(path, 'utf8'));
 }
 
+/** Look-only Site tools (worker/look.js): on when wrangler.jsonc has "ADMIN_LOOK": "on", the same switch the Worker reads. */
+export function lookSwitch(root, editor) {
+  const path = join(root, 'wrangler.jsonc');
+  const value = existsSync(path) ? readFileSync(path, 'utf8').match(/^[ \t]*"ADMIN_LOOK"\s*:\s*"([^"]*)"/m)?.[1] : undefined;
+  if (value === undefined) return false;
+  if (value !== 'on') throw new Error('wrangler.jsonc: set "ADMIN_LOOK" to "on", or leave it out.');
+  if (editor !== 'demo') throw new Error('wrangler.jsonc: "ADMIN_LOOK" works only with editor: "demo" so far (README, "Looking around Site tools").');
+  return true;
+}
+
 export default function voad(o) {
   for (const k of ['repo', 'worker', 'name']) if (!o?.[k]) throw new Error(`voad(): "${k}" is required`);
   const preview = o.preview ?? process.env.PREVIEW !== '0';
   let look = resolveSkin(o); // again once the site's folder is known: the design can be chosen in the editor
   if (o.proposed && !(URL.canParse(o.proposed.url) && o.proposed.name)) throw new Error('voad(): proposed needs url and name');
   let legal = {};
-  let root, site, pages = {}, national = { pages: [] }, membersOn = false;
+  let root, site, pages = {}, national = { pages: [] }, membersOn = false, openAdmin = false;
 
   const values = () => ({
     REPO: o.repo,
@@ -121,17 +131,17 @@ export default function voad(o) {
     BACKEND_EXTRA: o.editor === 'email' ? `  api_root: ${site}/api/github\n  graphql_api_root: ${site}/api/github/graphql` : '',
     // Site tools > State sites (D5): only on a site that lists the state VOADs (src/data/states.json, i.e. National's).
     SITE_STATUS_ITEM: existsSync(join(root, 'src/data/states.json'))
-      ? '<li><a href="/admin/site-status/"><b>State sites</b><span>Is each state VOAD\'s own website up? Checked about every 45 minutes; only people who look after this site see it.</span></a></li>'
+      ? '<li><a href="/admin/site-status/"><b>State sites</b><span class="lock">sign-in</span><span>Is each state VOAD\'s own website up? Checked about every 45 minutes; only people who look after this site see it.</span></a></li>'
       : '',
     // Site tools > Members (0.26.0): only with the members area on.
     MEMBERS_ITEM: membersOn
-      ? '<li><a href="/admin/members/"><b>Members</b><span>Who can sign in to the members area and who its directory lists. Add, change or end people, or load a spreadsheet.</span></a></li>'
+      ? '<li><a href="/admin/members/"><b>Members</b><span class="lock">sign-in</span><span>Who can sign in to the members area and who its directory lists. Add, change or end people, or load a spreadsheet.</span></a></li>'
       : '',
     // Site tools > Activation banner: an example link that exists on this site.
     UPDATES_LINK: updatesPage(root) ? `${updatesPage(root).path} or https://...` : 'https://...',
     UPDATES_HELP: updatesPage(root) ? `such as the ${esc(updatesPage(root).title)} page or a situation report` : 'such as a situation report',
     PAPERS_SECTION: o.papers?.length
-      ? `  <section>\n  <h3>Project papers</h3>\n  <ul>\n${o.papers.map((p) => `    <li><a href="${esc(p.path)}"><b>${esc(p.title)}</b><span>${esc(p.blurb ?? '')}</span></a></li>`).join('\n')}\n  </ul>\n  </section>`
+      ? `  <section data-team>\n  <h3>Project papers</h3>\n  <ul>\n${o.papers.map((p) => `    <li><a href="${esc(p.path)}"><b>${esc(p.title)}</b><span>${esc(p.blurb ?? '')}</span></a></li>`).join('\n')}\n  </ul>\n  </section>`
       : '',
     // The editor's page list, from the site's own page files (tools/fixed-pages.mjs).
     ...pages,
@@ -147,10 +157,11 @@ export default function voad(o) {
     // /.well-known/security.txt: good for a little under a year from each publish (the standard's advice).
     SECURITY_EXPIRES: `${new Date(Date.now() + 360 * 86400_000).toISOString().slice(0, 10)}T00:00:00.000Z`,
     SKIN: look.skin,
+    ADMIN_LOOK: openAdmin ? 'on' : '',
     SKIN_OPTIONS: skinOptions(),
     LEVEL: look.level,
     LEVEL_LABEL: LEVELS[look.level],
-    PAPERS_NAV: (o.papers ?? []).filter((p) => p.nav).map((p) => JSON.stringify([p.path, p.nav, p.blurb ?? p.title]) + ',').join('\n    '),
+    PAPERS_NAV: (o.papers ?? []).filter((p) => p.nav).map((p) => JSON.stringify([p.path, p.nav, p.blurb ?? p.title, 'team']) + ',').join('\n    '),
   });
   // %%NAME%% in a theme file becomes the site's value.
   const fill = (text) => skinBlocks(text, look.active)
@@ -200,6 +211,7 @@ export default function voad(o) {
         // The members area (0.16.0) is on only for a site whose wrangler.jsonc has "MEMBERS": "on", the same switch the Worker reads;
         // elsewhere /members/ is an ordinary public page.
         membersOn = membersSwitch(root);
+        openAdmin = lookSwitch(root, o.editor);
         const page = (p) => join(THEME, 'src/pages', p);
         injectRoute({ pattern: '/', entrypoint: page('index.astro') });
         injectRoute({ pattern: '/[...path]', entrypoint: page('[...path].astro') });
@@ -304,7 +316,7 @@ export default function voad(o) {
         } else rmSync(join(out, 'admin/site-status'), { recursive: true, force: true });
         // Site tools > Members: only with the members area on.
         if (!membersOn) rmSync(join(out, 'admin/members'), { recursive: true, force: true });
-        if (o.editor === 'demo') logger.info(`Editor demo (saving off), seeded with ${writeEditorDemo({ root, out, name: o.name })} content files`);
+        if (o.editor === 'demo') logger.info(`Editor demo (saving off), seeded with ${writeEditorDemo({ root, out, name: o.name, open: openAdmin })} content files`);
         // The Worker's EDITORS list comes from the roster; Workers Builds deploys right after this build.
         const editorsSync = syncEditors(root);
         if (editorsSync !== 'none') logger.info(`Roster: EDITORS in wrangler.jsonc ${editorsSync === 'changed' ? 'updated from' : 'matches'} the Leadership list`);

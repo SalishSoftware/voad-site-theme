@@ -283,7 +283,7 @@ const gh = (path, init = {}) => fetch(`https://api.github.com${path}`, {
 // One cached token per repo and kind: 'write' for the editor (contents only), 'read' for the tools page.
 const installTokens = new Map();
 let installation = null;
-async function installationToken(env, repo, kind = 'write') {
+export async function installationToken(env, repo, kind = 'write') {
   const key = `${repo} ${kind}`;
   const cached = installTokens.get(key);
   if (cached && cached.expires - Date.now() > 5 * 60_000) return cached.token;

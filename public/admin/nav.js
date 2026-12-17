@@ -3,6 +3,12 @@
 // styles don't touch it and it doesn't touch theirs. The editor (/admin/edit/) has its own copy of these
 // links in its top bar (public/admin/edit/status-toast.js, which also shows the publishing notices on every admin page).
 (() => {
+  // Look-only Site tools (Worker var ADMIN_LOOK): visitors see these pages too, without what needs a sign-in. The Worker decides who
+  // gets in; this only chooses what to show. voad_editor=1 is the readable note it sets beside a real sign-in.
+  const look = '%%ADMIN_LOOK%%' === 'on';
+  const visitor = look && !/(?:^|; )voad_editor=1(?:;|$)/.test(document.cookie);
+  document.documentElement.classList.toggle('visitor', visitor);
+  if (look && /[?&]signed-in\b/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
   function signOutHere() {
     for (const key of ['sveltia-cms.user', 'decap-cms-user', 'netlify-cms-user']) {
       try { localStorage.removeItem(key); } catch (e) { console.warn('Sign out: could not remove', key, e); }
@@ -23,9 +29,9 @@
     ['/admin/docs/how-it-works/', 'How it goes live', 'Diagram: what happens between pressing Save and the change going live'],
     %%PAPERS_NAV%%
     ['/', 'View site', 'Open the public website'],
-  ];
+  ].filter(([, , , team]) => !(visitor && team));
   // Icons for the pages people check most on GitHub and Cloudflare: [address, hover text, picture].
-  const outside = [
+  const outside = visitor ? [] : [
       [
           "https://github.com/%%REPO%%/commits/main",
           "Recent changes on GitHub: every save, newest first",
@@ -103,13 +109,13 @@
     ${outside.map(([href, tip, svg], i) =>
     `<li${i ? '' : ' class="out1"'}><a class="icon" href="${href}" target="_blank" rel="noopener" title="${tip} (new tab)" aria-label="${tip}">${svg}</a></li>`).join('')}
     ${links.filter(([href]) => href === '/').map(([href, label, tip]) => `<li><a href="${href}" title="${tip}">${label}</a></li>`).join('')}
-    <li><form method="post" action="/admin/logout"><button type="submit" title="Signs you out of these pages and the editor on this browser. Use it on a shared or borrowed computer.">Sign out</button></form></li></ul></nav>`;
+    ${visitor ? `<li><a href="/admin/sign-in?next=${encodeURIComponent(here)}" title="For people who look after this site">Sign in</a></li></ul></nav>` : `<li><form method="post" action="/admin/logout"><button type="submit" title="Signs you out of these pages and the editor on this browser. Use it on a shared or borrowed computer.">Sign out</button></form></li></ul></nav>`}`;
   /* %%SKIN_ONLY%% */
   // With a skin or level on (voad({ skin, level })): a band above the menu says this is the staff workspace, not the public site.
   {
     const band = document.createElement('div');
     band.className = 'sk-band';
-    band.innerHTML = '<b>Site tools</b><span>%%LEVEL_LABEL%% staff only. Visitors do not see these pages.</span>';
+    band.innerHTML = '<b>Site tools</b><span>' + (look ? (visitor ? 'You are looking around as a visitor. Nothing you do here changes the site.' : 'You are signed in. Visitors can look at some of these pages, but not change anything.') : '%%LEVEL_LABEL%% staff only. Visitors do not see these pages.') + '</span>';
     const style = document.createElement('style');
     style.textContent = '.sk-band { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; padding: 6px 16px; background: var(--sk-band-bg, #2b3442); color: var(--sk-band-ink, #fff);'
       + ' border-bottom: 3px solid var(--sk-band-edge, #f5a112); font: 600 .78rem/1.3 var(--a-font, system-ui, sans-serif); } .sk-band b { letter-spacing: .08em; text-transform: uppercase; }'
@@ -120,7 +126,7 @@
   /* %%END_SKIN_ONLY%% */
   // Sign out: forget the editor's saved GitHub sign-in (its preferences and unsaved drafts stay),
   // then the form's POST makes the Worker (worker/index.js, signOut) delete the 14-day page cookie.
-  root.querySelector('form').addEventListener('submit', signOutHere);
+  root.querySelector('form')?.addEventListener('submit', signOutHere);
 
   // Logo hover: grow to 10.5x, breathe between half and one and a half times that, glow and follow the
   // mouse for 1.5 seconds, turning as it travels, then explode into fireworks for 1 second and reappear at home.

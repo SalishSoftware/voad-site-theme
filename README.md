@@ -58,7 +58,7 @@ Code only: no state's content lives in this repository.
 
 | Command | What it does |
 |---|---|
-| `npm test` | The Worker: members, needs board, forms and their spam guard |
+| `npm test` | The Worker: members, needs board, forms and their spam guard, what visitors may open in Site tools, known good version |
 | `npm run test:builds` | Packs the theme as a real site installs it, builds the made-up site in `test/sample-site` in every skin and level, and tries each in Chrome with the site's own security headers. About 3 minutes |
 | `npm run test:builds -- --compare v0.26.0` | The same, plus 96 pictures of the main pages (wide and phone, light and dark) compared with that version. Changes are listed and left in `.tmp/pictures`; they are for a person to judge, not a failure |
 | `npm run test:builds -- --site ../wavoad.org` | Builds and tries a real site with the theme as it is now, without touching that site |
@@ -129,6 +129,27 @@ Secrets: `SESSION_SECRET` (any long random string), `GITHUB_APP_ID`, `GITHUB_APP
 GitHub gives you, as is), optional `GITHUB_APP_INSTALLATION_ID`. The App needs Contents read and write on
 the site's repo. `SIGNIN_FROM` must be on a domain onboarded to Cloudflare Email Service (Workers Paid).
 Leave out `ACCESS_AUD`, which would hand `/admin` to Cloudflare Access instead.
+
+## Looking around Site tools (0.28.0)
+
+With the var `"ADMIN_LOOK": "on"` in `wrangler.jsonc`, anyone may open Site tools, the two guides and the editor demo. They can look but
+change nothing. Everything else under `/admin` still needs a sign-in: form answers, members, activation, state sites, the known good
+version, the site's own papers, and what `status.json` says about changes and requests. `worker/look.js` lists what is **open**, so a
+new page or file starts closed. Only for `editor: 'demo'` so far (the build stops otherwise). The demo's copy of the content leaves out
+emails, people who aren't shown on the site, who may edit, and members-only lists; editors should still treat what they type as public.
+
+On a site behind Cloudflare Access, the Access app must cover `<host>/admin/sign-in` and, as a second lock, the private folders, not all of
+`/admin`. The Worker then reads Access's signed cookie on the other addresses. **Deploy the Worker first, then narrow the Access app.** To
+close Site tools again: put `<host>/admin` back in the Access app, then take the var out.
+
+## Known good version (0.28.0)
+
+Site tools > Known good version (`/admin/versions/`, `worker/versions.js`): an admin marks the site when it looks right, and can put it
+back to that version later. The mark is the Git tag `known-good` in the site's repo. A restore is one new commit that puts back
+`src/content`, `src/data`, `src/assets`, `public/files` and `public/members`; the Leadership list and its photos, the theme version and
+the site's code stay as they are. Nothing is erased, and it is refused if someone has saved since the page was opened. It needs the GitHub
+App on the repo and a site that publishes by itself (Workers Builds). It doesn't touch the database. For a bad theme release, see
+"Undoing a bad release".
 
 ## Roster: who may change the site (ADR-0026)
 

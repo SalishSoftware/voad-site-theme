@@ -82,6 +82,10 @@ footer a { color: var(--accent); }
 .more button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 tr.later { display: none; }
 #changes.all tr.later { display: table-row; }
+/* Look-only Site tools: nav.js marks a visitor's view. [data-team] is for people who are signed in, .for-visitor for the others. */
+.for-visitor, .visitor [data-team] { display: none !important; }
+.visitor .for-visitor { display: block !important; }
+.visitor li .lock { display: inline; } li .lock { display: none; font-size: .8rem; border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px; margin-left: 6px; }
 </style>
 <link rel="stylesheet" href="/admin/admin.css">
 </head>
@@ -92,7 +96,8 @@ tr.later { display: none; }
     <h1>Site tools</h1>
     <div class="scale" role="presentation"></div>
   </header>
-  <p class="sub">For the %%SITE_NAME%% web team and Vashon Software. Everything for editing and looking after %%HOST%%.</p>
+  <p class="sub for-visitor">This is where the %%SITE_NAME%% web team looks after %%HOST%%. Look around and try the editor: nothing you do here changes the site. Parts marked "sign-in" are for the team.</p>
+  <p class="sub" data-team>For the %%SITE_NAME%% web team and Vashon Software. Everything for editing and looking after %%HOST%%.</p>
 
   <section class="edit">
     <div>
@@ -110,23 +115,23 @@ tr.later { display: none; }
         <section><h5>Publishing</h5>
           <div id="build" class="state"><span class="dot"></span><span>Checking…</span></div>
           <p id="published" class="quiet"></p></section>
-        <section><h5>Site check</h5>
+        <section data-team><h5>Site check</h5>
           <div id="check" class="state"><span class="dot"></span><span>Checking…</span></div>
           <p id="check-note" class="quiet"></p></section>
-        <section><h5>Outside links</h5>
+        <section data-team><h5>Outside links</h5>
           <div id="links" class="state"><span class="dot"></span><span>Checking…</span></div>
           <p id="links-note" class="quiet"></p></section>
-        <section><h5>Requests</h5>
+        <section data-team><h5>Requests</h5>
           <div id="requests" class="state"><span class="dot"></span><span>Checking…</span></div>
           <div id="requests-list"></div></section>
-        <section><h5>Coming dates</h5>
+        <section data-team><h5>Coming dates</h5>
           <div id="dates"></div></section>
         <section><h5>GitHub and Cloudflare</h5>
           <div id="svc-github" class="state"><span class="dot"></span><span>Checking GitHub…</span></div>
           <div id="svc-cloudflare" class="state"><span class="dot"></span><span>Checking Cloudflare…</span></div></section>
       </div>
     </div>
-    <div class="card wide">
+    <div class="card wide" data-team>
       <h4>Recent changes</h4>
       <table><tbody id="changes"><tr><td class="quiet">Loading…</td></tr></tbody></table>
       <p class="more"><button type="button" id="more-changes" hidden>Show more</button>
@@ -140,12 +145,13 @@ tr.later { display: none; }
   <ul>
     <li><a href="/admin/?tour" id="tour-start" data-guide="/admin/docs/editing-guide/"><b>Take the tour</b><span>Two minutes: what each part of Site tools is for.</span></a></li>
     <li><a href="/admin/docs/editing-guide/"><b>How to edit</b><span>Step-by-step guide: pages, pictures, Site Settings, fixing mistakes.</span></a></li>
-    <li><a href="/admin/activation/"><b>Activation banner</b><span>Put a Monitoring or Activated bar across the top of every page, at once.</span></a></li>
+    <li><a href="/admin/activation/"><b>Activation banner</b><span class="lock">sign-in</span><span>Put a Monitoring or Activated bar across the top of every page, at once.</span></a></li>
     %%MEMBERS_ITEM%%
     %%SITE_STATUS_ITEM%%
-    <li><a href="/admin/forms/"><b>Form answers</b><span>Everything sent with the site's own forms (contact, join...), with a spreadsheet download.</span></a></li>
+    <li><a href="/admin/forms/"><b>Form answers</b><span class="lock">sign-in</span><span>Everything sent with the site's own forms (contact, join...), with a spreadsheet download.</span></a></li>
+    <li><a href="/admin/versions/"><b>Known good version</b><span class="lock">sign-in</span><span>Mark the site when it looks right, and put it back to that version if a later change goes wrong.</span></a></li>
     <li><a href="/admin/docs/how-it-works/"><b>How an edit goes live</b><span>Diagram: from Save to the live site, and what GitHub and Cloudflare each do.</span></a></li>
-    <li><a href="https://github.com/%%REPO%%/issues/new/choose" rel="noopener"><b>Report a problem or ask for a change</b><span>Opens a short form on GitHub; Vashon Software gets an email.</span></a></li>
+    <li data-team><a href="https://github.com/%%REPO%%/issues/new/choose" rel="noopener"><b>Report a problem or ask for a change</b><span>Opens a short form on GitHub; Vashon Software gets an email.</span></a></li>
   </ul>
 
   </section>
@@ -205,7 +211,8 @@ tr.later { display: none; }
   ]).then(([s, maps]) => {
     // Publishing
     const b = s.build;
-    if (!b) setState('', s.githubConnected ? 'No build found for the latest save.' : 'Build status will show once GitHub is connected.');
+    if (s.visitor) setState('ok', 'The site is up.');
+    else if (!b) setState('', s.githubConnected ? 'No build found for the latest save.' : 'Build status will show once GitHub is connected.');
     else if (b.state !== 'completed') setState('busy', 'Publishing your latest save now…');
     else if (b.result === 'success') setState('ok', 'Your latest save is live.');
     else { setState('bad', `Your latest save did not publish (${when(b.time)}).`); $('build').classList.add('bad'); }

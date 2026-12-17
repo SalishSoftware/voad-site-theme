@@ -9,6 +9,8 @@ import { serveEvents, serveEventsJson } from './events.js';
 import { checkSites, siteStatusReport } from './site-status.js';
 import { publicActivation, adminActivation } from './activation.js';
 import { adminMembers, membersOn } from './members.js';
+import { lookOn, openToLook, visitorStatus, SIGN_IN } from './look.js';
+import { adminVersions } from './versions.js';
 import { needsOn, publicNeeds, memberNeeds } from './needs.js';
 
 export default {
@@ -49,7 +51,7 @@ export default {
     if (pathname === '/api/auth') return lockDown(authStart(request, env), { popup: true });
     if (pathname === '/api/callback') return authCallback(request, env); // locks itself down, with its script's nonce
     if (pathname === '/api/login') return lockDown(pageLoginStart(request, env));
-    if (pathname === '/admin/logout') return lockDown(signOut(request));
+    if (pathname === '/admin/logout') return lockDown(signOut(request, env));
     if (/^\/admin\/docs\/?$/.test(pathname)) return lockDown(new Response(null, { status: 302, headers: { Location: '/admin/' } }));
     if (GATED.test(pathname)) return adminGate(request, env, ctx);
     return env.ASSETS.fetch(request);
@@ -112,7 +114,17 @@ let statusMemo = null;
 async function adminGate(request, env, ctx) {
   const viaAccess = Boolean(env.ACCESS_AUD);
   const signedIn = viaAccess ? await accessLogin(request, env) : env.SIGNIN === 'email' ? await cookieSession(request, env) : await sessionLogin(request, env);
+  if (lookOn(env)) {
+    const visitor = signedIn ? null : await visitorGate(request, env);
+    if (visitor) return visitor;
+    const url = new URL(request.url);
+    if (signedIn && url.pathname === SIGN_IN) return lockDown(new Response(null, { status: 302, headers: { Location: `${adminPath(url.searchParams.get('next'))}?signed-in` } }));
+  }
   if (signedIn) {
+    if (new URL(request.url).pathname === '/admin/versions.json') {
+      const who = signedIn?.email ?? request.headers.get('Cf-Access-Authenticated-User-Email') ?? (typeof signedIn === 'string' ? signedIn : '');
+      return lockDown(await adminVersions(request, env, who, { repo: EDITOR_REPO }));
+    }
     if (new URL(request.url).pathname === '/admin/forms/answers.json') return lockDown(await listAnswers(request, env));
     if (new URL(request.url).pathname === '/admin/activation.json') {
       const who = signedIn?.email ?? request.headers.get('Cf-Access-Authenticated-User-Email') ?? (typeof signedIn === 'string' ? signedIn : '');
@@ -148,13 +160,33 @@ async function adminGate(request, env, ctx) {
   return lockDown(new Response(null, { status: 302, headers }));
 }
 
+// Look-only Site tools (worker/look.js): the answer for someone who isn't signed in, or null to go on to the usual sign-in.
+async function visitorGate(request, env) {
+  const { pathname, searchParams } = new URL(request.url);
+  const tidy = (response) => {
+    const r = new Response(response.body, response);
+    r.headers.set('Cache-Control', 'private, no-store');
+    r.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    if (hasHint(request)) r.headers.append('Set-Cookie', hintCookie(0)); // signed out or lapsed: the pages show the visitor's view
+    return r;
+  };
+  if (openToLook(env, request.method, pathname)) return tidy(await env.ASSETS.fetch(request));
+  if (request.method === 'GET' && pathname === '/admin/status.json') return lockDown(tidy(Response.json(visitorStatus(env))));
+  if (pathname.endsWith('.json')) return lockDown(Response.json({ ok: false, message: 'Sign in to see this.' }, { status: 401 }));
+  // With Cloudflare Access, /admin/sign-in is the address it guards; coming back from there still not signed in would go round for ever.
+  if (!env.ACCESS_AUD || pathname === SIGN_IN || searchParams.has('signed-in')) return null;
+  return lockDown(tidy(new Response(null, { status: 302, headers: { Location: `${SIGN_IN}?next=${encodeURIComponent(pathname)}` } })));
+}
+
 // Cloudflare Access in front of /admin (vars ACCESS_TEAM, e.g. "team.cloudflareaccess.com", and ACCESS_AUD,
 // the Access application's audience tag; several may be given, comma-separated): its signed token, checked
 // here against the team's published keys, is the sign-in. Used until the emailed-code sign-in is on.
 const b64url = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), (c) => c.charCodeAt(0));
 let accessKeys = null;
 async function accessLogin(request, env) {
-  const jwt = request.headers.get('Cf-Access-Jwt-Assertion');
+  // On addresses Access doesn't guard (look-only Site tools) it adds no header, but its cookie holds the same signed token.
+  const jwt = request.headers.get('Cf-Access-Jwt-Assertion')
+    ?? (lookOn(env) ? (request.headers.get('Cookie') ?? '').match(/(?:^|; )CF_Authorization=([^;]+)/)?.[1] : null);
   if (!jwt || !env.ACCESS_TEAM) return false;
   try {
     const [h, p, s] = jwt.split('.');
@@ -170,7 +202,8 @@ async function accessLogin(request, env) {
     const jwk = accessKeys.keys.find((k) => k.kid === header.kid);
     if (!jwk) return false;
     const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-    return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64url(s), new TextEncoder().encode(`${h}.${p}`));
+    const good = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64url(s), new TextEncoder().encode(`${h}.${p}`));
+    return good && { email: String(claims.email ?? '').toLowerCase() };
   } catch (e) {
     console.warn('Access token check failed:', e);
     return false;
@@ -181,9 +214,10 @@ async function accessLogin(request, env) {
 // (the tools page's Sign out button) does it, so link previews and prefetching can't sign anyone out.
 // The button's page script first removes the editor's saved GitHub sign-in from this browser.
 // Cookies set before 2026-11-10 used Path=/, so both paths are cleared.
-function signOut(request) {
+function signOut(request, env) {
   if (request.method !== 'POST') return new Response(null, { status: 303, headers: { Location: '/admin/' } });
-  const headers = new Headers({ Location: '/', 'Cache-Control': 'no-store' });
+  // Look-only with Access: its own cookie is what signs you in, so Access has to end it.
+  const headers = new Headers({ Location: lookOn(env) && env.ACCESS_AUD ? '/cdn-cgi/access/logout' : '/', 'Cache-Control': 'no-store' });
   for (const path of ['/admin', '/']) {
     headers.append('Set-Cookie', `${SESSION_COOKIE}=; Path=${path}; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
   }
