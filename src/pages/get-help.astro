@@ -1,7 +1,6 @@
 ---
 // "Find help after a disaster" (ROADMAP 1.30): who to call and where to look. A site's own page "get-help" replaces it.
 import Base from '../layouts/Base.astro';
-import SmokeLinks from '../components/voad/SmokeLinks.astro';
 import site from '../lib/site';
 import { getCollection } from 'astro:content';
 import { incidentsPage } from '../lib/incidents';
@@ -23,7 +22,6 @@ const local = first('coads', 'long-term-recovery-groups', 'state-territory-voad'
         {local && <p><a href={`/${local}/`}>{local === 'state-territory-voad' ? 'Find your state or territory VOAD' : 'Find a group near you'}</a>.</p>}
       </section>
     )}
-    <section><h2>Wildfire smoke</h2><SmokeLinks /></section>
     <p>{site.title} is a network of organizations. It does not give out aid itself, but its members do.</p>
   </div>
 </Base>

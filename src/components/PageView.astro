@@ -22,6 +22,9 @@ const after = await markdown(data.after);
 const wide = ['members', 'local_groups', 'leadership', 'network', 'states', 'state_directory', 'exercise', 'needs_board'].includes(data.show ?? '');
 ---
 <Base title={fill(data.title)} heading={data.heading ? fill(data.heading) : undefined} lede={data.lede ? fill(data.lede) : undefined} description={data.description} edit={national ? [] : editLinks(page.filePath, data)}>
+  {__VOAD_MEMBERS__ && ['member_documents', 'member_directory', 'needs_board'].includes(data.show ?? '') && (
+    <div class:list={['container', { prose: !wide }]}><p class="signed-in"><b><span aria-hidden="true">✓ </span>You're signed in</b>, with a code sent to your email address. This page is for members only.</p></div>
+  )}
   {body.trim() && <div class:list={['container', { prose: !data.wide, 'wide-text': data.wide }]} set:html={body} />}
   {data.show && (
     <div class:list={['container', { prose: !wide }]}>

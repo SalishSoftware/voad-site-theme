@@ -17,6 +17,7 @@ import { STATES, LIVE_FEEDS as liveFeeds } from '../../lib/nws.mjs';
 import { CATEGORIES, publicCapabilities, incidents as incidentList, categoryLabel, reachLabel } from '../../lib/network.mjs';
 import { incidentsPage } from '../../lib/incidents';
 import { chaptersFor } from '../../lib/red-cross.mjs';
+import SmokeLinks from './SmokeLinks.astro';
 
 const members = data('members'), leadership = data('leadership'), minutes = data('minutes'), downloads = data('downloads');
 
@@ -243,6 +244,8 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
     {openIncidents.length ? openIncidents.map((i) => (
       <IncidentCard i={i} members={memberHref} href={`/${incidentsBase}/${i.id}/`} />
     )) : <p>No active incidents.</p>}
+    {/* A wildfire or smoke incident's card has these links already. */}
+    {!openIncidents.some((i) => /fire|smoke/i.test(i.type ?? '')) && <section><h2>Wildfire smoke</h2><SmokeLinks /></section>}
     {nwsArea && liveFeeds.map((f) => (
       <section class="live-feed" data-feed={f.feed} data-area={nwsArea} aria-labelledby={`live-${f.feed}-h`}>
         <h2 id={`live-${f.feed}-h`}>{f.title} {STATES[nwsArea]}</h2>

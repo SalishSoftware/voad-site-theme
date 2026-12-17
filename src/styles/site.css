@@ -565,3 +565,4 @@ main .wide-text > :first-child { margin-top: 0; }
 .need-form fieldset.need-private { border: 2px solid var(--line); border-radius: 8px; padding: 1rem; gap: .8rem; }
 .needs-public { margin: .8rem 0; }
 .needs-public h3 { margin: 0 0 .3rem; }
+.signed-in { background: #e3f4e8; color: #10401f; border: 2px solid #2e7d46; border-radius: var(--radius); padding: .75rem 1rem; font-size: 1.1rem; }
