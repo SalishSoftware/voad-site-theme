@@ -100,9 +100,9 @@
     if (isEditing(n)) return editCard(n);
     var open = Boolean(rowOpen[n.id]), box = el('div', { className: 'help-request-body', id: 'hr-body-' + n.id, hidden: !open }, [where(n)].concat(body(n)));
     var t = toggler(open, box, [
-      el('span', { className: 'tag-status', text: n.kind_label }),
+      el('span', { className: 'tag-status', text: n.kind_label, title: n.kind_label }),
       urgentTag(n),
-      el('span', { className: 'hr-line-summary', text: n.summary }),
+      el('span', { className: 'hr-line-summary', text: n.summary, title: n.summary }),
       el('span', { className: 'hr-line-meta', text: [n.county, size(n), n.status !== 'open' ? statusText(n) : '', day(n.created)].filter(Boolean).join(' · ') }),
     ], function (o) { if (o) rowOpen[n.id] = 1; else delete rowOpen[n.id]; });
     return el('li', { className: 'help-request help-request-line status-' + n.status }, [t, box]);

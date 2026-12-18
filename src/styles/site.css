@@ -641,7 +641,16 @@ main .wide-text > :first-child { margin-top: 0; }
 .help-request-line .tag-status { background: var(--navy); color: #fff; }
 .hr-row .help-request-urgent, .help-request-line .help-request-urgent { background: #b3261e; color: #fff; font-weight: 700; }
 .hr-line-summary { font-weight: 700; flex: 1 1 16rem; }
-.hr-line-meta { color: var(--muted); font-size: .9rem; }
+.hr-line-meta { color: var(--muted); font-size: .9rem; flex-basis: 100%; }
+/* Wide screens: truly one line each. The kind and title give way ("…"); the full text shows on hover and when opened. */
+.help-request-line .tag-status { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 64rem) {
+  .help-request-line > .hr-toggle { flex-wrap: nowrap; overflow-wrap: normal; }
+  .help-request-line > .hr-toggle > * { white-space: nowrap; flex: 0 0 auto; overflow: hidden; text-overflow: ellipsis; }
+  .help-request-line .tag-status { flex: 0 1 auto; min-width: 3rem; }
+  .help-request-line .hr-line-summary { flex: 1 1 0; min-width: 14rem; }
+  .help-request-line .hr-line-meta { flex: 0 1 auto; min-width: 8rem; }
+}
 .help-request-line > .hr-toggle::before { content: "▸"; color: var(--muted); }
 .help-request-line > .hr-toggle[aria-expanded="true"]::before { content: "▾"; }
 .help-request-line .help-request-body { border-top: 1px solid var(--line); margin-top: .5rem; padding-top: .3rem; }
