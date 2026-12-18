@@ -70,6 +70,7 @@ Code only: no state's content lives in this repository.
 | `npm run test:builds` | Packs the theme as a real site installs it, builds the made-up site in `test/sample-site` in every skin and level, and tries each in Chrome with the site's own security headers. About 3 minutes |
 | `npm run test:builds -- --compare v0.26.0` | The same, plus 96 pictures of the main pages (wide and phone, light and dark) compared with that version. Changes are listed and left in `.tmp/pictures`; they are for a person to judge, not a failure |
 | `npm run test:builds -- --site ../wavoad.org` | Builds and tries a real site with the theme as it is now, without touching that site |
+| `node tools/passkey-check.mjs` | Passkeys end to end: the real Worker under `wrangler dev` and Chrome with a virtual authenticator add a passkey, sign in with it and remove it. About 30 seconds; run it after changing sign-in |
 | `node tools/smoke.mjs https://wa.voad.net` | The browser test alone, on live sites. It never sends a form or signs in |
 | `node tools/a11y.mjs https://wavoad.org` | Accessibility of live sites: axe (WCAG 2.2 AA) in light and dark mode on every page the menu and footer link to, and a run through each page with the Tab key. Each quarter, and after a change of look |
 
@@ -138,6 +139,15 @@ Secrets: `SESSION_SECRET` (any long random string), `GITHUB_APP_ID`, `GITHUB_APP
 GitHub gives you, as is), optional `GITHUB_APP_INSTALLATION_ID`. The App needs Contents read and write on
 the site's repo. `SIGNIN_FROM` must be on a domain onboarded to Cloudflare Email Service (Workers Paid).
 Leave out `ACCESS_AUD`, which would hand `/admin` to Cloudflare Access instead.
+
+## Passkeys (0.37.0)
+
+Editors and admins may add a passkey (Windows Hello, Face ID, a fingerprint, a phone or a security key) and sign in with
+one tap instead of an emailed code; the code keeps working. After a code sign-in the page offers to add one; Site tools >
+Your sign-in lists, renames and removes them, and admins there see everyone's passkeys, can remove all of a person's (a
+lost device), and see the sign-in record (editors' sign-ins and passkey changes, 90 days). On wherever `SIGNIN` is `email`
+and the site has `FORMS_DB`; the var `PASSKEYS = "off"` turns it off. Nothing to set up: the tables are made on first use.
+How it works and what to do when something goes wrong: `docs/security.md`.
 
 ## Looking around Site tools (0.28.0)
 

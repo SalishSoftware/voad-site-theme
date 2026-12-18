@@ -12,6 +12,7 @@ import { adminMembers, membersOn } from './members.js';
 import { lookOn, openToLook, visitorStatus, SIGN_IN } from './look.js';
 import { adminVersions } from './versions.js';
 import { needsOn, publicNeeds, memberNeeds } from './needs.js';
+import { adminPasskeys } from './passkeys.js';
 
 export default {
   async fetch(request, env, ctx) {
@@ -146,6 +147,14 @@ async function adminGate(request, env, ctx) {
       return lockDown(await adminMembers(request, env, who).catch((e) => {
         console.error('Members', e);
         return Response.json({ ok: false, message: 'The members list could not be reached. Please try again.' }, { status: 503 });
+      }));
+    }
+    if (new URL(request.url).pathname === '/admin/passkeys.json') {
+      // Site tools > Your sign-in (worker/passkeys.js): only with the emailed-code sign-in, whose session says who and how.
+      if (env.SIGNIN !== 'email' || !signedIn?.email) return lockDown(Response.json({ ok: true, connected: false }));
+      return lockDown(await adminPasskeys(request, env, signedIn, { siteName: SITE_NAME }).catch((e) => {
+        console.error('Passkeys', e);
+        return Response.json({ ok: false, message: 'Passkeys could not be reached. Please try again.' }, { status: 503 });
       }));
     }
     if (new URL(request.url).pathname === '/admin/site-status.json') return lockDown(await siteStatusReport(request, env));

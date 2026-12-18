@@ -171,6 +171,10 @@ export default function voad(o) {
     MEMBERS_ITEM: membersOn
       ? '<li><a href="/admin/members/"><b>Members</b><span class="lock">sign-in</span><span>Who can sign in to the members area and who its directory lists. Add, change or end people, or load a spreadsheet.</span></a></li>'
       : '',
+    // Site tools > Your sign-in (1.34, passkeys): only with the emailed-code sign-in.
+    SIGNIN_ITEM: o.editor === 'email'
+      ? '<li><a href="/admin/passkeys/"><b>Your sign-in</b><span class="lock">sign-in</span><span>Add a passkey, so you sign in with your fingerprint, face or device PIN instead of an emailed code. Admins also see who has signed in.</span></a></li>'
+      : '',
     // Site tools > Activation banner: an example link that exists on this site.
     UPDATES_LINK: updatesPage(root) ? `${updatesPage(root).path} or https://...` : 'https://...',
     UPDATES_HELP: updatesPage(root) ? `such as the ${esc(updatesPage(root).title)} page or a situation report` : 'such as a situation report',
@@ -359,6 +363,8 @@ export default function voad(o) {
         } else rmSync(join(out, 'admin/site-status'), { recursive: true, force: true });
         // Site tools > Members: only with the members area on.
         if (!membersOn) rmSync(join(out, 'admin/members'), { recursive: true, force: true });
+        // Site tools > Your sign-in: only with the emailed-code sign-in.
+        if (o.editor !== 'email') rmSync(join(out, 'admin/passkeys'), { recursive: true, force: true });
         if (o.editor === 'demo') logger.info(`Editor demo (saving off), seeded with ${writeEditorDemo({ root, out, name: o.name, open: openAdmin })} content files`);
         // The Worker's EDITORS list comes from the roster; Workers Builds deploys right after this build.
         const editorsSync = syncEditors(root);

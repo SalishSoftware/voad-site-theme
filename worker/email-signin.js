@@ -20,7 +20,11 @@
 // domain), EDITORS (JSON: [{ "email": "...", "name": "..." }]); bindings send_email EMAIL and ratelimits
 // SIGNIN_LIMIT; secrets SESSION_SECRET, GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY, optional GITHUB_APP_INSTALLATION_ID.
 
+// Passkeys (1.34, worker/passkeys.js): an editor may also sign in with a passkey; the emailed code still works for everyone.
+// Editor sessions (v2) say how and when the person signed in, so adding a passkey can ask for a fresh sign-in.
+
 import { directoryPeople, memberByEmail } from './members.js';
+import { offerPasskey, passkeySignInRoutes, passkeysOn, record } from './passkeys.js';
 
 const SESSION_DAYS = 14;
 // Longer for members, so fewer codes go out. It opens no editing, and removing a member ends it at once.
@@ -59,7 +63,7 @@ export function editors(env) {
   const today = new Date().toISOString().slice(0, 10);
   return editorEntries(env).filter((e) => !e.until || e.until >= today);
 }
-const findEditor = (env, email) => editors(env).find((e) => e.email === String(email || '').trim().toLowerCase());
+export const findEditor = (env, email) => editors(env).find((e) => e.email === String(email || '').trim().toLowerCase());
 
 /** Who may sign in to the members area: current members (the site's database, worker/members.js) and every current editor (editors are members too). */
 const findMember = async (env, email) => {
@@ -69,17 +73,36 @@ const findMember = async (env, email) => {
 };
 
 // ---- sessions --------------------------------------------------------------------------------------
-async function makeSession(env, email, area = 'editor') {
-  const exp = Math.floor(Date.now() / 1000) + daysFor(area) * 86400;
-  const body = `${b64uText(email)}.${exp}`;
-  return area === 'member' ? `m1.${body}.${await mac(env, `msession|${body}`)}` : `v1.${body}.${await mac(env, `session|${body}`)}`;
+// Editor: v2.<email>.<expires>.<method: code|passkey>.<signed in at>.<mac>. Member: m1.<email>.<expires>.<mac>.
+// Older v1 editor sessions (no method or time) stay good until they expire; they count as an emailed code, not fresh.
+async function makeSession(env, email, area = 'editor', { method = 'code', iat, exp } = {}) {
+  const t = Math.floor(Date.now() / 1000);
+  const expires = exp ?? t + daysFor(area) * 86400;
+  if (area === 'member') {
+    const body = `${b64uText(email)}.${expires}`;
+    return `m1.${body}.${await mac(env, `msession|${body}`)}`;
+  }
+  const body = `${b64uText(email)}.${expires}.${method === 'passkey' ? 'passkey' : 'code'}.${iat ?? t}`;
+  return `v2.${body}.${await mac(env, `session2|${body}`)}`;
 }
-/** The editor a session token or cookie value belongs to, or null. Removed editors lose access at once. */
+/** The editor a session token or cookie value belongs to, with how (method) and when (issued) they signed in, or null.
+ * Removed editors lose access at once. */
 export async function readSession(env, value) {
-  const [v, who, exp, sig] = String(value || '').split('.');
-  if (v !== 'v1' || !who || !(Number(exp) > Date.now() / 1000) || !env.SESSION_SECRET) return null;
-  if (!same(sig, await mac(env, `session|${who}.${exp}`))) return null;
-  try { return findEditor(env, unb64uText(who)) ?? null; } catch { return null; }
+  const parts = String(value || '').split('.');
+  const [v, who, exp] = parts;
+  if (!who || !(Number(exp) > Date.now() / 1000) || !env.SESSION_SECRET) return null;
+  let method = 'code', issued = 0;
+  if (v === 'v1' && parts.length === 4) {
+    if (!same(parts[3], await mac(env, `session|${who}.${exp}`))) return null;
+  } else if (v === 'v2' && parts.length === 6) {
+    if (!same(parts[5], await mac(env, `session2|${parts.slice(1, 5).join('.')}`))) return null;
+    method = parts[3];
+    issued = Number(parts[4]) || 0;
+  } else return null;
+  try {
+    const editor = findEditor(env, unb64uText(who));
+    return editor ? { ...editor, method, issued, expires: Number(exp) } : null;
+  } catch { return null; }
 }
 export const SESSION_COOKIE = 'admin_session';
 export const MEMBER_COOKIE = 'member_session';
@@ -116,7 +139,7 @@ function sixDigits() {
 const challengeFor = async (env, email, exp, code, area = 'editor') => `${exp}.${await mac(env, `${area === 'member' ? 'mcode' : 'code'}|${email}|${exp}|${code}`)}`;
 
 const seen = new Map(); // fallback limiter for one Worker instance when no SIGNIN_LIMIT binding is set
-async function allowed(env, key, perMinute = 5) {
+export async function allowed(env, key, perMinute = 5) {
   if (env.SIGNIN_LIMIT?.limit) return (await env.SIGNIN_LIMIT.limit({ key })).success;
   const now = Date.now(), list = (seen.get(key) ?? []).filter((t) => now - t < 60_000);
   list.push(now);
@@ -171,22 +194,34 @@ async function verifyCode(request, env, area = 'editor') {
   if (!editor || typed.length !== 6 || !same(challenge, await challengeFor(env, address, exp, typed, area))) {
     return Response.json({ ok: false, message: 'That code doesn\u2019t match. Check the newest email and try again.' }, { status: 400 });
   }
+  // Editors' sign-ins go in the sign-in record (worker/passkeys.js); members-only sign-ins don't (Q-SV-104).
+  const asEditor = findEditor(env, address);
+  if (asEditor) await record(env, request, asEditor.email, 'editor', member ? 'code (members page)' : 'code');
+  const offer = asEditor && (await offerPasskey(env, asEditor.email)) ? { passkey: 'offer' } : {};
+  if (!member) return editorSignedIn(env, editor, 'code', offer);
   const token = await makeSession(env, editor.email, area);
-  const cookie = (name, value, kind) => `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${daysFor(kind) * 86400}`;
-  const headers = new Headers({ 'Set-Cookie': cookie(member ? MEMBER_COOKIE : SESSION_COOKIE, token, area) });
-  headers.append('Set-Cookie', hint(member ? 'voad_member' : 'voad_editor', daysFor(area) * 86400));
+  const headers = new Headers({ 'Set-Cookie': sessionCookie(MEMBER_COOKIE, token, area) });
+  headers.append('Set-Cookie', hint('voad_member', daysFor(area) * 86400));
   // One Sign in button for everyone: an editor who signs in there is signed in to Site tools too. The same emailed code
   // proves the same address either way.
-  if (member && findEditor(env, address)) {
-    headers.append('Set-Cookie', cookie(SESSION_COOKIE, await makeSession(env, address, 'editor'), 'editor'));
+  if (asEditor) {
+    headers.append('Set-Cookie', sessionCookie(SESSION_COOKIE, await makeSession(env, address, 'editor'), 'editor'));
     headers.append('Set-Cookie', hint('voad_editor', daysFor('editor') * 86400));
   }
   // A member's token stays in the cookie (HttpOnly): the page has no use for it.
-  return Response.json({ ok: true, ...(member ? {} : { token }), name: editor.name }, { headers });
+  return Response.json({ ok: true, name: editor.name, ...offer }, { headers });
+}
+const sessionCookie = (name, value, kind) => `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${daysFor(kind) * 86400}`;
+/** The answer that signs an editor in (emailed code or passkey): the Site tools cookie, the page hint, and the editor's token. */
+export async function editorSignedIn(env, editor, method, extra = {}) {
+  const token = await makeSession(env, editor.email, 'editor', { method });
+  const headers = new Headers({ 'Set-Cookie': sessionCookie(SESSION_COOKIE, token, 'editor') });
+  headers.append('Set-Cookie', hint('voad_editor', daysFor('editor') * 86400));
+  return Response.json({ ok: true, token, name: editor.name, ...extra }, { headers, status: 200 });
 }
 
 // ---- the sign-in page --------------------------------------------------------------------------------
-function signInPage(request, siteName, mode, next, ready = null, area = 'editor') {
+function signInPage(request, siteName, mode, next, ready = null, area = 'editor', passkeys = false) {
   const member = area === 'member';
   const base = member ? '/api/members' : '/api/auth';
   const nonce = b64u(crypto.getRandomValues(new Uint8Array(16)));
@@ -205,14 +240,21 @@ input:focus { outline: none; border-color: #1f5fa8; } input.code { font-size: 1.
 button { margin-top: 1rem; width: 100%; font: inherit; font-weight: 700; padding: .7rem; border: 0; border-radius: 6px; background: #1f5fa8; color: #fff; cursor: pointer; }
 button[disabled] { opacity: .6; cursor: wait; } .link { background: none; color: #1f5fa8; width: auto; padding: 0; font-weight: 600; margin-top: .8rem; text-decoration: underline; }
 .msg { min-height: 1.5em; font-weight: 600; color: #1d2430; } .msg.bad { color: #b3261e; } [hidden] { display: none !important; }
-</style></head><body><main>
+button.alt { margin-top: 0; background: #fff; color: #1f5fa8; border: 2px solid #1f5fa8; }
+.or { display: flex; align-items: center; gap: .6rem; margin: 1.1rem 0 .2rem; color: #4a5462; font-size: .95rem; }
+.or::before, .or::after { content: ""; flex: 1; border-top: 1px solid #c8d0da; }
+h2 { font-size: 1.15rem; margin: 0 0 .3rem; }
+</style>${passkeys ? `<script nonce="${nonce}" src="/js/passkey.js"></script>` : ''}</head><body><main>
 <h1>${member ? `${esc(siteName)} members area` : `Sign in to ${esc(siteName)}`}</h1>
+${passkeys ? `<div id="pk" hidden><button type="button" class="alt" id="pk-go">${member ? 'Editors: sign in with a passkey' : 'Sign in with a passkey'}</button><p class="or">or</p></div>` : ''}
 <form id="ask"><p>${member ? 'This part of the site is for members. Type the email address your VOAD has on file and we will email you a 6-digit code. No password needed.' : "We'll email you a 6-digit code. No password or GitHub account needed."}</p>
-<label for="email">Your email address</label><input id="email" type="email" autocomplete="email" required autofocus>
+<label for="email">Your email address</label><input id="email" type="email" autocomplete="${passkeys ? 'email webauthn' : 'email'}" required autofocus>
 <button type="submit">Email me a code</button></form>
 <form id="check" hidden><p class="msg" id="sent" role="status"></p>
 <label for="code">The code from the email</label><input id="code" class="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required>
 <button type="submit">Sign in</button><button type="button" class="link" id="again">Use a different address or send a new code</button></form>
+${passkeys ? `<form id="offer" hidden><h2>Add a passkey?</h2><p>Next time, sign in with your fingerprint, face or device PIN instead of waiting for an email. It's optional, and emailed codes keep working.</p>
+<button type="submit">Add a passkey</button><button type="button" class="link" id="later">Not now</button></form>` : ''}
 <p class="msg" id="msg" role="alert"></p>
 </main><script nonce="${nonce}">
 const mode = ${JSON.stringify(mode)}, next = ${JSON.stringify(next)}, expected = ${JSON.stringify(origin)}, ready = ${JSON.stringify(ready).replace(/</g, '\\u003c')};
@@ -245,12 +287,59 @@ $('ask').addEventListener('submit', async (e) => {
   $('ask').hidden = true; $('check').hidden = false; $('code').focus();
 });
 $('again').addEventListener('click', () => { $('check').hidden = true; $('ask').hidden = false; $('code').value = ''; say(''); $('email').focus(); });
+// Passkeys (worker/passkeys.js, public/js/passkey.js): a button, and the browser's own list under the email box.
+const pk = ${passkeys ? 'Boolean(window.voadPasskey?.supported())' : 'false'};
+const finish = (data) => { if (mode === 'page') location.replace(next); else handOver(data.token); };
+let quiet = null;
+async function passkeyIn(conditional) {
+  if (quiet) { quiet.abort(); quiet = null; }
+  const stop = new AbortController();
+  if (conditional) quiet = stop;
+  try {
+    const res = await fetch('/api/auth/passkey/options', { method: 'POST', headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    const o = await res.json().catch(() => ({ ok: false, message: 'Something went wrong. Please try again.' }));
+    if (!o.ok) { if (!conditional) say(o.message, true); return; }
+    const response = await voadPasskey.get(o.options, { conditional, signal: stop.signal });
+    const data = await post('/api/auth/passkey/verify', { response }, $('pk-go'));
+    if (data.ok) finish(data);
+  } catch (err) {
+    if (err?.name === 'AbortError' || conditional) return;
+    say(err?.name === 'NotAllowedError' ? 'No passkey was used. Try again, or get a code by email.' : 'A passkey could not be used here. Get a code by email instead.', true);
+  }
+}
+const LATER = 'voad-passkey-later';
+const askedLately = () => { try { return Date.now() - Number(localStorage.getItem(LATER) || 0) < 30 * 86400_000; } catch { return false; } };
+if (pk && !ready) {
+  $('pk').hidden = false;
+  $('pk-go').addEventListener('click', () => passkeyIn(false));
+  voadPasskey.autofill().then((yes) => { if (yes) passkeyIn(true); });
+  $('later').addEventListener('click', () => { try { localStorage.setItem(LATER, String(Date.now())); } catch { /* private browsing: it asks again next time */ } location.replace(next); });
+  $('offer').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = $('offer').querySelector('button[type=submit]');
+    const o = await post('/admin/passkeys.json', { action: 'options' }, button);
+    if (!o.ok) return;
+    let response;
+    try { response = await voadPasskey.create(o.options); } catch (err) {
+      say(err?.name === 'NotAllowedError' ? 'No passkey was added. Try again, or choose Not now.' : 'This device could not add a passkey. Choose Not now; you can add one later on Site tools.', true);
+      return;
+    }
+    const r = await post('/admin/passkeys.json', { action: 'register', response, name: voadPasskey.deviceName() }, button);
+    if (!r.ok) return;
+    say('Passkey added. Next time, choose "Sign in with a passkey".');
+    setTimeout(() => location.replace(next), 1500);
+  });
+}
 $('check').addEventListener('submit', async (e) => {
   e.preventDefault();
   const data = await post(${JSON.stringify(`${base}/verify`)}, { email: $('email').value, code: $('code').value, challenge }, $('check').querySelector('button[type=submit]'));
   if (!data.ok) return;
-  if (mode === 'page') { location.replace(next); return; }
-  handOver(data.token);
+  if (pk && mode === 'page' && data.passkey === 'offer' && !askedLately()) {
+    if (quiet) { quiet.abort(); quiet = null; }
+    $('check').hidden = true; $('pk').hidden = true; $('offer').hidden = false; $('offer').querySelector('button').focus();
+    return;
+  }
+  finish(data);
 });
 </script></body></html>`;
   return new Response(html, {
@@ -384,11 +473,14 @@ export async function emailRoutes(request, env, { siteName, repo, adminPath }) {
   const { pathname } = url;
   if (pathname === '/api/auth' && request.method === 'GET') {
     const editor = await cookieSession(request, env);
-    return signInPage(request, siteName, 'popup', '/admin/edit/', editor ? await makeSession(env, editor.email) : null);
+    // The editor's token keeps the cookie's sign-in method, time and end, so it is never "fresher" than the cookie.
+    const ready = editor ? await makeSession(env, editor.email, 'editor', { method: editor.method, iat: editor.issued, exp: editor.expires }) : null;
+    return signInPage(request, siteName, 'popup', '/admin/edit/', ready, 'editor', passkeysOn(env));
   }
-  if (pathname === '/api/login' && request.method === 'GET') return signInPage(request, siteName, 'page', adminPath(url.searchParams.get('next')));
+  if (pathname === '/api/login' && request.method === 'GET') return signInPage(request, siteName, 'page', adminPath(url.searchParams.get('next')), null, 'editor', passkeysOn(env));
   if (pathname === '/api/auth/email' && request.method === 'POST') return sendCode(request, env, siteName);
   if (pathname === '/api/auth/verify' && request.method === 'POST') return verifyCode(request, env);
+  if (pathname.startsWith('/api/auth/passkey/')) return passkeySignInRoutes(request, env, { siteName });
   if (pathname === '/api/github' || pathname.startsWith('/api/github/')) {
     // Sveltia treats a custom API root like GitHub Enterprise and adds /api/v3 (REST); GraphQL comes as /graphql.
     const sub = pathname.slice('/api/github'.length).replace(/^\/api\/v3(?=\/|$)/, '').replace(/^\/api\/graphql$/, '/graphql') || '/';
@@ -406,7 +498,7 @@ export async function memberRoutes(request, env, { siteName }) {
   const url = new URL(request.url);
   const { pathname } = url;
   if (pathname === '/api/members/login' && request.method === 'GET') {
-    return signInPage(request, siteName, 'page', memberPath(url.searchParams.get('next')), null, 'member');
+    return signInPage(request, siteName, 'page', memberPath(url.searchParams.get('next')), null, 'member', passkeysOn(env));
   }
   if (pathname === '/api/members/email' && request.method === 'POST') return sendCode(request, env, siteName, 'member');
   if (pathname === '/api/members/verify' && request.method === 'POST') return verifyCode(request, env, 'member');

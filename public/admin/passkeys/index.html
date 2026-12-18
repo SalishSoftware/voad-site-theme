@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Your sign-in · %%SITE_NAME%%</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/admin/nav.js" defer></script>
+<script src="/js/passkey.js" defer></script>
+<script src="/admin/passkeys/passkeys.js" defer></script>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 var(--a-font, system-ui, sans-serif); }
+main { max-width: 1040px; margin: 0 auto; padding: 4px max(16px, env(safe-area-inset-left, 0px)) 56px; }
+.sub, .quiet { color: var(--muted); }
+.bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0; }
+button { font: inherit; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--fg); cursor: pointer; }
+button[disabled] { opacity: .6; cursor: progress; }
+button.main { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+button.danger { color: #c0392b; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.scroll { overflow-x: auto; }
+.scroll table { min-width: 36rem; }
+table { width: 100%; border-collapse: collapse; font-size: .95rem; background: var(--panel); border: 1px solid var(--line); }
+td, th { text-align: left; padding: 8px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+td { overflow-wrap: anywhere; }
+td .row-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+tr.off td { color: var(--muted); }
+.tag { display: inline-block; margin: 2px 4px 0 0; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; font-size: .82rem; color: var(--muted); }
+.say { margin: 0; font-weight: 700; } .say:empty { display: none; } .bad { color: #c0392b; }
+.note { padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 4px; background: var(--panel); }
+[hidden] { display: none !important; }
+</style>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<main>
+  <h1>Your sign-in</h1>
+  <p class="sub">A passkey lets you sign in with your fingerprint, face or device PIN instead of waiting for an emailed code. It lives on your computer, phone or security key; this site keeps only a public half, which can't sign anyone in by itself. Passkeys are optional, and emailed codes keep working.</p>
+  <p id="state" class="quiet" role="status">Loading…</p>
+  <p id="say" class="say" role="status"></p>
+
+  <section id="mine" hidden>
+    <h2>Your passkeys</h2>
+    <p id="none" class="quiet" hidden>You have no passkeys yet.</p>
+    <div class="scroll"><table id="keys" hidden><thead><tr><th>Name</th><th>Added</th><th>Last used</th><th><span class="quiet">Change</span></th></tr></thead><tbody id="key-rows"></tbody></table></div>
+    <div class="bar">
+      <button type="button" id="add" class="main">Add a passkey</button>
+    </div>
+    <p id="stale" class="note" hidden>To add a passkey, <a id="again" href="/api/login?next=/admin/passkeys/">sign in again</a> first. This keeps someone who finds your computer still signed in from adding their own.</p>
+    <p id="unsupported" class="note" hidden>This browser can't use passkeys. Try an up-to-date Chrome, Edge, Safari or Firefox.</p>
+    <p class="sub">Lost a device? Remove its passkey here, or ask an admin to remove all of yours. You get an email whenever a passkey is added or removed.</p>
+  </section>
+
+  <section id="admin" hidden>
+    <h2>Editors</h2>
+    <p class="sub">Everyone who can edit this site, from the Leadership list. Removing someone from that list ends their sign-in at once, passkeys included. Use <b>Remove all passkeys</b> when someone loses a device; they can then sign in with an emailed code and add a new one.</p>
+    <div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Passkeys</th><th>Passkey last used</th><th><span class="quiet">Change</span></th></tr></thead><tbody id="people"></tbody></table></div>
+
+    <h2>Sign-in record</h2>
+    <p class="sub" id="record-help">Editors' sign-ins and passkey changes, newest first. Members who sign in only to the members area are not recorded.</p>
+    <div class="scroll"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Country</th></tr></thead><tbody id="log"></tbody></table></div>
+  </section>
+</main>
+</body>
+</html>
