@@ -31,7 +31,7 @@ Who is an editor comes from one place: the `EDITORS` list in the site's `wrangle
 
 `worker/passkeys.js`, `public/js/passkey.js` (ROADMAP 1.34, theme 0.37.0). A passkey is a key pair on the editor's own device (Windows Hello, Face ID, a fingerprint, an Android or iPhone, or a security key). The site keeps only the **public** half, in its database, so a copy of the database can't sign anyone in. Passkeys can't be phished: the browser only uses them on the site they were made for.
 
-- **Turned on** wherever the emailed-code sign-in is used and the site has a database (`FORMS_DB`): WA, NC and us.voad.net today. The Worker var `PASSKEYS = "off"` turns them off.
+- **Turned on** wherever the emailed-code sign-in is used and the site has a database (`FORMS_DB`): WA today. NC and us.voad.net still sign editors in through Cloudflare Access, so they get passkeys when they move to the emailed code. The Worker var `PASSKEYS = "off"` turns them off.
 - **Signing in:** "Sign in with a passkey" on the sign-in page, or pick a passkey from the list under the email box. The browser asks for the device's PIN, face or fingerprint (user verification is **required**), then signs a one-time challenge from the site. Challenges last 5 minutes and work once. The sign-in counter is checked, so a cloned key is refused.
 - **Adding one:** after signing in with a code, an editor is offered "Add a passkey?" once (with "Not now", remembered for 30 days in that browser), or can add one on Site tools > Your sign-in. Adding needs a sign-in **less than 30 minutes old**, so someone who finds a computer still signed in can't add their own passkey. Up to 10 per person.
 - **Email notices:** the owner gets an email whenever a passkey is added or removed, including by an admin.
