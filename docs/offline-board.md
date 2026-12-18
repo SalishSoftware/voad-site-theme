@@ -29,7 +29,7 @@ they could see online), by one function `offlineCopy(board)` in `src/lib/help-re
 |---|---|
 | kind, summary, area, county, households, people, urgent, status, claimed_org, claimed/handled dates, mine, ours | `contact` (the family's name, phone, email, address): never |
 | For requests **our organization claimed or reported**: the agency's organization and its phone/email (a caseworker or the county EOC, who puts you in touch with the family) | `agency` on every other request |
-| The person's organization name and when the copy was made | `details` (free text; it can hold names and addresses), `claim_note`, `claimed_name`, `claimed_email`, the edit form's fields |
+| The person's organization name, when the copy was made, and `details` (John, 18 Dec) | `claim_note`, `claimed_name`, `claimed_email`, the edit form's fields |
 
 Handled and withdrawn requests are dropped too: they are not needed in the field.
 
@@ -48,14 +48,13 @@ in plain words what stays on the device and for how long.
 
 ## Checks to build with it
 - Unit (test/help-requests.test.mjs): `offlineCopy` never returns `contact`, `details` or a stranger's `agency`, at every
-  level and for coordinators too.
+  level and for coordinators too (`details` is kept).
 - `tools/offline-check.mjs`: with `board: true`, load a fake board, go offline, the offline page links the copy, the copy
   page shows no family data and no buttons; sign-out removes it; a copy dated 8 days ago is deleted on open.
 - axe on the copy page, light and dark.
 
-## Open questions (for John)
-1. Keep the agency's phone/email for requests we claimed? Recommended: yes. It is a work contact, not the family's,
-   and without it a claimed request is hard to act on offline.
-2. How long a copy lasts: 7 days? Recommended: 7. Field work in a long outage can run that long; after that the copy
-   is more misleading than useful.
-3. Leave out `details`? Recommended: yes for now. Revisit if members say the summary is not enough.
+## Decided (John, 18 Dec 2026)
+1. Keep the agency's phone/email for requests our organization claimed or reported: yes.
+2. A copy lasts 7 days: yes.
+3. **Keep `details`** (John overrode the recommendation to leave it out). So `details` moves to the Kept column above;
+   the Site tools Help text must say the copy includes each request's details.
