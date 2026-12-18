@@ -13,6 +13,7 @@ import { encodeContact, findImage, markdown, tabAttrs } from '../lib/content';
 import { logo, darkLogo, footerLogo } from '../lib/data';
 import { STATES } from '../lib/nws.mjs';
 import SiteCredit from '../components/SiteCredit.astro';
+import PlatformCredit from '../components/PlatformCredit.astro';
 import ProposedBar from '../components/ProposedBar.astro';
 import LangMenu from '../components/LangMenu.astro';
 import { icon, SOCIAL } from '../lib/icons';
@@ -214,6 +215,7 @@ const signupOpen = /^\/(contact[a-z-]*|news)\/$/.test(here);
       </div>
       <div class="footer-bottom">
         <div class="container"><span>© {new Date().getFullYear()} {site.title}.<span class="motto"> {site.footer_motto}</span></span>
+          {__VOAD_PLATFORM__ && <PlatformCredit />}
           {__VOAD_CREDIT__ && <SiteCredit />}</div>
       </div>
     </footer>

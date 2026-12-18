@@ -111,6 +111,7 @@ After changing the theme, run `npm install` in the site again (or copy the chang
 | `redirects` | Old addresses: `[from, to, status]` |
 | `papers` | The site's own papers in `public/admin/docs/`, listed on Site tools: `{ path, title, blurb, nav }` |
 | `credit` | "Site by Vashon Software" in the footer: on by default; `false` leaves it out. It is the standard credit from the new-site kit (`src/components/SiteCredit.astro`): change it there first, never only here |
+| `platform` | "Runs on the VOAD.net platform" badge (voad.net mark, links to https://voad.net/platform/) in the footer's last line: on by default; `false` leaves it out (`src/components/PlatformCredit.astro`) |
 | `proposed` | `{ url, name }`: this site is only a proposal for another organization's website. Adds a bar linking to the real site, and a see-through "Proposed" stamp with an X to close it |
 | `analytics` | Cloudflare Web Analytics token (cookieless) |
 | `national` | National VOAD's shared pages: `true` (SalishSoftware/nvoad-shared), or `{ repo, ref, dir }` (below) |

@@ -2,6 +2,8 @@ declare const __VOAD_PREVIEW__: boolean;
 /** The VOAD's real site, not a preview of it (voad({ live }), or preview: false). */
 declare const __VOAD_LIVE__: boolean;
 declare const __VOAD_CREDIT__: boolean;
+/** voad({ platform }): the "Runs on the VOAD.net platform" badge in the footer (on unless false). */
+declare const __VOAD_PLATFORM__: boolean;
 /** voad({ proposed }): the real site this one is only a proposal for, or null. */
 declare const __VOAD_PROPOSED__: null | { url: string; name: string };
 /** Where the footer's Privacy and Accessibility links go: the site's own page, or the theme's. */
