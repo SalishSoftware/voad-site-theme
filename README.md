@@ -273,6 +273,34 @@ optional link), so the tour changes without code. A site adds its own steps in `
 (`{ "steps": [{ "title": "...", "text": "...", "target": "css selector" }] }`); they come before the last step. A step whose
 target isn't on the page is left out. Raise `version` to show everyone the tour again. "Seen" is kept per browser, not per person.
 
+## Named guided tours (0.39.0)
+
+Short tours reuse the welcome tour's mechanism instead of long help pages. `/admin/?tour` is still the welcome tour; `?tour=<name>` runs a named one:
+
+| Tour | Open | Steps |
+|---|---|---|
+| `editor` | `/admin/?tour=editor` | open the editor, pick what to change, change and Save, news posts (Hidden, Unlisted), how a save goes live, getting a change undone |
+| `help-requests` | `/members/help-requests/?tour=help-requests` | the board, finding requests, adding one, following it to done, coordinator view, exercise mode (555-0100 to 555-0199 phones, example.com/.org/.net emails) |
+| `members` | `/members/?tour=members` | signing in with a code, signed-in bar, account menu (passkeys for editors), documents, member pages, contacts |
+| `incidents` | `/incidents/?tour=incidents` | an incident, help needed, incident maps, the Exercise tick, the exercise center, the activation banner |
+
+Each tour lives in `public/admin/tour.json` under `tours`: `title`, `summary`, `page`, optional `needs` (`members` or `help_requests`: left out of
+sites without it) and `wait` (a selector to wait for, up to 5 seconds), and `steps` like the welcome tour's. From Site tools, `/admin/?tour=<name>` moves to the
+tour's `page` first. Public pages load the tour code (`/admin/tour.js`, open to visitors) when `site.js` sees `?tour=` in the address. A step whose
+target is missing or hidden on the page is left out quietly; `optional: true` records that this is expected. An unknown name shows a one-step note listing the tours.
+Site tools > Help lists every tour under Take the tour. Named tours don't touch "seen", so the welcome tour is unaffected.
+
+A site changes them in `src/data/tour.json` (the old `{ "steps": [...] }` still adds to the welcome tour):
+
+```json
+{ "tours": { "editor": { "steps": [{ "title": "Our rule", "text": "Ask the webmaster first." }] },
+             "members": { "replace": true, "page": "/our-members/", "steps": [ ... ] },
+             "our-fund": { "title": "Our fund", "summary": "...", "page": "/admin/", "steps": [ ... ] } } }
+```
+
+Added steps come before a tour's last step; `replace: true` makes them the whole tour; `title`, `summary` and `page` override (a site whose incidents page
+isn't `/incidents/` sets `page`). `src/lib/tour.mjs` does the merge; `test/tour.test.mjs` checks names, fallback, merging and that every selector is in the theme's markup.
+
 ## Edit this page (0.21.0)
 
 People signed in to Site tools see an **Edit this page** button at the bottom left of every public page; it opens that page in

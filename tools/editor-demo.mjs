@@ -58,7 +58,7 @@ export function writeEditorDemo({ root, out, name, open = false }) {
     .replace('>Open the editor</a>', '>Open the editor demo</a>'));
   // The welcome tour must not promise that Save publishes.
   const tourFile = join(out, 'admin', 'tour.json'), tour = JSON.parse(readFileSync(tourFile, 'utf8'));
-  for (const step of tour.steps) if (step.demo_text) step.text = step.demo_text;
+  for (const step of [...tour.steps, ...Object.values(tour.tours ?? {}).flatMap((t) => t.steps)]) if (step.demo_text) step.text = step.demo_text;
   writeFileSync(tourFile, JSON.stringify(tour, null, 2));
   return files.length;
 }

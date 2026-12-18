@@ -51,3 +51,10 @@ document.querySelectorAll('.protect[data-k]').forEach(function (el) {
     try { sessionStorage.setItem(KEY, words); } catch (e) { /* storage off: it comes back on the next page */ }
   });
 })();
+
+// Guided tours (0.39.0): an address with ?tour=<name> (from Site tools > Help) loads the tour code, which lives with Site tools.
+if (/[?&]tour(=|&|$)/.test(location.search)) {
+  var tourScript = document.createElement('script');
+  tourScript.src = '/admin/tour.js';
+  document.head.appendChild(tourScript);
+}

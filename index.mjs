@@ -23,6 +23,7 @@ import { fixedPages, legalPages } from './tools/fixed-pages.mjs';
 import { readRoster, syncEditors } from './tools/roster.mjs';
 import { readForms, writeFormSettings } from './tools/forms.mjs';
 import { stateCode } from './src/lib/nws.mjs';
+import { withSiteTours } from './src/lib/tour.mjs';
 import { CATEGORIES, REACH, INCIDENT_STATUS, INCIDENT_TYPES, editorOptions } from './src/lib/network.mjs';
 import { countiesOf } from './src/lib/red-cross.mjs';
 import { unknownCounties } from './src/lib/county-map.mjs';
@@ -213,14 +214,10 @@ export default function voad(o) {
     .replace(/^[ \t]*%%ROBOTS_HEADER%%\r?\n/m, preview ? '  X-Robots-Tag: noindex, nofollow\n' : '')
     .replace(/%%([A-Z0-9_]+)%%/g, (m, k) => values()[k] ?? m);
 
-  // The welcome tour (0.20.0): the site's own steps (src/data/tour.json) go before the theme's last step.
+  // Guided tours (0.20.0 welcome tour, 0.39.0 named tours): the site's own steps (src/data/tour.json) are merged in (src/lib/tour.mjs).
   const withSiteSteps = (text) => {
     const own = join(root, 'src/data/tour.json');
-    if (!existsSync(own)) return text;
-    const tour = JSON.parse(text), { steps } = JSON.parse(readFileSync(own, 'utf8'));
-    if (!Array.isArray(steps) || steps.some((s) => !s?.title || !s?.text)) throw new Error('src/data/tour.json: needs "steps", a list where each step has a title and text');
-    tour.steps.splice(-1, 0, ...steps);
-    return JSON.stringify(tour, null, 2);
+    return JSON.stringify(withSiteTours(JSON.parse(text), existsSync(own) ? JSON.parse(readFileSync(own, 'utf8')) : undefined, { members: membersOn, help_requests: helpRequestsSwitch(root) }), null, 2);
   };
 
   /** Theme file contents as served for this site, or undefined when the site has its own copy. */

@@ -1,5 +1,5 @@
 {
-  "$comment": "The welcome tour on Site tools (public/admin/tour.js). Each step: title, text (one string, or a list of paragraphs), target (a CSS selector on /admin/; leave it out for a box in the middle of the window) an optional link { href, label }, opened in a new tab, and an optional demo_text, used instead of text where the editor is a demo with saving off. A step whose target isn't on this site's page is left out. A site adds its own steps in src/data/tour.json ({ \"steps\": [...] }); they come before the last step. Raise version only when everyone should see the tour again.",
+  "$comment": "Guided tours on Site tools (public/admin/tour.js). \"steps\" is the welcome tour, opened by /admin/?tour. \"tours\" are named short tours, opened by ?tour=<name> on the tour's \"page\"; /admin/?tour=<name> goes to that page. Each step: title, text (one string, or a list of paragraphs), target (a CSS selector; leave it out for a box in the middle of the window), optional link { href, label } opened in a new tab, and optional demo_text, used instead of text where the editor is a demo with saving off. A step whose target isn't on the page is left out; optional: true says that is expected (the target is only on some pages or for some people). A tour may have needs (members or help_requests: left out of sites without it) and wait (a selector to wait for, up to 5 seconds, because the page fills itself in). A site changes tours in src/data/tour.json: { \"steps\": [...] } adds to the welcome tour; { \"tours\": { \"editor\": { \"steps\": [...] } } } adds to a named tour; added steps come before the last step, or with \"replace\": true they are the whole tour; title, summary and page override. Raise version only when everyone should see the welcome tour again.",
   "version": 1,
   "steps": [
     {
@@ -43,5 +43,63 @@
       "title": "If you get stuck",
       "text": ["Email webmaster@voad.net. A question is never a bother.", "To see this tour again, choose Take the tour, here in the Help list."]
     }
-  ]
+  ],
+  "tours": {
+    "editor": {
+      "title": "Editing a page or news post",
+      "summary": "Change a page, write a news post, hide or unlist it, and see it go live.",
+      "page": "/admin/",
+      "steps": [
+        { "target": "section.edit", "title": "Open the editor", "text": ["Choose Open the editor. Sign in with GitHub if it asks.", "You can also press Edit this page at the bottom left of any page on the site."] },
+        { "title": "Pick what to change", "text": ["On the left are the groups: Fixed pages, Your own pages, News posts, Member pages, Lists and Site Settings.", "Open a group, then pick the page or post. To write something new, press New."] },
+        { "title": "Change it and press Save", "text": ["Type in the boxes. Headings, bold, links and pictures have buttons above the text.", "Nothing changes on the site until you press Save."], "demo_text": ["Type in the boxes. Headings, bold, links and pictures have buttons above the text.", "Saving is turned off on this site for now, so try anything: nothing on the site changes."] },
+        { "title": "News posts: Hidden and Unlisted", "text": ["Hidden takes the post off the site, but keeps it. Tick it to remove an old post without deleting it.", "Unlisted keeps the post at its own address, but leaves it off the news lists, the site search and search engines. Use it to show someone a post before everyone sees it.", "Pages have the same two ticks."] },
+        { "target": ".health", "title": "How a save goes live", "text": ["Save sends your change to the site. It is usually live in a minute or two.", "Watch Publishing here. Green means it is live. Red means the save did not publish, and visitors still see the version before it."], "demo_text": ["Saving is turned off on this site for now, so nothing you try changes the site.", "Once it is on, a save is usually live in a minute or two. Publishing here turns green when it is live, and red if the save did not publish."] },
+        { "target": "a[href='/admin/versions/']", "optional": true, "title": "If a change goes wrong", "text": "Every save is kept. Known good versions shows what has changed and puts the site back to a version that looked right.", "link": { "href": "/admin/docs/editing-guide/", "label": "Open the step-by-step guide" } }
+      ]
+    },
+    "help-requests": {
+      "title": "The Help requests board",
+      "summary": "Add a request, follow it to done, the coordinator view and exercise mode.",
+      "page": "/members/help-requests/",
+      "needs": "help_requests",
+      "wait": ".help-requests-tabs",
+      "steps": [
+        { "target": "#help-requests-app", "title": "The Help requests board", "text": ["Each card is one thing a family or agency needs. Members take the ones their organization can do.", "Nothing here is public. Families' contact details are shown only to the people who need them."] },
+        { "target": ".help-requests-tabs", "title": "Find a request", "text": ["The buttons sort requests: Open (nobody has taken it), Claimed, and Handled (done). Reported by us shows what your own organization added.", "The list beside them narrows it to one kind of help."] },
+        { "target": "details.help-request-add:not(.help-request-privacy)", "optional": true, "title": "Add a request", "text": ["Coordinators press Add a help request. Tick each kind of help. Each kind becomes its own request, so different organizations can take different ones.", "Add the area, how many households and people, and who to call first."] },
+        { "target": ".help-requests-list", "title": "Follow a request to done", "text": ["An organization presses Claim on an open request. A coordinator approves the claim, and then the family's contact shows to that organization.", "When the help is given, press Mark handled. If you can't do it, press Release and it is open again."] },
+        { "target": "details.help-request-privacy", "optional": true, "title": "The coordinator view", "text": "Coordinators see every contact, can change any request, and choose how widely contacts are shared for each incident. Every change asks for a reason and is recorded." },
+        { "target": ".ex-banner", "optional": true, "title": "Exercise mode", "text": ["This board is for practice. Every family is made up, and the red bar says EXERCISE.", "Only made-up contacts are accepted: phone numbers 555-0100 to 555-0199, and emails ending in example.com, example.org or example.net. Coordinators can press Start the exercise over to clear the board."] }
+      ]
+    },
+    "members": {
+      "title": "The members area",
+      "summary": "Signing in, documents, member pages and the contacts list.",
+      "page": "/members/",
+      "needs": "members",
+      "wait": "#member-bar:not([hidden])",
+      "steps": [
+        { "title": "Signing in", "text": ["There is no password. Enter the email address the site has for you, and it sends you a code. Type the code in.", "If the code doesn't come, ask your coordinator to check that your address is on the list."] },
+        { "target": "#member-bar", "title": "You are signed in", "text": "This bar shows who is signed in, with a Sign out button. Use Sign out on a shared computer." },
+        { "target": ".mh-acct", "optional": true, "title": "Your account menu", "text": ["The round button at the top right opens the menu: the members area, the help requests board, and Sign out.", "People who edit the site also see Site tools, where they can add a passkey to sign in with one tap."] },
+        { "target": ".doc-list", "title": "Documents", "text": "Members-only documents are listed on the Documents page. Choose one to open or download it. They are not public." },
+        { "target": ".org-list", "optional": true, "title": "Member pages", "text": "Each member organization can have its own page: what it does, where it serves and how to reach it. Choose a card to open it." },
+        { "target": "#member-people", "title": "Contacts", "text": ["The directory lists people with their email and phone. Type in the filter to find a name, organization or role.", "Only signed-in members see this. Please use it for VOAD business only."] }
+      ]
+    },
+    "incidents": {
+      "title": "Incidents and exercises",
+      "summary": "The incidents list, the activation banner, the Exercise tick, the exercise center and maps.",
+      "page": "/incidents/",
+      "steps": [
+        { "target": "article.incident", "title": "An incident", "text": ["Each card is one disaster: what happened, where, how it is going and what help is needed.", "Choose its name to open its own page."] },
+        { "target": ".incident-needs", "optional": true, "title": "Help needed", "text": "This lists the kinds of help the incident needs now. Keep it current as needs change." },
+        { "target": ".county-map", "optional": true, "title": "Incident maps", "text": "The map shades the counties each incident names. Add the counties to the incident in the editor and the map follows. Incidents with a Red Cross chapter show its office." },
+        { "target": ".tag-exercise", "optional": true, "title": "The Exercise tick", "text": ["For a drill, tick Exercise on the incident in the editor, under Lists, then Incidents. The word EXERCISE then shows everywhere that incident does.", "Use made-up phone numbers, 555-0100 to 555-0199."] },
+        { "title": "The exercise center", "text": "A page set to show the Exercise center lets you load practice incidents at once and release new developments one at a time. What you do is saved only in your browser, and nothing goes on the site." },
+        { "title": "The activation banner", "text": ["When a disaster is happening, a Monitoring or Activated bar can show across the top of every page. It is set in Site tools, without opening the editor, and goes live in a minute or so.", "Choose Activation banner in the Help list on Site tools."], "link": { "href": "/admin/activation/", "label": "Open the activation banner" } }
+      ]
+    }
+  }
 }
