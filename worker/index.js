@@ -120,8 +120,8 @@ async function memberGate(request, env) {
     if (!/(?:^|; )voad_member=1(?:;|$)/.test(request.headers.get('Cookie') ?? '')) page.headers.append('Set-Cookie', 'voad_member=1; Path=/; Secure; SameSite=Lax; Max-Age=86400');
     return page;
   }
-  const { pathname } = new URL(request.url);
-  const next = encodeURIComponent(memberPath(pathname.replace(/\/{2,}/g, '/')));
+  const { pathname, search } = new URL(request.url);
+  const next = encodeURIComponent(memberPath(pathname.replace(/\/{2,}/g, '/') + search));
   return lockDown(new Response(null, { status: 302, headers: { Location: `/api/members/login?next=${next}` } }));
 }
 
@@ -135,7 +135,7 @@ async function adminGate(request, env, ctx) {
     const visitor = signedIn ? null : await visitorGate(request, env);
     if (visitor) return visitor;
     const url = new URL(request.url);
-    if (signedIn && url.pathname === SIGN_IN) return lockDown(new Response(null, { status: 302, headers: { Location: `${adminPath(url.searchParams.get('next'))}?signed-in` } }));
+    if (signedIn && url.pathname === SIGN_IN) return lockDown(new Response(null, { status: 302, headers: { Location: withQuery(adminPath(url.searchParams.get('next')), 'signed-in') } }));
   }
   if (signedIn) {
     if (new URL(request.url).pathname === '/admin/versions.json') {
@@ -179,8 +179,8 @@ async function adminGate(request, env, ctx) {
     return page;
   }
   if (viaAccess) return reply(request, 403, 'This page is only for people who look after the site. Ask the VOAD site webmaster (webmaster@voad.net) if you need access.');
-  const { pathname } = new URL(request.url);
-  const next = encodeURIComponent(pathname);
+  const { pathname, search } = new URL(request.url);
+  const next = encodeURIComponent(pathname + search);
   const headers = new Headers({ Location: `/api/login?next=${next}` });
   if (hasHint(request)) headers.append('Set-Cookie', hintCookie(0)); // signed out, lapsed or removed: no button either
   return lockDown(new Response(null, { status: 302, headers }));
@@ -188,7 +188,7 @@ async function adminGate(request, env, ctx) {
 
 // Look-only Site tools (worker/look.js): the answer for someone who isn't signed in, or null to go on to the usual sign-in.
 async function visitorGate(request, env) {
-  const { pathname, searchParams } = new URL(request.url);
+  const { pathname, search, searchParams } = new URL(request.url);
   const tidy = (response) => {
     const r = new Response(response.body, response);
     r.headers.set('Cache-Control', 'private, no-store');
@@ -201,7 +201,7 @@ async function visitorGate(request, env) {
   if (pathname.endsWith('.json')) return lockDown(Response.json({ ok: false, message: 'Sign in to see this.' }, { status: 401 }));
   // With Cloudflare Access, /admin/sign-in is the address it guards; coming back from there still not signed in would go round for ever.
   if (!env.ACCESS_AUD || pathname === SIGN_IN || searchParams.has('signed-in')) return null;
-  return lockDown(tidy(new Response(null, { status: 302, headers: { Location: `${SIGN_IN}?next=${encodeURIComponent(pathname)}` } })));
+  return lockDown(tidy(new Response(null, { status: 302, headers: { Location: `${SIGN_IN}?next=${encodeURIComponent(pathname + search)}` } })));
 }
 
 // Cloudflare Access in front of /admin (vars ACCESS_TEAM, e.g. "team.cloudflareaccess.com", and ACCESS_AUD,
@@ -262,7 +262,9 @@ function account(env, signedIn, request) {
 }
 
 // Where to return after sign-in: only a plain path on this site under /admin.
-const adminPath = (path) => (/^\/admin(\/[A-Za-z0-9._-]+)*\/?$/.test(path ?? '') ? path : '/admin/');
+// A page to come back to after signing in: an /admin path, with an optional plain query such as ?tour=editor (no other host, no odd characters).
+const adminPath = (path) => (/^\/admin(\/[A-Za-z0-9._-]+)*\/?(\?[A-Za-z0-9=&._-]*)?$/.test(path ?? '') ? path : '/admin/');
+const withQuery = (path, add) => `${path}${path.includes('?') ? '&' : '?'}${add}`;
 
 
 // Data for the tools page. GitHub parts need GITHUB_STATUS_TOKEN (fine-grained, this repo only,

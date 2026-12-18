@@ -86,6 +86,8 @@ test('signing in goes back to the page asked for, only on this site, and never r
   assert.equal(await to('/admin/forms/'), '/admin/forms/?signed-in');
   assert.equal(await to('https://evil.example/'), '/admin/?signed-in');
   assert.equal(await to('//evil.example'), '/admin/?signed-in');
+  assert.equal(await to('/admin/?tour=editor'), '/admin/?tour=editor&signed-in');
+  assert.equal(await to('/admin/?tour=<script>'), '/admin/?signed-in');
   assert.equal((await call('/admin/forms/?signed-in')).status, 403);
   assert.equal((await call('/admin/sign-in?next=/admin/')).status, 403);
 });
@@ -98,6 +100,8 @@ test('with emailed codes the private pages go to the code page', async () => {
   Object.assign(env, { SIGNIN: 'email', SESSION_SECRET: SECRET });
   assert.equal((await call('/admin/')).status, 200);
   assert.equal((await call('/admin/forms/')).headers.get('Location'), '/api/login?next=%2Fadmin%2Fforms%2F');
+  // A tour link opened before signing in keeps its ?tour= through the code page.
+  assert.equal((await call('/admin/forms/?tour=editor')).headers.get('Location'), '/api/login?next=%2Fadmin%2Fforms%2F%3Ftour%3Deditor');
   const body = `${b64('web@example.com')}.${Math.floor(Date.now() / 1000) + 600}`;
   const mac = createHmac('sha256', SECRET).update(`session|${body}`).digest('base64url');
   assert.equal((await call('/admin/forms/', { cookie: `admin_session=v1.${body}.${mac}` })).status, 200);

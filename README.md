@@ -289,6 +289,7 @@ sites without it) and `wait` (a selector to wait for, up to 5 seconds), and `ste
 tour's `page` first. Public pages load the tour code (`/admin/tour.js`, open to visitors) when `site.js` sees `?tour=` in the address. A step whose
 target is missing or hidden on the page is left out quietly; `optional: true` records that this is expected. An unknown name shows a one-step note listing the tours.
 Site tools > Help lists every tour under Take the tour. Named tours don't touch "seen", so the welcome tour is unaffected.
+A tour link sent to someone not yet signed in keeps its `?tour=` through sign-in (0.39.1): the way back after signing in may carry a plain query (letters, digits, `= & . _ -`), on an `/admin` or `/members` path only.
 
 A site changes them in `src/data/tour.json` (the old `{ "steps": [...] }` still adds to the welcome tour):
 

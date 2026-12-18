@@ -516,7 +516,8 @@ export async function emailRoutes(request, env, { siteName, repo, adminPath }) {
 
 // ---- the members area (0.16.0) -----------------------------------------------------------------------
 /** Where to return after a members sign-in: only a plain path under /members/. */
-export const memberPath = (path) => (/^\/members(\/[A-Za-z0-9._-]+)*\/?$/.test(path ?? '') ? path : '/members/');
+// As adminPath (worker/index.js): a /members path, with an optional plain query such as ?tour=members.
+export const memberPath = (path) => (/^\/members(\/[A-Za-z0-9._-]+)*\/?(\?[A-Za-z0-9=&._-]*)?$/.test(path ?? '') ? path : '/members/');
 
 /** /api/members/*: the members' sign-in page, code and session routes, and the member directory's people. Null for anything else. */
 export async function memberRoutes(request, env, { siteName }) {
