@@ -150,7 +150,7 @@ async function notify(request, env, siteName, me, n, action, note, waiting = fal
     from: { email: env.SIGNIN_FROM, name: `${siteName} help requests` },
     to,
     subject: `${exercise ? 'EXERCISE: ' : ''}${{ approve: 'Claim approved', withdraw: 'Help request taken off the board' }[action] ?? `Help request ${did}`}: ${categoryLabel(n.kind)}, ${n.area || n.county}`,
-    text: `${exercise ? 'EXERCISE. This is practice; no family is real.\n\n' : ''}${org} (${me.name}) ${did} this request:\n\n${categoryLabel(n.kind)}\n${n.summary}\n${[n.area, n.county].filter(Boolean).join(', ')}\n${note ? `\nNote: ${note}\n` : ''}${action === 'release' ? '\nIt is open again for another organization.\n' : ''}${waiting ? '\nThis claim is waiting for a coordinator to approve it.\n' : ''}\nNeeds board (sign in to see details): ${origin}/members/help-requests/`,
+    text: `${exercise ? 'EXERCISE. This is practice; no family is real.\n\n' : ''}${org} (${me.name}) ${did} this request:\n\n${categoryLabel(n.kind)}\n${n.summary}\n${[n.area, n.county].filter(Boolean).join(', ')}\n${note ? `\nNote: ${note}\n` : ''}${action === 'release' ? '\nIt is open again for another organization.\n' : ''}${waiting ? '\nThis claim is waiting for a coordinator to approve it.\n' : ''}\nHelp requests (sign in to see details): ${origin}/members/help-requests/`,
   });
 }
 
