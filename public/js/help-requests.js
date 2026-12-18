@@ -72,29 +72,39 @@
   function where(n) { return el('p', { className: 'help-request-where', text: [n.area, size(n), incidentName(n.incident), 'added ' + day(n.created)].filter(Boolean).join(' · ') }); }
   function statusText(n) { return STATUS[n.status] + (n.claimed_org && (n.status === 'claimed' || n.status === 'handled') ? ': ' + n.claimed_org : ''); }
   // A button that shows or hides a request's details in place, without drawing the list again (so focus stays put).
-  function toggler(open, box, kids, flip) {
-    var b = el('button', { type: 'button', className: 'hr-toggle' }, kids);
-    b.setAttribute('aria-expanded', String(open));
+  // A card (card is set) shows the start of a closed request under a fade, with the button below it; lines and rows hide it.
+  function toggler(open, box, kids, flip, card) {
+    var b = el('button', { type: 'button', className: card ? 'hr-toggle hr-more' : 'hr-toggle' }, kids);
+    b._box = box; b._card = card;
     b.setAttribute('aria-controls', box.id);
+    setOpen(b, open);
     b.addEventListener('click', function () {
       var now = b.getAttribute('aria-expanded') !== 'true';
-      b.setAttribute('aria-expanded', String(now));
-      box.hidden = !now;
+      setOpen(b, now);
       flip(now);
     });
     return b;
+  }
+  function setOpen(b, open) {
+    b.setAttribute('aria-expanded', String(open));
+    if (!b._card) { b._box.hidden = !open; return; }
+    b._card.classList.toggle('is-shut', !open);
+    b._box.inert = !open;
+    b.textContent = open ? 'Show less' : 'Show more';
   }
   // Cards start open (closed ones are remembered in cardShut); list lines and table rows start closed (rowOpen).
   var cardShut = {}, rowOpen = {};
   function card(n) {
     if (isEditing(n)) return editCard(n);
-    var open = !cardShut[n.id], box = el('div', { className: 'help-request-body', id: 'hr-body-' + n.id, hidden: !open }, body(n));
-    return el('li', { className: 'help-request status-' + n.status }, [
+    var box = el('div', { className: 'help-request-body', id: 'hr-body-' + n.id }, body(n));
+    var li = el('li', { className: 'help-request status-' + n.status }, [
       el('p', { className: 'incident-tags' }, [el('span', { className: 'tag-status', text: n.kind_label }), urgentTag(n), n.status !== 'open' ? el('span', { text: STATUS[n.status] }) : null]),
-      el('h3', {}, [toggler(open, box, [n.summary], function (o) { if (o) delete cardShut[n.id]; else cardShut[n.id] = 1; })]),
+      el('h3', { text: n.summary }),
       where(n),
       box,
     ]);
+    li.append(toggler(!cardShut[n.id], box, [], function (o) { if (o) delete cardShut[n.id]; else cardShut[n.id] = 1; }, li));
+    return li;
   }
   function line(n) {
     if (isEditing(n)) return editCard(n);
@@ -360,10 +370,7 @@
     bulk.dataset.ids.split(',').forEach(function (id) {
       if (layout === 'cards') { if (open) delete cardShut[id]; else cardShut[id] = 1; } else if (open) rowOpen[id] = 1; else delete rowOpen[id];
     });
-    results.querySelectorAll('.hr-toggle').forEach(function (b) {
-      b.setAttribute('aria-expanded', String(open));
-      document.getElementById(b.getAttribute('aria-controls')).hidden = !open;
-    });
+    results.querySelectorAll('.hr-toggle').forEach(function (b) { setOpen(b, open); });
   }
   var search = el('input', { type: 'search', id: 'help-requests-search', placeholder: 'Search', autocomplete: 'off', on: { input: function () { query = search.value.trim().toLowerCase(); drawList(); } } });
   function viewBar() {

@@ -631,8 +631,14 @@ main .wide-text > :first-child { margin-top: 0; }
 .hr-under-bar .btn { padding: .35rem .8rem; }
 .hr-toggle { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%; overflow-wrap: anywhere; }
 .hr-toggle:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
-.help-request h3 .hr-toggle::after { content: " ▾"; color: var(--muted); font-size: .8em; }
-.help-request h3 .hr-toggle[aria-expanded="false"]::after { content: " ▸"; }
+/* Cards: a closed card shows the start of its details fading out, with Show more / Show less across the bottom. */
+.help-request .help-request-body { position: relative; }
+.help-request.is-shut > .help-request-body { max-height: 5.5rem; overflow: hidden; }
+.help-request.is-shut > .help-request-body::after { content: ""; position: absolute; inset: auto 0 0 0; height: 4rem; background: linear-gradient(to bottom, transparent, var(--paper)); pointer-events: none; }
+.hr-toggle.hr-more { display: block; align-self: stretch; width: calc(100% + 2.4rem); margin: .6rem -1.2rem -1rem; padding: .6rem 1rem; text-align: center; font-weight: 700; color: var(--blue); border-top: 1px solid var(--line); border-radius: 0 0 var(--radius) 0; }
+.hr-toggle.hr-more:hover { background: var(--tint); }
+.hr-toggle.hr-more::after { content: " ▴"; }
+.hr-toggle.hr-more[aria-expanded="false"]::after { content: " ▾"; }
 .help-requests-lines { display: block; }
 .help-requests-lines > li { margin: 0 0 .4rem; }
 .help-request-line { padding: .55rem .9rem; }
@@ -651,8 +657,8 @@ main .wide-text > :first-child { margin-top: 0; }
   .help-request-line .hr-line-summary { flex: 1 1 0; min-width: 14rem; }
   .help-request-line .hr-line-meta { flex: 0 1 auto; min-width: 8rem; }
 }
-.help-request-line > .hr-toggle::before { content: "▸"; color: var(--muted); }
-.help-request-line > .hr-toggle[aria-expanded="true"]::before { content: "▾"; }
+.help-request-line > .hr-toggle::before { content: ""; flex: 0 0 auto; align-self: center; width: .55rem; height: .55rem; margin: 0 .15rem 0 .1rem; border: solid var(--navy); border-width: 0 3px 3px 0; transform: rotate(-45deg); transition: transform .15s; }
+.help-request-line > .hr-toggle[aria-expanded="true"]::before { transform: rotate(45deg); }
 .help-request-line .help-request-body { border-top: 1px solid var(--line); margin-top: .5rem; padding-top: .3rem; }
 .hr-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
 .hr-table { width: 100%; border-collapse: collapse; font-size: .95rem; background: var(--paper); }
