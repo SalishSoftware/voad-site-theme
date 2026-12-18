@@ -210,19 +210,32 @@ export async function smoke(context, url, { basic = false, pages = 4, searchFor 
   return { url, problems, notes, ran };
 }
 
-/** Tests many sites, a few at a time. A site with a problem is tried once more, so a blip raises no alarm. */
+/** Tests many sites, a few at a time. A site with a problem is tried once more, so a blip raises no alarm.
+ *  smoke() tests a site from its origin's home page, so two addresses on one origin (voad.net and voad.net/vision/)
+ *  are tested once and share the result. Tested side by side they shared the browser's storage, and one test's
+ *  light/dark click flipped the other page (theme scripts follow a choice made in another tab). */
 export async function smokeAll(sites, { width = 4, log = console.log, ...options } = {}) {
   const { context, close } = await openBrowser(options.tmpRoot);
   const results = [];
-  const queue = [...sites];
+  const byOrigin = new Map();
+  for (const s of sites) {
+    const origin = new URL(s.url).origin;
+    if (!byOrigin.has(origin)) byOrigin.set(origin, []);
+    byOrigin.get(origin).push(s);
+  }
+  const queue = [...byOrigin.values()];
   try {
     await Promise.all(Array.from({ length: Math.min(width, queue.length) }, async () => {
-      for (let s; (s = queue.shift());) {
-        const o = { ...options, ...s };
+      for (let group; (group = queue.shift());) {
+        const s = group[0];
+        const o = { ...options, ...s, basic: group.some((g) => g.basic ?? options.basic) };
         let r = await smoke(context, s.url, o);
         if (r.problems.length) { log(`  ${s.url}: ${r.problems.length} problem(s), trying again`); r = await smoke(context, s.url, o); }
-        results.push(r);
-        log(`${r.problems.length ? 'FAIL' : 'ok  '} ${s.url} (${r.ran.length} checks${r.notes.length ? `; ${r.notes.join('; ')}` : ''})${r.problems.map((p) => `\n       ${p}`).join('')}`);
+        for (const g of group) {
+          const mine = { ...r, url: g.url };
+          results.push(mine);
+          log(`${r.problems.length ? 'FAIL' : 'ok  '} ${g.url} (${g === s ? `${r.ran.length} checks` : `same site as ${s.url}`}${r.notes.length ? `; ${r.notes.join('; ')}` : ''})${r.problems.map((p) => `\n       ${p}`).join('')}`);
+        }
       }
     }));
   } finally { await close(); }
