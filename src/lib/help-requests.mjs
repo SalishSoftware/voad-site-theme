@@ -1,4 +1,4 @@
-// The needs board's rules: who sees what, and what may be saved. No database and no page here, so the Worker (worker/needs.js)
+// The help requests board's rules: who sees what, and what may be saved. No database and no page here, so the Worker (worker/help-requests.js)
 // and the sample page on new.voad.net run the very same rules. The Worker alone decides on a real site.
 
 import { CATEGORIES, categoryLabel } from './network.mjs';
@@ -11,10 +11,10 @@ export const norm = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+
 const parse = (json) => { try { return json ? JSON.parse(json) : null; } catch { return null; } };
 
 // ---- the privacy level of an incident -----------------------------------------------------------------
-/** Who sees a family's contact besides coordinators and the agency that reported the need. No level makes one public. */
+/** Who sees a family's contact besides coordinators and the agency that reported the request. No level makes one public. */
 export const LEVELS = [
   { id: 'tight', label: 'Tight', text: 'A coordinator approves each claim before the organization sees the family’s contact.' },
-  { id: 'standard', label: 'Standard', text: 'An organization sees the family’s contact as soon as it claims the need.' },
+  { id: 'standard', label: 'Standard', text: 'An organization sees the family’s contact as soon as it claims the request.' },
   { id: 'open', label: 'Open', text: 'Every signed-in member sees agency contacts, and the contacts of families who agreed to that. Ends by itself after 72 hours.' },
 ];
 export const OPEN_HOURS = 72;
@@ -42,7 +42,7 @@ export const isSmall = (n) => (n.households ? n.households < 5 : n.people < 20);
 const countyOf = (n) => n.county || /([^,]+ (?:county|parish|borough))\s*$/i.exec(n.area ?? '')?.[1].trim() || '';
 const place = (n) => (n.county && !norm(n.area).includes(norm(n.county)) ? [n.area, n.county].filter(Boolean).join(', ') : n.area || n.county || '');
 
-/** For everyone. A small need shows only the kind of help and the county. */
+/** For everyone. A small request shows only the kind of help and the county. */
 export function forPublic(n) {
   const small = isSmall(n);
   return {
@@ -54,10 +54,10 @@ export function forPublic(n) {
 const sameOrg = (a, b) => Boolean(norm(a)) && norm(a) === norm(b);
 /** Does this person's organization hold the claim? */
 export const holds = (me, n) => ['claimed', 'handled'].includes(n.status) && Boolean(n.claimed_email) && (n.claimed_email === me.email || sameOrg(me.org, n.claimed_org));
-/** Is this person from the agency that reported the need? */
+/** Is this person from the agency that reported the request? */
 export const reported = (me, n) => me.member === true && sameOrg(me.org, n.agency_org);
 
-/** For a signed-in person. me: { email, org, member (on the members list), coordinator }. level: levelNow() of the need's incident. */
+/** For a signed-in person. me: { email, org, member (on the members list), coordinator }. level: levelNow() of the request's incident. */
 export function forPerson(me, n, level) {
   const mine = holds(me, n), ours = reported(me, n);
   const keeper = me.coordinator === true || ours;
@@ -90,17 +90,17 @@ function contactError(c, exercise) {
 }
 
 /**
- * What someone typed, checked: { needs } (one per kind of help, so different groups can each take one) or { error }.
+ * What someone typed, checked: { requests } (one per kind of help, so different groups can each take one) or { error }.
  * Contacts come back as the JSON text to store, or null.
  */
-export function readNeed(body, exercise) {
+export function readHelpRequest(body, exercise) {
   const kinds = [...new Set([].concat(body.kinds ?? []).filter((k) => KINDS.has(k)))];
   if (!kinds.length) return { error: 'Choose at least one kind of help.' };
   const summary = line(body.summary, 200), area = line(body.area, 120), county = line(body.county, 80);
   if (!summary) return { error: 'Write a short summary.' };
   if (!county) return { error: 'Write the county.' };
   const agency_org = line(body.agency?.org, 160), agency = person(body.agency);
-  if (!agency_org) return { error: 'Write which agency or organization reported this need.' };
+  if (!agency_org) return { error: 'Write which agency or organization reported this request.' };
   if (!agency.phone && !agency.email) return { error: 'Add a phone number or email for the agency, so the organization that helps can reach someone.' };
   const contact = { ...person(body.contact), address: line(body.contact?.address, 250) };
   const hasContact = Object.values(contact).some(Boolean);
@@ -112,7 +112,7 @@ export function readNeed(body, exercise) {
     details: block(body.details, 2000), agency_org, agency: JSON.stringify(agency), contact: hasContact ? JSON.stringify(contact) : null,
     share_wide: hasContact && body.share_wide === true ? 1 : 0,
   };
-  return { needs: kinds.map((kind) => ({ ...shared, kind })) };
+  return { requests: kinds.map((kind) => ({ ...shared, kind })) };
 }
 /** The fields an edit can change, with the names the record of changes uses. */
 export const EDITABLE = { summary: 'summary', area: 'town', county: 'county', households: 'households', people: 'people', urgent: 'urgent', details: 'details', agency_org: 'agency', agency: 'agency contact', contact: 'family contact', share_wide: 'family’s agreement' };

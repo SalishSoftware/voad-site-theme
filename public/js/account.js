@@ -48,7 +48,7 @@
     }
     if (members) {
       link('Members area', '/members/');
-      if (box.dataset.needs === 'on') link('Needs board', '/members/needs/');
+      if (box.dataset.helpRequests === 'on') link('Help requests', '/members/help-requests/');
     }
     // Only a POST signs out. It ends both kinds of sign-in, and forgets the editor's saved GitHub sign-in on this browser.
     var form = el('form', { method: 'post', action: isEditor ? '/admin/logout' : '/api/members/logout' }, pop);

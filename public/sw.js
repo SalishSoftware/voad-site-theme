@@ -5,10 +5,10 @@
 //
 // What is kept: public pages a visitor has opened, plus the home page and the few pages people need in a disaster
 // (CONFIG.core), the files those pages use, and the last answers of the public live parts (activation banner, open
-// needs, events). Never kept: Site tools (/admin/), the members area (/members/, /internal/), sign-in and any other
+// help requests, events). Never kept: Site tools (/admin/), the members area (/members/, /internal/), sign-in and any other
 // /api/ address, or a page marked <meta name="voad-offline" content="no">.
 // Each kept copy carries the time it was saved (header X-Voad-Saved); a page served from a copy says so on screen
-// (public/js/offline.js), and the live parts show their age (activation.js, needs-public.js).
+// (public/js/offline.js), and the live parts show their age (activation.js, help-requests-public.js).
 
 const CONFIG = %%OFFLINE_CONFIG%%;
 
@@ -18,7 +18,7 @@ const MAX_PAGES = 80, MAX_FILES = 300, MAX_FILE_BYTES = 3_000_000;
 const WAIT_PAGE = 6000, WAIT_LIVE = 5000; // a slow network: show the saved copy after this long
 
 const NEVER = /^\/(admin|members|internal|api|cdn-cgi|pagefind)(\/|$)/;
-const LIVE_API = /^\/api\/(activation|needs|events)$|^\/api\/events\.json$/;
+const LIVE_API = /^\/api\/(activation|help-requests|events)$|^\/api\/events\.json$/;
 const FILE = /^\/(_astro|js|fonts|s|assets)\/|\.(css|js|mjs|woff2?|svg|png|jpe?g|gif|webp|avif|ico|webmanifest)$/i;
 
 if (!CONFIG.on) {
@@ -142,7 +142,7 @@ async function file(request, e) {
   return refresh.catch(() => Response.error());
 }
 
-/** Public live answers (activation banner, open needs, events): the network first, else the last answer with its age. */
+/** Public live answers (activation banner, open help requests, events): the network first, else the last answer with its age. */
 async function liveAnswer(request, e) {
   const cache = await caches.open(LIVE);
   const save = async (r) => { if (keepable(r)) await cache.put(request, await stamped(r)); };

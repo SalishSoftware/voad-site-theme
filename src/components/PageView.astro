@@ -19,16 +19,18 @@ const changed = owner?.date ? new Date(`${owner.date}T12:00:00Z`).toLocaleDateSt
 const body = await finishHtml(page.rendered?.html ?? '');
 const after = await markdown(data.after);
 // Wide lists use the full width; the others sit in the text column.
-const wide = ['members', 'local_groups', 'leadership', 'network', 'states', 'state_directory', 'exercise', 'needs_board'].includes(data.show ?? '');
+// The list setting was called needs_board before 0.38.0. remove after 0.39: the needs_board alias.
+const show = data.show === 'needs_board' ? 'help_requests' : data.show;
+const wide = ['members', 'local_groups', 'leadership', 'network', 'states', 'state_directory', 'exercise', 'help_requests'].includes(show ?? '');
 ---
 <Base title={fill(data.title)} heading={data.heading ? fill(data.heading) : undefined} lede={data.lede ? fill(data.lede) : undefined} description={data.description} edit={national ? [] : editLinks(page.filePath, data)}>
-  {__VOAD_MEMBERS__ && ['member_documents', 'member_directory', 'needs_board'].includes(data.show ?? '') && (
+  {__VOAD_MEMBERS__ && ['member_documents', 'member_directory', 'help_requests'].includes(show ?? '') && (
     <div class:list={['container', { prose: !wide }]}><p class="signed-in"><b><span aria-hidden="true">✓ </span>You're signed in</b>, with a code sent to your email address. This page is for members only.</p></div>
   )}
   {body.trim() && <div class:list={['container', { prose: !data.wide, 'wide-text': data.wide }]} set:html={body} />}
-  {data.show && (
+  {show && (
     <div class:list={['container', { prose: !wide }]}>
-      <Lists show={data.show} />
+      <Lists show={show} />
     </div>
   )}
   {data.form && (

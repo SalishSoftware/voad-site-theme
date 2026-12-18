@@ -105,7 +105,7 @@ test('mistakes are refused', async () => {
 
 test('a spreadsheet adds and updates, erases nothing, and reports what it leaves out', async () => {
   const rows = [
-    { row: 2, name: 'Ana', org: 'Helping Hands', email: 'ana@example.com', role: 'Chair', needs: true },
+    { row: 2, name: 'Ana', org: 'Helping Hands', email: 'ana@example.com', role: 'Chair', coordinator: true },
     { row: 3, name: 'New Person', org: 'New Org', email: 'new@example.com', until: '2027-12-31' },
     { row: 4, name: 'No Email', org: 'New Org' },
     { row: 5, name: 'New Person', org: 'New Org', email: 'new@example.com' },
@@ -119,7 +119,7 @@ test('a spreadsheet adds and updates, erases nothing, and reports what it leaves
   const done = await admin({ action: 'import', rows, dry: false });
   assert.equal(done.data.people.length, 6);
   const ana = find(done, 'Ana');
-  assert.deepEqual([ana.role, ana.phone, ana.needs], ['Chair', '360-555-0101', false], 'phone kept; a spreadsheet makes nobody a coordinator');
+  assert.deepEqual([ana.role, ana.phone, ana.coordinator], ['Chair', '360-555-0101', false], 'phone kept; a spreadsheet makes nobody a coordinator');
   assert.equal(find(done, 'New Person').until, '2027-12-31');
   assert.equal(find(done, 'Hidden').listed, false);
   const again = (await admin({ action: 'import', rows: rows.slice(0, 3) })).data.plan;
@@ -148,15 +148,15 @@ test('a new site makes its tables by itself; with no database nobody gets in', a
   assert.equal((await admin()).data.connected, false);
 });
 
-test('needs board only: the board and nothing else; a spreadsheet keeps it; an editor is never narrowed', async () => {
+test('help requests only: the board and nothing else; a spreadsheet keeps it; an editor is never narrowed', async () => {
   const eve = find(await save({ name: 'Eve', email: 'eve@example.com', org: 'County EOC', board_only: true }), 'Eve');
   assert.equal(eve.board_only, true);
   const as = 'eve@example.com';
-  for (const path of ['/members/needs/', '/members/needs', '/members/needs/index.html']) assert.equal((await call(path, { as })).text, 'page', path);
-  for (const path of ['/members/', '/members', '/members/files/x.pdf', '/members/needs/x.pdf', '/members/needs/%2e%2e%2ffiles/x.pdf', '//members//directory/', '/%6Dembers/', '/Members/needs/']) {
+  for (const path of ['/members/help-requests/', '/members/help-requests', '/members/help-requests/index.html']) assert.equal((await call(path, { as })).text, 'page', path);
+  for (const path of ['/members/', '/members', '/members/files/x.pdf', '/members/help-requests/x.pdf', '/members/help-requests/%2e%2e%2ffiles/x.pdf', '//members//directory/', '/%6Dembers/', '/Members/needs/']) {
     const r = await call(path, { as });
     assert.equal(r.status, 302, path);
-    assert.equal(r.headers.get('Location'), '/members/needs/', path);
+    assert.equal(r.headers.get('Location'), '/members/help-requests/', path);
   }
   assert.equal((await call('/api/members/people', { as })).status, 403);
   assert.equal((await call('/api/members/me', { as })).status, 200);
@@ -167,7 +167,7 @@ test('needs board only: the board and nothing else; a spreadsheet keeps it; an e
   assert.equal((await call('/members/', { as: 'web@example.com' })).text, 'page');
 });
 
-test('a list made before "needs board only" gets the column the first time it is used', async () => {
+test('a list made before "help requests only" gets the column the first time it is used', async () => {
   const old = () => env.FORMS_DB.sql.exec('ALTER TABLE members DROP COLUMN board_only');
   old();
   assert.equal((await call('/members/', { as: 'ana@example.com' })).status, 200);
@@ -177,6 +177,14 @@ test('a list made before "needs board only" gets the column the first time it is
   assert.equal((await save({ name: 'New', email: 'new@example.com', board_only: true })).status, 200);
 });
 
+test('a list made before 0.38.0 (column needs) keeps its coordinators', async () => {
+  assert.equal(find(await save({ name: 'Cora', email: 'cora@example.com', coordinator: true }), 'Cora').coordinator, true);
+  env.FORMS_DB.sql.exec('ALTER TABLE members RENAME COLUMN coordinator TO needs');
+  const list = await admin();
+  assert.equal(list.status, 200);
+  assert.equal(find(list, 'Cora').coordinator, true, 'the old column is renamed, its values kept');
+  assert.equal(env.FORMS_DB.sql.prepare("SELECT count(*) AS n FROM pragma_table_info('members') WHERE name IN ('needs', 'coordinator')").get().n, 1);
+});
 test('a site without the members area has none of it', async () => {
   delete env.MEMBERS;
   assert.equal((await call('/members/')).text, 'page');

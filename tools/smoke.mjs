@@ -75,7 +75,7 @@ export async function smoke(context, url, { basic = false, pages = 4, searchFor 
     } else if (/Content Security Policy/i.test(text)) add(`blocked by the Content-Security-Policy: ${text.slice(0, 220)}`);
     else if (!/^Failed to load resource/.test(text) && (!from || from.startsWith(origin))) add(`browser console: ${text.slice(0, 200)}`);
   });
-  // The editor asks for these two, and live parts (activation banner, needs, events, members) ask /api/; only a site with the
+  // The editor asks for these two, and live parts (activation banner, help requests, events, members) ask /api/; only a site with the
   // Worker has them, and the pages do without (the test server serves files only).
   const optional = /^\/(admin\/status|build-checks)\.json$|^\/api\//;
   page.on('response', (r) => { if (!optional.test(new URL(r.url()).pathname) && r.status() >= 400 && r.url().startsWith(origin) && !r.request().isNavigationRequest()) add(`${new URL(r.url()).pathname} answered ${r.status()}`); });

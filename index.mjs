@@ -133,10 +133,10 @@ export function signInAddress(root, members, editor) {
   return editor === 'demo' ? '' : '/admin/';
 }
 
-/** Does the site have the needs board? A NEEDS var in wrangler.jsonc. */
-export function needsSwitch(root) {
+/** Does the site have the help requests board? A HELP_REQUESTS var in wrangler.jsonc (NEEDS before 0.38.0; remove after 0.39). */
+export function helpRequestsSwitch(root) {
   const path = join(root, 'wrangler.jsonc');
-  return existsSync(path) && /^[ \t]*"NEEDS"\s*:/m.test(readFileSync(path, 'utf8'));
+  return existsSync(path) && /^[ \t]*"(?:HELP_REQUESTS|NEEDS)"\s*:/m.test(readFileSync(path, 'utf8'));
 }
 
 export default function voad(o) {
@@ -283,7 +283,7 @@ export default function voad(o) {
             // Keep scripts in files so the Content-Security-Policy can stay script-src 'self'.
             build: { assetsInlineLimit: 0 },
             ssr: { noExternal: ['@voad/site-theme'] },
-            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_LIVE__: JSON.stringify(Boolean(o.live) || !preview), __VOAD_CREDIT__: JSON.stringify(o.credit !== false), __VOAD_PROPOSED__: JSON.stringify(o.proposed ?? null), __VOAD_LEGAL__: JSON.stringify({ privacy: legal.privacy, accessibility: legal.accessibility }), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name), __VOAD_STATE__: JSON.stringify(stateCode(o.state, site)), __VOAD_MEMBERS__: JSON.stringify(membersOn), __VOAD_WORKER__: JSON.stringify(runsWorker(root)), __VOAD_SIGNIN__: JSON.stringify(signInAddress(root, membersOn, o.editor)), __VOAD_NEEDS__: JSON.stringify(needsSwitch(root)), __VOAD_OFFLINE__: JSON.stringify(Boolean(o.offline)),
+            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_LIVE__: JSON.stringify(Boolean(o.live) || !preview), __VOAD_CREDIT__: JSON.stringify(o.credit !== false), __VOAD_PROPOSED__: JSON.stringify(o.proposed ?? null), __VOAD_LEGAL__: JSON.stringify({ privacy: legal.privacy, accessibility: legal.accessibility }), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name), __VOAD_STATE__: JSON.stringify(stateCode(o.state, site)), __VOAD_MEMBERS__: JSON.stringify(membersOn), __VOAD_WORKER__: JSON.stringify(runsWorker(root)), __VOAD_SIGNIN__: JSON.stringify(signInAddress(root, membersOn, o.editor)), __VOAD_HELP_REQUESTS__: JSON.stringify(helpRequestsSwitch(root)), __VOAD_OFFLINE__: JSON.stringify(Boolean(o.offline)),
               __VOAD_NATIONAL__: JSON.stringify(national.source ? { ...national.meta, date: national.source.date, pages: national.pages } : null) },
           },
         });
@@ -351,9 +351,9 @@ export default function voad(o) {
           writeFileSync(join(out, 'admin/events-source.json'), JSON.stringify({ ics, tz: siteJson.timezone || '', typed }));
           logger.info(`Events: ${ics ? 'calendar feed' : 'no calendar feed'}, ${typed.length} typed (admin/events-source.json)`);
         }
-        // Needs board (0.24.0): the sample needs for an exercise board, read by the Worker (worker/needs.js); made-up families only.
-        const samples = join(root, 'src/data/needs-exercise.json');
-        if (existsSync(samples)) writeFileSync(join(out, 'admin/needs-exercise.json'), JSON.stringify(readJson(samples)));
+        // Help requests (0.24.0, renamed 0.38.0): the sample requests for an exercise board, read by the Worker (worker/help-requests.js); made-up families only.
+        const samples = join(root, 'src/data/help-requests-exercise.json');
+        if (existsSync(samples)) writeFileSync(join(out, 'admin/help-requests-exercise.json'), JSON.stringify(readJson(samples)));
         // State sites status (D5): the list the Worker's cron checks, from src/data/states.json. Elsewhere the page is removed.
         const stateFile = readJson(join(root, 'src/data/states.json'));
         if (stateFile.states?.length) {

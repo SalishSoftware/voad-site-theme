@@ -81,12 +81,12 @@ test('offline, a page never opened gets the offline page listing what is saved',
 test('Site tools, the members area, sign-in and other sites are never touched', () => {
   const w = worker({ net: () => html('x') });
   const route = (path, init) => w.ctx.route(w.nav(path, init));
-  for (const p of ['/admin/', '/admin/members.json', '/members/', '/members/needs/', '/internal/x/', '/api/members/login', '/api/auth', '/api/forms/contact', '/pagefind/pagefind.js', '/sw.js', 'https://api.weather.gov/alerts'])
+  for (const p of ['/admin/', '/admin/members.json', '/members/', '/members/help-requests/', '/internal/x/', '/api/members/login', '/api/auth', '/api/forms/contact', '/pagefind/pagefind.js', '/sw.js', 'https://api.weather.gov/alerts'])
     assert.equal(route(p), undefined, p);
   assert.equal(route('/about-us/', { method: 'POST', body: 'a' }), undefined, 'POST');
   assert.equal(route('/about-us/'), w.ctx.page);
   assert.equal(route('/api/activation'), w.ctx.liveAnswer);
-  assert.equal(route('/api/needs'), w.ctx.liveAnswer);
+  assert.equal(route('/api/help-requests'), w.ctx.liveAnswer);
   assert.equal(w.ctx.route(new Request(`${ORIGIN}/_astro/site.css`)), w.ctx.file);
 });
 

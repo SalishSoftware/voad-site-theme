@@ -30,7 +30,7 @@
     $('table').hidden = !shown.length;
     $('rows').innerHTML = shown.slice(0, MOST).map((p) => `<tr class="${isCurrent(p) ? '' : 'off'}">
       <td><b>${esc(p.name)}</b>${p.role ? `<br>${esc(p.role)}` : ''}<br>${[
-        p.status === 'ended' ? 'Ended' : !isCurrent(p) ? 'Past their date' : '', p.needs ? 'Needs board coordinator' : '', p.board_only ? 'Needs board only' : p.listed ? '' : 'Not in directory',
+        p.status === 'ended' ? 'Ended' : !isCurrent(p) ? 'Past their date' : '', p.coordinator ? 'Help requests coordinator' : '', p.board_only ? 'Help requests only' : p.listed ? '' : 'Not in directory',
       ].filter(Boolean).map((t) => `<span class="tag">${t}</span>`).join('')}</td>
       <td>${esc(p.org)}</td>
       <td>${p.email ? esc(p.email) : '<span class="quiet">No email, so no sign-in</span>'}${p.phone ? `<br>${esc(p.phone)}` : ''}</td>
@@ -47,11 +47,11 @@
     $('edit-h').textContent = p ? `Change ${p.name}` : 'Add a person';
     for (const k of ['name', 'org', 'role', 'email', 'phone', 'until']) field[k].value = p?.[k] ?? '';
     field.listed.checked = p?.listed ?? true;
-    field.needs.checked = p?.needs ?? false;
+    field.coordinator.checked = p?.coordinator ?? false;
     field.board_only.checked = p?.board_only ?? false;
     field.ended.checked = p?.status === 'ended';
-    $('needs-row').hidden = !data.needs_board && !p?.needs;
-    $('board-only-row').hidden = !data.needs_board && !p?.board_only;
+    $('coordinator-row').hidden = !data.help_requests && !p?.coordinator;
+    $('board-only-row').hidden = !data.help_requests && !p?.board_only;
     $('delete').hidden = !p;
     $('edit-say').textContent = '';
     $('edit').showModal();
@@ -67,7 +67,7 @@
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const person = { id: editing?.id, needs: field.needs.checked, board_only: field.board_only.checked, listed: field.listed.checked, status: field.ended.checked ? 'ended' : 'active' };
+    const person = { id: editing?.id, coordinator: field.coordinator.checked, board_only: field.board_only.checked, listed: field.listed.checked, status: field.ended.checked ? 'ended' : 'active' };
     for (const k of ['name', 'org', 'role', 'email', 'phone', 'until']) person[k] = field[k].value;
     send({ action: 'save', person }, form.querySelector('[type=submit]'), $('edit-say'), (answer) => { $('edit').close(); take(answer); $('say').textContent = `Saved ${person.name.trim()}.`; });
   });

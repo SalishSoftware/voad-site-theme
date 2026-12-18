@@ -138,12 +138,12 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
 
 {show === 'member_documents' && (memberDocs.length ? <DocList docs={memberDocs} /> : <p>There are no members-only documents yet.</p>)}
 
-{show === 'needs_board' && (
+{show === 'help_requests' && (
   <>
-    <div id="needs-app" class="needs" data-endpoint="/api/members/needs"><p class="needs-status" role="status">Loading the needs board…</p></div>
-    <noscript><p>The needs board needs JavaScript.</p></noscript>
-    <script type="application/json" id="needs-kinds" set:html={JSON.stringify(CATEGORIES).replace(/</g, '\\u003c')}></script>
-    <script is:inline src="/js/needs.js" defer></script>
+    <div id="help-requests-app" class="help-requests" data-endpoint="/api/members/help-requests"><p class="help-requests-status" role="status">Loading the help requests board…</p></div>
+    <noscript><p>The help requests board needs JavaScript.</p></noscript>
+    <script type="application/json" id="help-requests-kinds" set:html={JSON.stringify(CATEGORIES).replace(/</g, '\\u003c')}></script>
+    <script is:inline src="/js/help-requests.js" defer></script>
   </>
 )}
 
@@ -279,7 +279,7 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
         <ul>{closedIncidents.map((i) => <li id={i.id}><b>{i.exercise ? `EXERCISE: ${i.name}` : i.name}</b> {i.started}{i.ended && `–${i.ended}`}{i.area && ` · ${i.area}`}{i.link && <> · <a href={i.link} {...tab(i.link)}>more</a></>}</li>)}</ul>
       </details>
     )}
-    {__VOAD_MEMBERS__ && openIncidents.length > 0 && <script is:inline src="/js/needs-public.js" defer></script>}
+    {__VOAD_MEMBERS__ && openIncidents.length > 0 && <script is:inline src="/js/help-requests-public.js" defer></script>}
     {/* First, so it is listening before the two readers below announce anything. */}
     {nwsArea && <script is:inline src="/js/county-map.js" type="module"></script>}
     {nwsArea && <script is:inline src="/js/nws-alerts.js" type="module"></script>}

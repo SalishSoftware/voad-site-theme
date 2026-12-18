@@ -9,7 +9,7 @@ const walk = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true 
 
 // `open`: visitors may look at the demo without signing in (worker/look.js), so people not shown on the site, who may edit,
 // and members-only lists stay out of it.
-const CLOSED = new Set(['src/data/member-documents.json', 'src/data/needs-exercise.json', 'src/data/mailchimp.json', 'src/data/tour.json']);
+const CLOSED = new Set(['src/data/member-documents.json', 'src/data/help-requests-exercise.json', 'src/data/mailchimp.json', 'src/data/tour.json']);
 
 export function writeEditorDemo({ root, out, name, open = false }) {
   const dir = join(out, 'admin', 'edit');

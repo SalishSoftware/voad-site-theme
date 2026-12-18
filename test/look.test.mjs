@@ -30,7 +30,7 @@ const call = (path, { cookie, header, method = 'GET' } = {}) => worker.fetch(new
 
 const OPEN = ['/admin', '/admin/', '/admin/nav.js', '/admin/tour.json', '/admin/edit/', '/admin/edit/seed/files.json', '/admin/chunks/a-b.js', '/admin/sveltia-cms.js', '/admin/docs/editing-guide/', '/admin/docs/how-it-works/'];
 const PAGES = ['/admin/forms/', '/admin/members/', '/admin/activation/', '/admin/site-status/', '/admin/versions/', '/admin/docs/vision/', '/admin/config.yml', '/admin/something-new/', '/admin/editor-notes/'];
-const DATA = ['/admin/forms/answers.json', '/admin/forms-settings.json', '/admin/members.json', '/admin/activation.json', '/admin/versions.json', '/admin/site-status.json', '/admin/site-status-list.json', '/admin/events-source.json', '/admin/needs-exercise.json'];
+const DATA = ['/admin/forms/answers.json', '/admin/forms-settings.json', '/admin/members.json', '/admin/activation.json', '/admin/versions.json', '/admin/site-status.json', '/admin/site-status-list.json', '/admin/events-source.json', '/admin/help-requests-exercise.json'];
 
 test('visitors can open Site tools, the guides and the editor demo', async () => {
   for (const path of OPEN) {

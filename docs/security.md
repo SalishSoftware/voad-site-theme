@@ -8,7 +8,7 @@ How a site built on `@voad/site-theme` decides who may do what, what it keeps, a
 |---|---|---|
 | Visitors | Nobody signs them in | Read public pages; send the site's forms |
 | Members | Emailed code (members area) | Read `/members/` pages and documents and the member directory. Nothing under `/admin` |
-| "Needs board only" members | Emailed code | The needs board only |
+| "Help requests only" members | Emailed code | The help requests board only |
 | Editors | Emailed code or passkey | Everything members can, plus Site tools and the editor. Saves become commits on the site's GitHub repo |
 | Admins (editors marked `"admin": true`) | Same as editors | Also: everyone's passkeys and the sign-in record (Site tools > Your sign-in), the quarterly access report |
 
@@ -83,7 +83,7 @@ The quarterly access report (cron, `worker/roster-report.js`) separately emails 
 | Data | Where | Who can see it |
 |---|---|---|
 | Pages, settings, the editor list | The site's GitHub repo | Its collaborators; the public site shows the pages |
-| Members (names, contacts), the needs board, form answers, passkeys (public halves), the sign-in record | The site's D1 database (`FORMS_DB`) on Cloudflare | Editors on Site tools; admins for passkeys and the record |
+| Members (names, contacts), the help requests board, form answers, passkeys (public halves), the sign-in record | The site's D1 database (`FORMS_DB`) on Cloudflare | Editors on Site tools; admins for passkeys and the record |
 | Secrets (`SESSION_SECRET`, the GitHub App key, `TURNSTILE_SECRET`) | Worker secrets on Cloudflare, never in a repo | Nobody can read them back, not even in the dashboard |
 | Backups of repos and databases | `D:\archives\_VOAD-backups` (weekly, with a restore test) | The webmaster |
 

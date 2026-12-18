@@ -16,7 +16,7 @@ const members = i.crisis_cleanup ? await membersPage() : '';
     <p><a href={`/${base}/`}>All incidents</a></p>
     <IncidentCard i={i} members={members} solo />
     {i.status !== 'closed' && i.counties.length > 0 && <CountyMap incidents={[i]} solo />}
-    {__VOAD_MEMBERS__ && i.status !== 'closed' && <p>Member organizations: <a href="/members/needs/">open the needs board</a> (you will be asked to sign in).</p>}
-    {__VOAD_MEMBERS__ && i.status !== 'closed' && <script is:inline src="/js/needs-public.js" defer></script>}
+    {__VOAD_MEMBERS__ && i.status !== 'closed' && <p>Member organizations: <a href="/members/help-requests/">open the help requests board</a> (you will be asked to sign in).</p>}
+    {__VOAD_MEMBERS__ && i.status !== 'closed' && <script is:inline src="/js/help-requests-public.js" defer></script>}
   </div>
 </Base>

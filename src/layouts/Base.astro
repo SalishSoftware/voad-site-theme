@@ -137,7 +137,7 @@ const signupOpen = /^\/(contact[a-z-]*|news)\/$/.test(here);
           <LangMenu url={canonical} />
         </div>
         {__VOAD_SIGNIN__ && (
-          <div class="mh-account" data-signin={__VOAD_SIGNIN__} data-members={__VOAD_MEMBERS__ ? 'on' : undefined} data-needs={__VOAD_NEEDS__ ? 'on' : undefined} data-edit={edit?.length ? JSON.stringify(edit) : undefined}>
+          <div class="mh-account" data-signin={__VOAD_SIGNIN__} data-members={__VOAD_MEMBERS__ ? 'on' : undefined} data-help-requests={__VOAD_HELP_REQUESTS__ ? 'on' : undefined} data-edit={edit?.length ? JSON.stringify(edit) : undefined}>
             <a class="m-signin" href={__VOAD_SIGNIN__} title="Sign in"><Fragment set:html={icon.user()} /><span class="t">Sign in</span></a>
           </div>
         )}

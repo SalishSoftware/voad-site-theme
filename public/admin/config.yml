@@ -144,7 +144,7 @@ collections:
         label: Web address
         widget: string
         pattern: ['^(?!(%%RESERVED%%)(/|$))[a-z0-9][a-z0-9/-]*$', "Lower-case letters, numbers and dashes only, and not an address the site already uses"]
-        hint: "The end of the page's address: needs gives %%HOST%%/needs/. Then add a link to it under Site Settings > Menus."
+        hint: "The end of the page's address: help-requests gives %%HOST%%/help-requests/. Then add a link to it under Site Settings > Menus."
       - { name: heading, label: Heading, widget: string, required: false, hint: "Leave empty to use the page name." }
       - { name: lede, label: Line under the heading, widget: string, required: false }
       - { name: description, label: Search-engine description, widget: text, required: false }
@@ -172,7 +172,7 @@ collections:
           - { label: Exercise center (practice incidents from src/data/exercises.json), value: exercise }
           - { label: Members only - directory of organizations and people (needs the /members/ area), value: member_directory }
           - { label: Members only - documents (needs the /members/ area), value: member_documents }
-          - { label: Members only - needs board (needs the /members/ area and the NEEDS setting), value: needs_board }
+          - { label: Members only - help requests board (needs the /members/ area and the HELP_REQUESTS setting), value: help_requests }
           - { label: Contact form, value: contact_form }
           - { label: Membership form, value: membership_form }
       - { name: form, label: Form after the text, widget: select, required: false, options: %%FORM_OPTIONS%%, hint: "One of the site's own forms (Lists > Forms). A new form shows here after the site next publishes." }

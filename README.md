@@ -66,7 +66,7 @@ Code only: no state's content lives in this repository.
 
 | Command | What it does |
 |---|---|
-| `npm test` | The Worker: members, needs board, forms and their spam guard, what visitors may open in Site tools, known good version |
+| `npm test` | The Worker: members, help requests, forms and their spam guard, what visitors may open in Site tools, known good version |
 | `npm run test:builds` | Packs the theme as a real site installs it, builds the made-up site in `test/sample-site` in every skin and level, and tries each in Chrome with the site's own security headers. About 3 minutes |
 | `npm run test:builds -- --compare v0.26.0` | The same, plus 96 pictures of the main pages (wide and phone, light and dark) compared with that version. Changes are listed and left in `.tmp/pictures`; they are for a person to judge, not a failure |
 | `npm run test:builds -- --site ../wavoad.org` | Builds and tries a real site with the theme as it is now, without touching that site |
@@ -87,7 +87,7 @@ Cloudflare keeps each site's earlier versions, so the live site can go back in s
 3. Then fix the cause: put the last good theme version back in the site's lockfile (`git revert` the bump) and push. On sites
    connected to Workers Builds (WA, NC), **the next push or editor save publishes again**, so do this straight away.
 
-A rollback changes the site's files and Worker code, not its database (form answers, members, needs).
+A rollback changes the site's files and Worker code, not its database (form answers, members, help requests).
 
 ## Developing
 
@@ -383,14 +383,14 @@ service worker (`public/sw.js`) keeps copies on the visitor's device; it is only
 - **Kept:** the home page and the pages people need in a disaster, saved on the first visit (incidents, current
   situation, get help, COADs, local groups, contact: those the site has; add more with `offline: { pages: [...] }`),
   every other public page the visitor opens, the files those pages use, and the last answer of the activation banner,
-  the needs board and the events list. At most 80 pages and 300 files; the oldest go first, the core pages never.
+  the help requests board and the events list. At most 80 pages and 300 files; the oldest go first, the core pages never.
 - **Never kept:** Site tools (`/admin/`), the members area (`/members/`, `/internal/`), sign-in and every other `/api/`
   address, search, other websites, forms, and pages marked `<meta name="voad-offline" content="no">` (Base adds it to
   internal pages).
 - **Online,** pages and live answers always come from the network first; a saved copy is used only when the network
   fails or takes over 6 seconds (5 for live answers).
 - **Offline,** a grey bar says the page is a saved copy and when it was saved (`public/js/offline.js`). The activation
-  banner and the needs board show how old their answer is, or say they can't be checked, so a missing bar never reads
+  banner and the help requests board show how old their answer is, or say they can't be checked, so a missing bar never reads
   as "not activated". A page never opened on the device gets a short offline page listing the pages that are saved.
 - **Installing:** with the option on, the site's manifest asks to open as an app (`display: standalone`).
 - **Off switch:** publish with the option off (or removed). On each device's next visit the worker deletes every copy,
@@ -441,8 +441,8 @@ Two more lists a page can show (*Show after the text*), for National and any reg
 
 A lower role than editor: a **member** signs in with an emailed code (the same flow, limits and expiry as editors), can open the pages and documents under `/members/` and the member directory, and cannot edit the site or see Site tools. Editors and admins are members too. It is **off unless the site's `wrangler.jsonc` has `"MEMBERS": "on"`** (the build and the Worker both read that one switch), so sites that don't turn it on are unchanged.
 
-- **Who is a member:** the site's D1 database (`FORMS_DB`, tables `members` and `members_log`, made on first use; since 0.26.0), kept on **Site tools > Members** (`/admin/members/`, `worker/members.js`): name, organization, role, email, phone, shown in directory, active/ended, access ends (stops by itself after that date; no grace period), needs board coordinator, needs board only. Anyone who can edit the site can change it. A change counts at the member's next click, with no publish: the Worker looks the person up on every request. The list holds thousands.
-- **Spreadsheets:** the same page downloads the list as CSV and loads one (up to 5,000 rows), showing what would change first. Loading matches by email, then by name + organization; an empty cell changes nothing, nobody is removed, and nobody is made a needs board coordinator that way. The log records who changed whom and which fields, never the contact details themselves.
+- **Who is a member:** the site's D1 database (`FORMS_DB`, tables `members` and `members_log`, made on first use; since 0.26.0), kept on **Site tools > Members** (`/admin/members/`, `worker/members.js`): name, organization, role, email, phone, shown in directory, active/ended, access ends (stops by itself after that date; no grace period), help requests coordinator, help requests only. Anyone who can edit the site can change it. A change counts at the member's next click, with no publish: the Worker looks the person up on every request. The list holds thousands.
+- **Spreadsheets:** the same page downloads the list as CSV and loads one (up to 5,000 rows), showing what would change first. Loading matches by email, then by name + organization; an empty cell changes nothing, nobody is removed, and nobody is made a help requests coordinator that way. The log records who changed whom and which fields, never the contact details themselves.
 - **To turn it on:** `"MEMBERS": "on"` in `vars`, a `FORMS_DB` D1 binding, `"/members"` and `"/members/*"` in `assets.run_worker_first`, and the email sign-in settings (`SESSION_SECRET`, `EMAIL`, `SIGNIN_FROM`, `SIGNIN_LIMIT`). On Cloudflare's free plan codes reach only addresses verified in the account (200 at most); real members need Workers Paid.
 - **From before 0.26.0** (a `MEMBERS` list in `wrangler.jsonc`, written from `src/data/member-people.json`): put the people into the database, delete the file, set `MEMBERS` to `on`. The build stops until that is done.
 - **Backup:** D1 Time Travel (7 days on the free plan, 30 on paid), and the CSV download.
@@ -452,13 +452,13 @@ A lower role than editor: a **member** signs in with an emailed code (the same f
 - **Sessions and codes** use their own signing prefixes: a member code or cookie never opens `/admin` or the editor's GitHub calls, and an editor code does not sign in a member.
 - The public demo editor (`editor: 'demo'`) is seeded with member names and roles only, never emails or phones.
 
-## Needs board (0.24.0)
+## Help requests (0.24.0; renamed 0.38.0)
 
-A members page (`path: members/needs`, `show: needs_board`) where a coordinator enters what families need after a disaster, member organizations claim a need, and mark it handled or release it. The public incidents page lists the open needs under each incident (`/js/needs-public.js`). Code: `worker/needs.js`; tests: `npm test`.
+Called the "needs board" until 0.38.0 ("needs" sounded needy). A members page (`path: members/help-requests`, `show: help_requests`) where a coordinator enters what families need after a disaster, member organizations claim a help request, and mark it handled or release it. The public incidents page lists the open help requests under each incident (`/js/help-requests-public.js`). Code: `worker/help-requests.js`; tests: `npm test`.
 
-- **Off unless** `wrangler.jsonc` has the var `NEEDS`, plus `"MEMBERS": "on"` and the `FORMS_DB` D1 binding (tables `needs`, `needs_log`, made on first use).
-- **`"NEEDS": "exercise"`**: practice only. The Worker takes needs only for incidents marked Exercise, and refuses phone numbers other than 555-0100 to 555-0199 and emails other than example.com/.org/.net. `src/data/needs-exercise.json` (`needs`: `incident`, `kinds`, `summary`, `area`, `households`, `people`, `urgent`, `details`, `county`, `agency`, `contact`, `share_wide`) loads when the board is empty, and a coordinator can start over. **`"NEEDS": "live"`**: real needs, only for incidents that are not exercises; exercise needs don't show.
-- **Who sees what** (rules in `src/lib/needs.mjs`, run by the Worker; changed in 0.32.0):
+- **Off unless** `wrangler.jsonc` has the var `HELP_REQUESTS`, plus `"MEMBERS": "on"` and the `FORMS_DB` D1 binding (tables `help_requests`, `help_requests_log`, `help_requests_privacy`, made on first use).
+- **`"HELP_REQUESTS": "exercise"`**: practice only. The Worker takes help requests only for incidents marked Exercise, and refuses phone numbers other than 555-0100 to 555-0199 and emails other than example.com/.org/.net. `src/data/help-requests-exercise.json` (`requests`: `incident`, `kinds`, `summary`, `area`, `households`, `people`, `urgent`, `details`, `county`, `agency`, `contact`, `share_wide`) loads when the board is empty, and a coordinator can start over. **`"HELP_REQUESTS": "live"`**: real help requests, only for incidents that are not exercises; exercise requests don't show.
+- **Who sees what** (rules in `src/lib/help-requests.mjs`, run by the Worker; changed in 0.32.0):
 
   | | Sees |
   |---|---|
@@ -467,15 +467,16 @@ A members page (`path: members/needs`, `show: needs_board`) where a coordinator 
   | The organization holding the claim | Also the agency's contact, and the family's contact if there is one |
   | The agency that reported it, and coordinators | Everything. They can also edit it and withdraw it. Contacts stay folded until opened, because their screens are often shared |
 
-  An organization or agency is matched by its name in the members list, so colleagues share a claim or a reported need; someone with no organization holds a claim alone. So that an agency can keep its needs current, add its people under Site tools > Members with exactly the agency name the needs use, and tick **Needs board only**: they can sign in and use the board (with the same rules as any member), but every other page and document under `/members/` sends them back to it, and the member directory neither lists them nor opens to them. A spreadsheet never sets or clears that tick, and it never narrows an editor. An agency can't change which agency a need belongs to.
-- **Agency contact** (organization, and a phone or email) is required on every need. **Family contact** is optional.
-- **Privacy level,** one for each incident, set by a coordinator with a reason (tables `needs_privacy`, `needs_log`): *tight* (a coordinator approves each claim before the family's contact shows), *standard* (the default: claiming shows it), *open* (every signed-in member on the members list sees agency contacts, and the contacts of families who agreed to that; after 72 hours it goes back to the level before). No level makes a contact public.
-- An edit is refused if someone changed the need after the form was opened. `needs_log` names the fields changed, never their contents.
-- A database from before 0.32.0 gets the new columns the first time the board is used; "Reported by" becomes the agency. `needs-exercise.json` needs the new fields (`county`, `agency`, optional `share_wide`): samples without them are skipped.
-- **After changing the board:** run `npm run sync:board` in `new-voad-net`, whose sample page https://new.voad.net/needs-board/ uses copies of these scripts and rules.
-- **Coordinators** are ticked in Site tools > Members. Being a site editor or admin is not enough.
-- Each kind of help becomes its own need, so different organizations can each take one. A contact can be saved only with the family's agreement ticked, and is erased 30 days after the need is handled or withdrawn (at the next visit to the board).
-- Claim, release, handled, edit and withdraw email the coordinators; an edit, approval or withdrawal also emails the person who claimed the need (never with a contact). `NEEDS_NOTIFY_TO` sends those to another address instead, while trying it out. `needs_log` keeps who did what.
+  An organization or agency is matched by its name in the members list, so colleagues share a claim or a reported help request; someone with no organization holds a claim alone. So that an agency can keep its help requests current, add its people under Site tools > Members with exactly the agency name the help requests use, and tick **Help requests only**: they can sign in and use the board (with the same rules as any member), but every other page and document under `/members/` sends them back to it, and the member directory neither lists them nor opens to them. A spreadsheet never sets or clears that tick, and it never narrows an editor. An agency can't change which agency a help request belongs to.
+- **Agency contact** (organization, and a phone or email) is required on every help request. **Family contact** is optional.
+- **Privacy level,** one for each incident, set by a coordinator with a reason (tables `help_requests_privacy`, `help_requests_log`): *tight* (a coordinator approves each claim before the family's contact shows), *standard* (the default: claiming shows it), *open* (every signed-in member on the members list sees agency contacts, and the contacts of families who agreed to that; after 72 hours it goes back to the level before). No level makes a contact public.
+- An edit is refused if someone changed the help request after the form was opened. `help_requests_log` names the fields changed, never their contents.
+- A database from before 0.32.0 gets the new columns the first time the board is used; "Reported by" becomes the agency. `help-requests-exercise.json` needs the new fields (`county`, `agency`, optional `share_wide`): samples without them are skipped.
+- **After changing the board:** run `npm run sync:board` in `new-voad-net`, whose sample page https://new.voad.net/help-requests/ uses copies of these scripts and rules.
+- **Coordinators** are ticked in Site tools > Members (the `coordinator` column of `members`). Being a site editor or admin is not enough.
+- Each kind of help becomes its own help request, so different organizations can each take one. A contact can be saved only with the family's agreement ticked, and is erased 30 days after the help request is handled or withdrawn (at the next visit to the board).
+- Claim, release, handled, edit and withdraw email the coordinators; an edit, approval or withdrawal also emails the person who claimed the help request (never with a contact). `HELP_REQUESTS_NOTIFY_TO` sends those to another address instead, while trying it out. `help_requests_log` keeps who did what.
+- **Moving a site from 0.37 to 0.38.0 (the rename).** In the site: rename `"NEEDS"` to `"HELP_REQUESTS"` in `wrangler.jsonc` (and `NEEDS_NOTIFY_TO` to `HELP_REQUESTS_NOTIFY_TO`), the page's `show: needs_board` to `show: help_requests`, its `path: members/needs` to `members/help-requests` (and any menu link), and `src/data/needs-exercise.json` to `help-requests-exercise.json` with the list key `needs` renamed `requests`. **For one release (remove after 0.39) the old names still work**: the `NEEDS` and `NEEDS_NOTIFY_TO` vars, `show: needs_board`, `/members/needs/` (301 to the new page) and `/api/needs`, `/api/members/needs` (308). The database follows by itself: the first time the board is used, the tables `needs`, `needs_log` and `needs_privacy` are renamed (rows kept), the log column `need` becomes `request`, and the members column `needs` becomes `coordinator`. Nothing to run by hand. The incident's own "Help needed" list in the network feed (`needs[]`, `needs_note`) is a different thing and keeps its name.
 
 ## Search engines and security contact (0.24.0)
 

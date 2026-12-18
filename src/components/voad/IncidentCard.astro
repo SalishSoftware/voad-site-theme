@@ -28,7 +28,7 @@ const tab = (to?: string | null) => (opensNewTab(to) ? { target: '_blank', rel: 
   {i.crisis_cleanup && <CrisisCleanup {...i.crisis_cleanup} exercise={i.exercise} members={memberHref} />}
   {/fire|smoke/i.test(i.type ?? '') && <SmokeLinks />}
   {i.red_cross.length > 0 && <RedCross offices={i.red_cross} exercise={i.exercise} />}
-  {__VOAD_MEMBERS__ && <div class="needs-public" data-incident={i.id} hidden></div>}
+  {__VOAD_MEMBERS__ && <div class="help-requests-public" data-incident={i.id} hidden></div>}
   {i.link && <p><a href={i.link} {...tab(i.link)}>More about this incident</a></p>}
   {i.updated && <p class="update-date">Updated {i.updated}</p>}
 </article>

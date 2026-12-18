@@ -11,7 +11,7 @@ import { publicActivation, adminActivation } from './activation.js';
 import { adminMembers, membersOn } from './members.js';
 import { lookOn, openToLook, visitorStatus, SIGN_IN } from './look.js';
 import { adminVersions } from './versions.js';
-import { needsOn, publicNeeds, memberNeeds } from './needs.js';
+import { helpRequestsOn, publicHelpRequests, memberHelpRequests } from './help-requests.js';
 import { adminPasskeys } from './passkeys.js';
 
 export default {
@@ -24,15 +24,21 @@ export default {
     if (pathname === '/api/events') return lockDown(await serveEvents(request, env, ctx));
     if (pathname === '/api/events.json') return lockDown(await serveEventsJson(request, env, ctx));
     if (pathname === '/api/activation') return lockDown(await publicActivation(request, env, ctx));
-    // Needs board (0.24.0): only when the site has a NEEDS var ("exercise" or "live"); worker/needs.js decides who sees what.
-    if (needsOn(env)) {
-      const broken = (e) => { console.error('Needs board', e); return Response.json({ ok: false, message: 'The needs board is not available just now. Please try again.' }, { status: 503 }); };
-      if (pathname === '/api/needs') return lockDown(await publicNeeds(request, env, ctx).catch(broken));
-      if (pathname === '/api/members/needs') {
+    // Help requests (0.24.0, renamed 0.38.0): only when the site has a HELP_REQUESTS var ("exercise" or "live"); worker/help-requests.js decides who sees what.
+    if (helpRequestsOn(env)) {
+      // The board's old addresses (before 0.38.0). remove after 0.39: these three redirects.
+      if (/^\/members\/needs(\/(index\.html)?)?$/.test(pathname)) return lockDown(new Response(null, { status: 301, headers: { Location: '/members/help-requests/' } }));
+      if (pathname === '/api/needs' || pathname === '/api/members/needs') {
+        // 308 keeps the method, so a button pressed on an old page still works.
+        return lockDown(new Response(null, { status: 308, headers: { Location: pathname.replace('/needs', '/help-requests') } }));
+      }
+      const broken = (e) => { console.error('Help requests', e); return Response.json({ ok: false, message: 'The help requests board is not available just now. Please try again.' }, { status: 503 }); };
+      if (pathname === '/api/help-requests') return lockDown(await publicHelpRequests(request, env, ctx).catch(broken));
+      if (pathname === '/api/members/help-requests') {
         const who = await memberSession(request, env).catch((e) => { console.error('Members', e); });
         if (who === undefined) return lockDown(membersDown(request));
         if (!who) return lockDown(Response.json({ ok: false, message: 'Sign in to see this.' }, { status: 401 }));
-        return lockDown(await memberNeeds(request, env, ctx, { siteName: SITE_NAME, who }).catch(broken));
+        return lockDown(await memberHelpRequests(request, env, ctx, { siteName: SITE_NAME, who }).catch(broken));
       }
     }
     // Members area (0.16.0): only when the site has the var "MEMBERS": "on". Gated here, never by page script. When the
@@ -96,15 +102,15 @@ function inMembersArea(pathname) {
   return /^\/+members(\/|$)/i.test(path.replace(/\/{2,}/g, '/').replace(/\\/g, '/'));
 }
 const membersDown = (request) => reply(request, 503, 'The members area is not available just now. Please try again in a minute.');
-// The one members' page someone marked "Needs board only" may open (Site tools > Members).
-const isNeedsBoard = (pathname) => /^\/members\/needs(\/(index\.html)?)?$/.test(decodeURIComponent(pathname).replace(/\/{2,}/g, '/'));
+// The one members' page someone marked "Help requests only" may open (Site tools > Members).
+const isHelpRequestsPage = (pathname) => /^\/members\/help-requests(\/(index\.html)?)?$/.test(decodeURIComponent(pathname).replace(/\/{2,}/g, '/'));
 async function memberGate(request, env) {
   const who = await memberSession(request, env);
   if (who) {
     if (who.board_only) {
       let allowed = false;
-      try { allowed = isNeedsBoard(new URL(request.url).pathname); } catch { /* a path that can't be read is not the board */ }
-      if (!allowed) return lockDown(new Response(null, { status: 302, headers: { Location: '/members/needs/' } }));
+      try { allowed = isHelpRequestsPage(new URL(request.url).pathname); } catch { /* a path that can't be read is not the board */ }
+      if (!allowed) return lockDown(new Response(null, { status: 302, headers: { Location: '/members/help-requests/' } }));
     }
     const response = await env.ASSETS.fetch(request);
     const page = new Response(response.body, response);
