@@ -59,12 +59,19 @@
     draw();
   }
 
+  // The sign-in page shows its passkey button only in a browser that has one here (worker/email-signin.js, "voad-passkey").
+  const remember = (has) => {
+    try { if (has) localStorage.setItem('voad-passkey', '1'); else localStorage.removeItem('voad-passkey'); } catch { /* private browsing: nothing is remembered */ }
+  };
+
   async function act(body, button, done) {
     if (button) button.disabled = true;
     say('');
     const answer = await ask(body);
     if (button) button.disabled = false;
     if (!answer.ok) { say(answer.message, true); return null; }
+    if (body.action === 'register') remember(true);
+    if (body.action === 'remove' && !answer.passkeys.length) remember(false);
     data = answer;
     draw();
     if (done) say(done);

@@ -248,7 +248,7 @@ h2 { font-size: 1.15rem; margin: 0 0 .3rem; }
 <h1>${member ? `${esc(siteName)} members area` : `Sign in to ${esc(siteName)}`}</h1>
 ${passkeys ? `<div id="pk" hidden><button type="button" class="alt" id="pk-go">${member ? 'Editors: sign in with a passkey' : 'Sign in with a passkey'}</button><p class="or">or</p></div>` : ''}
 <form id="ask"><p>${member ? 'This part of the site is for members. Type the email address your VOAD has on file and we will email you a 6-digit code. No password needed.' : "We'll email you a 6-digit code. No password or GitHub account needed."}</p>
-<label for="email">Your email address</label><input id="email" type="email" autocomplete="${passkeys ? 'email webauthn' : 'email'}" required autofocus>
+<label for="email">Your email address</label><input id="email" type="email" autocomplete="email" required autofocus>
 <button type="submit">Email me a code</button></form>
 <form id="check" hidden><p class="msg" id="sent" role="status"></p>
 <label for="code">The code from the email</label><input id="code" class="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required>
@@ -256,6 +256,7 @@ ${passkeys ? `<div id="pk" hidden><button type="button" class="alt" id="pk-go">$
 ${passkeys ? `<form id="offer" hidden><h2>Add a passkey?</h2><p>Next time, sign in with your fingerprint, face or device PIN instead of waiting for an email. It's optional, and emailed codes keep working.</p>
 <button type="submit">Add a passkey</button><button type="button" class="link" id="later">Not now</button></form>` : ''}
 <p class="msg" id="msg" role="alert"></p>
+${passkeys ? `<p id="pk-other" hidden><button type="button" class="link" id="pk-any">${member ? 'Editors with a passkey: sign in with it' : 'Have a passkey? Sign in with it'}</button></p>` : ''}
 </main><script nonce="${nonce}">
 const mode = ${JSON.stringify(mode)}, next = ${JSON.stringify(next)}, expected = ${JSON.stringify(origin)}, ready = ${JSON.stringify(ready).replace(/</g, '\\u003c')};
 const $ = (id) => document.getElementById(id);
@@ -281,41 +282,63 @@ function handOver(token) {
 if (ready) { $('ask').hidden = true; handOver(ready); }
 $('ask').addEventListener('submit', async (e) => {
   e.preventDefault();
+  stopPasskey();
   const data = await post(${JSON.stringify(`${base}/email`)}, { email: $('email').value }, e.submitter || $('ask').querySelector('button'));
   if (!data.ok) return;
   challenge = data.challenge; $('sent').textContent = data.message;
   $('ask').hidden = true; $('check').hidden = false; $('code').focus();
 });
 $('again').addEventListener('click', () => { $('check').hidden = true; $('ask').hidden = false; $('code').value = ''; say(''); $('email').focus(); });
-// Passkeys (worker/passkeys.js, public/js/passkey.js): a button, and the browser's own list under the email box.
+// Passkeys (worker/passkeys.js, public/js/passkey.js). The big button and the browser's list under the email box show only
+// in a browser that has added or used a passkey here ("voad-passkey" in localStorage), so nobody is offered one they don't
+// have. Elsewhere a small link stays, for a passkey kept on a phone or in a password manager.
 const pk = ${passkeys ? 'Boolean(window.voadPasskey?.supported())' : 'false'};
 const finish = (data) => { if (mode === 'page') location.replace(next); else handOver(data.token); };
-let quiet = null;
-async function passkeyIn(conditional) {
-  if (quiet) { quiet.abort(); quiet = null; }
-  const stop = new AbortController();
-  if (conditional) quiet = stop;
+const store = (key, value) => {
+  try { if (value === undefined) return localStorage.getItem(key); if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* private browsing: nothing is remembered */ }
+  return null;
+};
+const HAS = 'voad-passkey';
+// The one passkey request the page is waiting for. Starting another, or moving on to the code or the offer, ends it, and
+// an answer from an ended request is never shown (a password manager may only answer it when the next one starts).
+let attempt = null;
+function stopPasskey() { if (attempt) { attempt.abort(); attempt = null; } }
+async function passkeyIn(conditional, button) {
+  stopPasskey();
+  const mine = new AbortController();
+  attempt = mine;
+  const current = () => attempt === mine;
   try {
     const res = await fetch('/api/auth/passkey/options', { method: 'POST', headers: { Accept: 'application/json' }, credentials: 'same-origin' });
     const o = await res.json().catch(() => ({ ok: false, message: 'Something went wrong. Please try again.' }));
+    if (!current()) return;
     if (!o.ok) { if (!conditional) say(o.message, true); return; }
-    const response = await voadPasskey.get(o.options, { conditional, signal: stop.signal });
-    const data = await post('/api/auth/passkey/verify', { response }, $('pk-go'));
-    if (data.ok) finish(data);
+    const response = await voadPasskey.get(o.options, { conditional, signal: mine.signal });
+    if (!current()) return;
+    attempt = null;
+    const data = await post('/api/auth/passkey/verify', { response }, button || $('pk-go'));
+    if (data.ok) { store(HAS, '1'); finish(data); } else if (/isn.t set up/.test(data.message || '')) store(HAS, null);
   } catch (err) {
-    if (err?.name === 'AbortError' || conditional) return;
-    say(err?.name === 'NotAllowedError' ? 'No passkey was used. Try again, or get a code by email.' : 'A passkey could not be used here. Get a code by email instead.', true);
+    if (!current() || conditional || err?.name === 'AbortError') return;
+    attempt = null;
+    say(err?.name === 'NotAllowedError' ? 'No passkey was used. If you haven\\u2019t added one on this device, get a code by email.' : 'A passkey could not be used here. Get a code by email instead.', true);
   }
 }
 const LATER = 'voad-passkey-later';
-const askedLately = () => { try { return Date.now() - Number(localStorage.getItem(LATER) || 0) < 30 * 86400_000; } catch { return false; } };
+const askedLately = () => Date.now() - Number(store(LATER) || 0) < 30 * 86400_000;
 if (pk && !ready) {
-  $('pk').hidden = false;
-  $('pk-go').addEventListener('click', () => passkeyIn(false));
-  voadPasskey.autofill().then((yes) => { if (yes) passkeyIn(true); });
-  $('later').addEventListener('click', () => { try { localStorage.setItem(LATER, String(Date.now())); } catch { /* private browsing: it asks again next time */ } location.replace(next); });
+  if (store(HAS) === '1') {
+    $('pk').hidden = false;
+    $('email').autocomplete = 'email webauthn';
+    voadPasskey.autofill().then((yes) => { if (yes && $('check').hidden && $('offer').hidden) passkeyIn(true); });
+  } else $('pk-other').hidden = false;
+  $('pk-go').addEventListener('click', () => passkeyIn(false, $('pk-go')));
+  $('pk-any').addEventListener('click', () => passkeyIn(false, $('pk-any')));
+  $('later').addEventListener('click', () => { store(LATER, String(Date.now())); location.replace(next); });
   $('offer').addEventListener('submit', async (e) => {
     e.preventDefault();
+    stopPasskey();
+    say('');
     const button = $('offer').querySelector('button[type=submit]');
     const o = await post('/admin/passkeys.json', { action: 'options' }, button);
     if (!o.ok) return;
@@ -326,6 +349,7 @@ if (pk && !ready) {
     }
     const r = await post('/admin/passkeys.json', { action: 'register', response, name: voadPasskey.deviceName() }, button);
     if (!r.ok) return;
+    store(HAS, '1');
     say('Passkey added. Next time, choose "Sign in with a passkey".');
     setTimeout(() => location.replace(next), 1500);
   });
@@ -334,9 +358,10 @@ $('check').addEventListener('submit', async (e) => {
   e.preventDefault();
   const data = await post(${JSON.stringify(`${base}/verify`)}, { email: $('email').value, code: $('code').value, challenge }, $('check').querySelector('button[type=submit]'));
   if (!data.ok) return;
+  stopPasskey();
   if (pk && mode === 'page' && data.passkey === 'offer' && !askedLately()) {
-    if (quiet) { quiet.abort(); quiet = null; }
-    $('check').hidden = true; $('pk').hidden = true; $('offer').hidden = false; $('offer').querySelector('button').focus();
+    say('');
+    $('check').hidden = true; $('pk').hidden = true; $('pk-other').hidden = true; $('offer').hidden = false; $('offer').querySelector('button').focus();
     return;
   }
   finish(data);

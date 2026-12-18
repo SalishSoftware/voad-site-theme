@@ -244,7 +244,10 @@ test('the sign-in pages offer a passkey only where the site has its database', a
   for (const path of ['/api/login', '/api/members/login']) {
     assert.match((await call(path)).text, /id="pk-go"/);
   }
-  assert.match((await call('/api/login')).text, /autocomplete="email webauthn"/);
+  // The big button and the email box's passkey list wait until this browser has one; a small link is always there.
+  const login = (await call('/api/login')).text;
+  assert.match(login, /id="pk-any"/);
+  assert.match(login, /<input id="email" type="email" autocomplete="email"/);
   delete env.FORMS_DB;
   env.MEMBERS = '';
   const page = await call('/api/login');
