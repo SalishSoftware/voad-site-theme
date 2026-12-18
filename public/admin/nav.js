@@ -67,24 +67,24 @@
     :host { position: relative; z-index: 1001; }
     @media (min-width: 700px) { :host { position: sticky; top: 0; } }
     li.brand a { position: relative; z-index: 1; padding: 6px 8px 6px 0; display: flex; align-items: center; height: 100%; box-sizing: border-box; border-bottom: 0; }
-    /* Hover: the site logo turns, grows to 10.5 times its size (252 px, breathing between 126 and 378 px;
-       the logo is an SVG, so it stays sharp), glows gold and follows the mouse for
-       1.5 seconds, then bursts for 1 second (script below). Separate translate/rotate/scale properties, so the breathing
+    /* Hover: the site logo turns, grows to 5 times its size (120 px, breathing between 84 and 156 px;
+       the logo is an SVG, so it stays sharp), glows softly and follows the mouse for
+       3 seconds, then settles and a green sprout grows where it was, for 2 seconds (script below). Calm on purpose: these pages are used during disasters (John, 2026-12-17). Separate translate/rotate/scale properties, so the breathing
        (set every frame, no transition) doesn't fight the smoothed movement. It never leaves the window. */
     li.brand img { display: block; width: 24px; height: 24px; transform-origin: 50% 50%;
       translate: var(--dx, 0px) var(--dy, 0px); rotate: var(--turn, 0deg); scale: var(--grow, 1);
-      transition: translate .5s cubic-bezier(.2,.6,.3,1.2), rotate .5s cubic-bezier(.2,.6,.3,1.2),
-        scale .5s cubic-bezier(.2,.6,.3,1.2), filter .4s ease, opacity .6s ease; }
-    li.brand img.big { pointer-events: none; transition: translate .25s ease-out, rotate .25s ease-out, filter .4s ease;
+      transition: translate 1s cubic-bezier(.2,.6,.3,1.1), rotate 1s cubic-bezier(.2,.6,.3,1.1),
+        scale 1s cubic-bezier(.2,.6,.3,1.1), filter .4s ease, opacity .6s ease; }
+    li.brand img.big { pointer-events: none; transition: translate .5s ease-out, rotate .5s ease-out, filter .8s ease;
       /* The glow is drawn at the 24 px size and scaled with it, so these small blurs end up 10-35 px. */
-      filter: drop-shadow(0 0 .7px rgba(255, 220, 90, 1)) drop-shadow(0 0 2.2px rgba(255, 170, 40, .85)); }
-    /* After 1.5 seconds it bursts into fireworks (a canvas over the window), then fades back in at home. */
+      filter: drop-shadow(0 0 .6px rgba(255, 230, 150, .7)); }
+    /* After 3 seconds a sprout grows where it was (a canvas over the window), then the logo fades back in at home. */
     li.brand img.gone { opacity: 0; transition: none; }
     li.flag a { padding: 9px 10px 6px 0; border-bottom: 0; }
     li.flag img { display: block; width: 36px; height: 24px; object-fit: cover; border: 1px solid var(--line); transition: transform .3s ease; transform-origin: 0 0; }
     li.flag a:hover img, li.flag a:focus-visible img { transform: scale(2.2); box-shadow: 0 6px 18px rgb(0 0 0 / .25); }
     @media (prefers-reduced-motion: reduce) { li.flag img { transition: none; } }
-    canvas.fireworks { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2; }
+    canvas.sprout { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2; }
     @media (prefers-reduced-motion: reduce) { li.brand img, li.brand img.big { transition: none; translate: none; rotate: none; scale: none; } }
     /* Colors and font from /admin/admin.css (the editor's look), which every admin page loads. */
     nav { --bg: var(--a-panel-2, #f2f2f3); --fg: var(--a-strong, #0c0d0d); --muted: var(--a-muted, #6d7278);
@@ -129,115 +129,74 @@
   root.querySelector('form')?.addEventListener('submit', signOutHere);
 
   // Logo hover: grow to 10.5x, breathe between half and one and a half times that, glow and follow the
-  // mouse for 1.5 seconds, turning as it travels, then explode into fireworks for 1 second and reappear at home.
+  // mouse for 3 seconds, turning gently as it travels, then a sprout grows where it settled (2 seconds) and it reappears at home.
   const brand = root.querySelector('li.brand a'), rose = brand.querySelector('img');
-  const GROW = 10.5, BREATHE = .5, BREATH_MS = 1400, FOLLOW_MS = 1500, BLAST_MS = 1000; // 2.5 s in all
-  const fireworks = (x, y, radius) => {
+  const GROW = 5, BREATHE = .3, BREATH_MS = 2800, FOLLOW_MS = 3000, SPROUT_MS = 2000; // 5 s in all
+  const sprout = (x, y, radius) => {
     const canvas = document.createElement('canvas'), dpr = devicePixelRatio || 1;
-    canvas.className = 'fireworks';
+    canvas.className = 'sprout';
     canvas.width = innerWidth * dpr;
     canvas.height = innerHeight * dpr;
     root.append(canvas);
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
-    // Saturated, bright colors; drawn with 'lighter', so overlapping sparks add up to white-hot.
-    const colors = ['#fff35c', '#ffb300', '#ff3d2e', '#ff2bd6', '#b84dff', '#3dff7a', '#00e5ff', '#ffffff'];
-    const sparks = [];
-    const burst = (bx, by, count, minSpeed, maxSpeed, opts = {}) => {
-      for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2, speed = minSpeed + Math.random() * (maxSpeed - minSpeed);
-        // Sparks start on the rose's rim, so the whole logo seems to fly apart.
-        const from = opts.rim ? Math.random() * radius * .8 : 0;
-        sparks.push({ x: bx + Math.cos(angle) * from, y: by + Math.sin(angle) * from,
-          vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, size: (opts.size ?? 1.6) + Math.random() * 2.6,
-          color: opts.color ?? colors[(Math.random() * colors.length) | 0], life: 1,
-          fade: (opts.fade ?? .006) + Math.random() * .01, twinkle: Math.random() * 6, shell: opts.shell,
-          crackle: opts.crackle });
-      }
+    // Sized from the logo, kept between 70 and 160 px tall, and inside the window.
+    const h = Math.min(160, Math.max(70, radius * 1.4)), ground = Math.min(innerHeight - 12, y + h * .45);
+    const ease = (v) => 1 - (1 - Math.min(1, Math.max(0, v))) ** 3;
+    // A few soft specks of light that drift up, like seeds or pollen.
+    const motes = Array.from({ length: 14 }, () => ({ dx: (Math.random() - .5) * h * .9, rise: h * (.5 + Math.random() * .7),
+      delay: 500 + Math.random() * 700, size: 1.5 + Math.random() * 2, color: Math.random() < .5 ? '#9be37a' : '#ffd86b' }));
+    const leaf = (side, grow, lift) => { // one leaf, unfolding from the top of the stem
+      if (grow <= 0) return;
+      const len = h * .42 * grow, tipX = x + side * len, tipY = lift - len * .35;
+      ctx.beginPath();
+      ctx.moveTo(x, lift);
+      ctx.quadraticCurveTo(x + side * len * .45, lift - len * .55, tipX, tipY);
+      ctx.quadraticCurveTo(x + side * len * .55, lift + len * .1, x, lift);
+      ctx.fillStyle = '#4caf50';
+      ctx.fill();
+      ctx.strokeStyle = '#2e7d32';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); // the vein
+      ctx.moveTo(x, lift);
+      ctx.quadraticCurveTo(x + side * len * .5, lift - len * .3, tipX, tipY);
+      ctx.stroke();
     };
-    // A ring of sparks all at one speed, so it opens as a clean circle (a peony) instead of a cloud.
-    const ring = (bx, by, count, speed, color, size = 2) => {
-      for (let i = 0; i < count; i++) {
-        const angle = (i / count) * Math.PI * 2;
-        sparks.push({ x: bx, y: by, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, size: size + Math.random(),
-          color, life: 1, fade: .009 + Math.random() * .004, twinkle: Math.random() * 6 });
-      }
-    };
-    burst(x, y, 650, 4, 25, { rim: true });                         // the main blast
-    burst(x, y, 30, 8, 14, { shell: true, size: 2.6, fade: .018 });  // shells that pop again a moment later
-    burst(x, y, 120, 1, 9, { crackle: true, size: .8, fade: .004 }); // glitter that keeps crackling white
-    ring(x, y, 90, 13, '#fff35c', 2.4);                              // a gold circle racing out
-    setTimeout(() => ring(x, y, 70, 9, colors[(Math.random() * 6) | 0], 2.2), 260); // and a colored one behind it
-    // Shake the page for a moment, as if the blast hit it.
-    document.documentElement.animate([0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
-      translate: i === 7 ? '0 0' : `${(Math.random() - .5) * 18 * (1 - i / 7)}px ${(Math.random() - .5) * 18 * (1 - i / 7)}px` })),
-      { duration: 420, easing: 'ease-out' });
     const start = performance.now();
     const frame = (now) => {
       const t = now - start;
       ctx.clearRect(0, 0, innerWidth, innerHeight);
-      ctx.globalCompositeOperation = 'lighter';
-      if (t < 140) { // the whole window lights up for an instant
-        ctx.globalAlpha = .35 * (1 - t / 140);
-        ctx.fillStyle = '#fff4d0';
-        ctx.fillRect(0, 0, innerWidth, innerHeight);
-      }
-      if (t < 450) { // a white-gold fireball, well past the rose's size
-        const r = Math.max(radius, 90) * 2.6 * (1 + t / 450), g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, `rgba(255,255,240,${1 - t / 450})`);
-        g.addColorStop(.3, `rgba(255,215,90,${.9 * (1 - t / 450)})`);
-        g.addColorStop(.7, `rgba(255,90,30,${.4 * (1 - t / 450)})`);
-        g.addColorStop(1, 'rgba(255,60,20,0)');
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = g;
-        ctx.fillRect(x - r, y - r, r * 2, r * 2);
-      }
-      for (const [delay, color, width] of [[0, '#fff6c8', 9], [120, '#ffb300', 6], [260, '#ff3d2e', 4]]) {
-        const d = t - delay; // three shock rings racing outward, one after another
-        if (d < 0 || d > 800) continue;
-        ctx.globalAlpha = 1 - d / 800;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width * (1 - d / 800) + 1;
+      ctx.globalAlpha = Math.min(1, (SPROUT_MS - t) / 500); // fades out over the last half second
+      // A small mound of soil.
+      ctx.fillStyle = '#7b5a3c';
+      ctx.beginPath();
+      ctx.ellipse(x, ground, h * .32 * ease(t / 300), h * .08, 0, Math.PI, 0);
+      ctx.fill();
+      // The stem rises with a gentle lean, then the two leaves open.
+      const stem = ease((t - 200) / 700), top = ground - h * .75 * stem;
+      if (stem > 0) {
+        ctx.strokeStyle = '#388e3c';
+        ctx.lineWidth = Math.max(3, h * .045);
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(x, y, radius * .6 + d * 1.5, 0, Math.PI * 2);
+        ctx.moveTo(x, ground);
+        ctx.quadraticCurveTo(x + h * .08, ground - h * .4 * stem, x, top);
         ctx.stroke();
       }
-      let alive = 0;
-      for (const s of sparks) {
-        if (s.life <= 0) continue;
-        alive++;
-        s.x += s.vx; s.y += s.vy;
-        s.vx *= .965; s.vy = s.vy * .965 + .08; // drag and gravity
-        s.life -= s.fade;
-        if (s.shell && s.life < .55) { // pop: a smaller burst of one color
-          s.life = 0;
-          burst(s.x, s.y, 60, 2, 8, { color: colors[(Math.random() * colors.length) | 0], size: 1.2 });
-          continue;
-        }
-        if (s.crackle && Math.random() < .04) { // glitter: a brief white snap
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, 2.5 + Math.random() * 2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        const flicker = .65 + .35 * Math.sin(now / 50 + s.twinkle);
-        ctx.globalAlpha = Math.max(0, s.life) * flicker;
-        ctx.fillStyle = s.color;
+      leaf(-1, ease((t - 750) / 600), top);
+      leaf(1, ease((t - 900) / 600), top + h * .06);
+      for (const m of motes) {
+        const p = (t - m.delay) / 1200;
+        if (p <= 0 || p >= 1) continue;
+        const a = ctx.globalAlpha;
+        ctx.globalAlpha = a * Math.sin(p * Math.PI) * .8;
+        ctx.fillStyle = m.color;
         ctx.beginPath();
-        ctx.arc(s.x, s.y, s.size * (.5 + s.life / 2), 0, Math.PI * 2);
+        ctx.arc(x + m.dx * p, top - m.rise * ease(p), m.size, 0, Math.PI * 2);
         ctx.fill();
-        ctx.globalAlpha *= .4; // a streak behind it
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = s.size * .8;
-        ctx.beginPath();
-        ctx.moveTo(s.x, s.y);
-        ctx.lineTo(s.x - s.vx * 3, s.y - s.vy * 3);
-        ctx.stroke();
+        ctx.globalAlpha = a;
       }
-      // The whole show ends at BLAST_MS: the last 300 ms fade the canvas out, whatever is still flying.
-      canvas.style.opacity = String(Math.min(1, Math.max(0, (BLAST_MS - t) / 300)));
-      if (alive && t < BLAST_MS) requestAnimationFrame(frame); else canvas.remove();
+      if (t < SPROUT_MS) requestAnimationFrame(frame); else canvas.remove();
     };
     requestAnimationFrame(frame);
   };
@@ -252,7 +211,7 @@
   };
   let roseTimer = 0, breath = 0, began = 0, pointer = null;
   const grow = () => {
-    const t = performance.now() - began, ramp = 1 - (1 - Math.min(1, t / 400)) ** 3; // eases up from 24 px
+    const t = performance.now() - began, ramp = 1 - (1 - Math.min(1, t / 800)) ** 3; // eases up from 24 px
     return 1 + (GROW * (1 + BREATHE * Math.sin(t / BREATH_MS * Math.PI * 2)) - 1) * ramp;
   };
   const place = () => {
@@ -265,21 +224,21 @@
     rose.style.setProperty('--grow', scale.toFixed(3));
     rose.style.setProperty('--dx', `${x - cx}px`);
     rose.style.setProperty('--dy', `${y - cy}px`);
-    rose.style.setProperty('--turn', `${22.5 + (x - cx) * 0.6}deg`);
+    rose.style.setProperty('--turn', `${12 + (x - cx) * 0.25}deg`);
   };
   const follow = (e) => { pointer = { clientX: e.clientX, clientY: e.clientY }; };
   const breathe = () => { place(); breath = requestAnimationFrame(breathe); };
-  const rest = (burst) => {
+  const rest = (settle) => {
     clearTimeout(roseTimer);
     cancelAnimationFrame(breath);
     roseTimer = 0;
     pointer = null;
     document.removeEventListener('pointermove', follow);
-    if (burst === true) {
+    if (settle === true) {
       const r = rose.getBoundingClientRect();
-      fireworks(r.left + r.width / 2, r.top + r.height / 2, r.width / 2);
+      sprout(r.left + r.width / 2, r.top + r.height / 2, r.width / 2);
       rose.classList.add('gone');
-      setTimeout(() => rose.classList.remove('gone'), BLAST_MS);
+      setTimeout(() => rose.classList.remove('gone'), SPROUT_MS);
     }
     rose.classList.remove('big');
     for (const p of ['--dx', '--dy', '--turn', '--grow']) rose.style.removeProperty(p);
