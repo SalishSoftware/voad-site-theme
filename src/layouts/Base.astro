@@ -88,7 +88,9 @@ const signupOpen = /^\/(contact[a-z-]*|news)\/$/.test(here);
     <title>{fullTitle}</title>
     <meta name="description" content={summary} />
     <link rel="canonical" href={canonical} />
-    {(__VOAD_PREVIEW__ || unlisted) && <meta name="robots" content="noindex, nofollow" />}
+    {__VOAD_PREVIEW__ && <meta name="robots" content="noindex, nofollow" />}
+    {/* Its own tag, marked, so a front door that lifts the preview's noindex (wavoad.org) keeps this one. */}
+    {unlisted && <meta name="robots" content="noindex, nofollow" data-unlisted />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.title} />
     <meta property="og:title" content={fullTitle} />
