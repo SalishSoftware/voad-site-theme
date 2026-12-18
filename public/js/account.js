@@ -53,10 +53,21 @@
     // Only a POST signs out. It ends both kinds of sign-in, and forgets the editor's saved GitHub sign-in on this browser.
     var form = el('form', { method: 'post', action: isEditor ? '/admin/logout' : '/api/members/logout' }, pop);
     el('button', { type: 'submit', textContent: 'Sign out' }, form);
-    form.addEventListener('submit', function () {
+    form.addEventListener('submit', function (e) {
       ['sveltia-cms.user', 'decap-cms-user', 'netlify-cms-user'].forEach(function (key) {
         try { localStorage.removeItem(key); } catch (e) { console.warn('Sign out: could not remove', key, e); }
       });
+      // The help requests board's offline copy (public/js/offline-board.mjs): deleted before the page leaves, which needs
+      // no connection. Signing out goes on after at most 1.5 seconds whatever happens.
+      if (!window.indexedDB) return;
+      e.preventDefault();
+      var go = function () { if (go) { go = null; form.submit(); } };
+      try {
+        var r = indexedDB.deleteDatabase('voad-board');
+        r.onsuccess = r.onblocked = go;
+        r.onerror = function () { console.warn('Sign out: could not remove the board copy', r.error); go(); };
+      } catch (err) { console.warn('Sign out: could not remove the board copy', err); go(); }
+      setTimeout(function () { if (go) go(); }, 1500);
     });
     box.textContent = '';
     box.appendChild(acct);

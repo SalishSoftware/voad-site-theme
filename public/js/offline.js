@@ -8,6 +8,9 @@
   // Ask the browser not to clear the copies, only where it doesn't ask the visitor (an installed app).
   if (matchMedia('(display-mode: standalone)').matches) navigator.storage?.persist?.().catch(() => {});
 
+  // A page with its own offline notice (the help requests board's copy, /offline/help-requests/).
+  if (document.querySelector('[data-own-offline-bar]')) return;
+
   const saved = document.querySelector('meta[name="voad-saved"]')?.content;
   const when = (iso) => {
     const d = new Date(iso);

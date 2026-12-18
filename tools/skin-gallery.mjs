@@ -35,7 +35,7 @@ const MOBILE = [
   ['home', '/', 390, 1500, { banner: 'activated', mobile: true }],
   ['form', '/skin-specimen/forms/', 390, 1500, { mobile: true }],
 ];
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.pf_meta': 'application/octet-stream' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.pf_meta': 'application/octet-stream' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---- Cleanup: everything the run starts is stopped and removed, also on errors and Ctrl+C ----

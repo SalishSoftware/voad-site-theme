@@ -9,6 +9,11 @@
 // /api/ address, or a page marked <meta name="voad-offline" content="no">.
 // Each kept copy carries the time it was saved (header X-Voad-Saved); a page served from a copy says so on screen
 // (public/js/offline.js), and the live parts show their age (activation.js, help-requests-public.js).
+//
+// The help requests board (CONFIG.board, voad({ offline: { board: true } }), docs/offline-board.md): the board's page
+// keeps its own trimmed copy in IndexedDB (public/js/offline-board.mjs), never in these caches. This worker only points to
+// it: a members page that can't load offline gets the offline page, which links /offline/help-requests/ while a copy under
+// CONFIG.boardDays old exists. Members pages still pass straight to the network and are never kept.
 
 const CONFIG = %%OFFLINE_CONFIG%%;
 
@@ -17,6 +22,7 @@ const KEEP = [PAGES, FILES, LIVE];
 const MAX_PAGES = 80, MAX_FILES = 300, MAX_FILE_BYTES = 3_000_000;
 const WAIT_PAGE = 6000, WAIT_LIVE = 5000; // a slow network: show the saved copy after this long
 
+const BOARD_DB = 'voad-board'; // public/js/offline-board.mjs
 const NEVER = /^\/(admin|members|internal|api|cdn-cgi|pagefind)(\/|$)/;
 const LIVE_API = /^\/api\/(activation|help-requests|events)$|^\/api\/events\.json$/;
 const FILE = /^\/(_astro|js|fonts|s|assets)\/|\.(css|js|mjs|woff2?|svg|png|jpe?g|gif|webp|avif|ico|webmanifest)$/i;
@@ -26,6 +32,7 @@ if (!CONFIG.on) {
   self.addEventListener('install', () => self.skipWaiting());
   self.addEventListener('activate', (e) => e.waitUntil((async () => {
     for (const k of await caches.keys()) if (k.startsWith('voad-')) await caches.delete(k);
+    await dropBoard();
     await self.registration.unregister();
     for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {});
   })()));
@@ -33,6 +40,7 @@ if (!CONFIG.on) {
   self.addEventListener('install', (e) => e.waitUntil(saveCore().then(() => self.skipWaiting())));
   self.addEventListener('activate', (e) => e.waitUntil((async () => {
     for (const k of await caches.keys()) if (k.startsWith('voad-') && !KEEP.includes(k)) await caches.delete(k);
+    if (!CONFIG.board) await dropBoard(); // the site turned the board copy off
     await self.clients.claim();
   })()));
   self.addEventListener('fetch', (e) => {
@@ -50,6 +58,7 @@ function route(request) {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return undefined;
   if (LIVE_API.test(url.pathname)) return liveAnswer;
+  if (CONFIG.board && request.mode === 'navigate' && /^\/members\//.test(url.pathname)) return memberPage;
   if (NEVER.test(url.pathname) || url.pathname === '/sw.js') return undefined;
   if (request.mode === 'navigate') return page;
   if (FILE.test(url.pathname)) return file;
@@ -154,6 +163,46 @@ async function liveAnswer(request, e) {
   return (await cache.match(request)) || Response.error();
 }
 
+/** A members page: straight from the network and never kept; offline, the offline page with the board copy's link. */
+async function memberPage(request) {
+  try { return await fetch(request); } catch { return offlinePage(request.url); }
+}
+
+/** When this device's copy of the help requests board was saved, or '' (none, or past its days: then it is deleted). */
+async function boardSaved() {
+  if (!CONFIG.board || !self.indexedDB) return '';
+  try {
+    const db = await new Promise((resolve, reject) => {
+      const r = indexedDB.open(BOARD_DB, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('copies');
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    const ask = (mode, work) => new Promise((resolve, reject) => {
+      const t = db.transaction('copies', mode), out = work(t.objectStore('copies'));
+      t.oncomplete = () => resolve(out.result);
+      t.onerror = t.onabort = () => reject(t.error);
+    });
+    try {
+      const at = Date.parse((await ask('readonly', (st) => st.getAll()))?.[0]?.at);
+      if (!at) return '';
+      const now = Date.now();
+      if (at > now - CONFIG.boardDays * 86_400_000 && at <= now + 300_000) return new Date(at).toISOString();
+      await ask('readwrite', (st) => st.clear());
+      return '';
+    } finally { db.close(); }
+  } catch { return ''; }
+}
+
+/** Remove the board copy (off switch, or the site turned the board copy off). */
+function dropBoard() {
+  if (!self.indexedDB) return Promise.resolve();
+  return new Promise((resolve) => {
+    const r = indexedDB.deleteDatabase(BOARD_DB);
+    r.onsuccess = r.onerror = r.onblocked = () => resolve();
+  });
+}
+
 /** Keep at most max entries, dropping the oldest saved first; keep(k) protects an entry. */
 async function trim(cache, max, keep = () => false) {
   const keys = await cache.keys();
@@ -227,15 +276,19 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /** A page not saved on this device, while offline: say so and list the pages that are. */
 async function offlinePage(href) {
   const list = await savedPages();
+  const path = new URL(href).pathname, members = /^\/(members|internal)\//.test(path);
+  const board = await boardSaved();
   const when = (iso) => { try { return new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { return ''; } };
   // "About Us | Washington VOAD" → "About Us": the site's name is already in the sentence above the list.
   const name = (p) => (p.path === '/' ? 'Home page' : p.title.replace(/&amp;/g, '&').split(' | ').filter((s) => s !== CONFIG.name).join(' | ') || p.path);
-  const items = list.map((p) => `<li><a href="${esc(p.path)}">${esc(name(p))}</a> <small>saved ${esc(when(p.at))}</small></li>`).join('');
+  // The board copy's page is linked above only while a copy exists; without one it shows nothing.
+  const items = list.filter((p) => p.path !== '/offline/help-requests/').map((p) => `<li><a href="${esc(p.path)}">${esc(name(p))}</a> <small>saved ${esc(when(p.at))}</small></li>`).join('');
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>Offline | ${esc(CONFIG.name)}</title>
-<style>body{font:1.05rem/1.5 system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem;color:#1a1a1a}h1{font-size:1.5rem}.bar{background:#263376;color:#fff;padding:.6rem 1rem;border-radius:6px}li{margin:.35rem 0}small{color:#555}a{color:#1f4fbf}@media (prefers-color-scheme:dark){body{background:#121212;color:#eee}small{color:#bbb}a{color:#8fb3ff}}</style></head>
-<body><p class="bar">You're offline.</p><h1>This page isn't saved on this device</h1>
-<p>${esc(new URL(href).pathname)} wasn't opened here before the connection dropped, so there's no copy of it. These pages of ${esc(CONFIG.name)} are saved; each may be out of date:</p>
-<ul>${items || '<li>None yet.</li>'}</ul><p><a href="${esc(new URL(href).pathname)}">Try again</a></p></body></html>`;
+<style>body{font:1.05rem/1.5 system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem;color:#1a1a1a}h1{font-size:1.5rem}.bar{background:#263376;color:#fff;padding:.6rem 1rem;border-radius:6px}.board{border:2px solid #263376;padding:.6rem 1rem;border-radius:6px}li{margin:.35rem 0}small{color:#555}a{color:#1f4fbf}@media (prefers-color-scheme:dark){body{background:#121212;color:#eee}small{color:#bbb}a{color:#8fb3ff}}</style></head>
+<body><p class="bar">You're offline.</p><h1>${members ? 'The members area needs a connection' : 'This page isn\'t saved on this device'}</h1>
+${board ? `<p class="board"><a href="/offline/help-requests/"><b>Help requests: your last copy</b></a>, saved ${esc(when(board))}. Read only; requests may have changed since.</p>` : ''}
+<p>${members ? `${esc(path)} is in the members area, which is never saved on a device.` : `${esc(path)} wasn't opened here before the connection dropped, so there's no copy of it.`} These pages of ${esc(CONFIG.name)} are saved; each may be out of date:</p>
+<ul>${items || '<li>None yet.</li>'}</ul><p><a href="${esc(path)}">Try again</a></p></body></html>`;
   return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }

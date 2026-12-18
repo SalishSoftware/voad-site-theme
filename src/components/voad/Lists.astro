@@ -141,7 +141,7 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
 
 {show === 'help_requests' && (
   <>
-    <div id="help-requests-app" class="help-requests" data-endpoint="/api/members/help-requests"><p class="help-requests-status" role="status">Loading the help requests board…</p></div>
+    <div id="help-requests-app" class="help-requests" data-endpoint="/api/members/help-requests" data-offline={__VOAD_OFFLINE_BOARD__ ? 'on' : undefined}><p class="help-requests-status" role="status">Loading the help requests board…</p></div>
     <HelpRequestsMap />
     <noscript><p>The help requests board needs JavaScript.</p></noscript>
     <script type="application/json" id="help-requests-kinds" set:html={JSON.stringify(CATEGORIES).replace(/</g, '\\u003c')}></script>

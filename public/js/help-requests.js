@@ -410,14 +410,25 @@
     var stop = window.AbortController ? new AbortController() : null;
     var timer = stop && setTimeout(function () { stop.abort(); }, 20000);
     return fetch(app.dataset.endpoint, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: stop ? stop.signal : undefined })
-      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        // Signed out, or no longer allowed: the copy kept for offline use goes too.
+        if (r.status === 401 || r.status === 403) offline(function (m) { return m.dropCopies(); });
+        return r.json();
+      })
       .then(function (d) {
         clearTimeout(timer);
         if (!d.ok) throw new Error(d.message);
+        offline(function (m) { return m.saveCopy(d.me && d.me.key, d); });
         if (!always && board && JSON.stringify(d.requests) === JSON.stringify(board.requests)) return;
         board = d;
         draw();
       }, function (e) { clearTimeout(timer); throw e; });
+  }
+  // The read-only copy for when the connection drops (voad({ offline: { board: true } }), docs/offline-board.md). The copy
+  // leaves out every family's contact; public/js/offline-board.mjs decides what it keeps.
+  function offline(work) {
+    if (app.dataset.offline !== 'on' || !window.indexedDB) return;
+    import('/js/offline-board.mjs').then(work).catch(function (e) { console.warn('Help requests offline copy:', e); });
   }
   function first() {
     load(true).catch(function () {

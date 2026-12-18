@@ -1,0 +1,15 @@
+---
+// /offline/help-requests/ (voad({ offline: { board: true } }), docs/offline-board.md): the help requests board's last copy,
+// read only, for a member in the field with no connection. The page itself holds no data and is public: the copy comes only
+// from this device's own storage (public/js/offline-board.mjs), saved when its owner last opened the board online.
+import Base from '../layouts/Base.astro';
+import HelpRequestsMap from '../components/voad/HelpRequestsMap.astro';
+---
+<Base title="Help requests: your last copy" description="The copy of the help requests board saved on this device, for when there is no connection." unlisted search={false}>
+  <div class="container">
+    <div id="offline-board" class="help-requests" data-own-offline-bar><p class="help-requests-status" role="status">Looking for the copy saved on this device…</p></div>
+    <HelpRequestsMap />
+    <noscript><p>This page needs JavaScript: it shows the copy of the help requests board saved on this device.</p></noscript>
+  </div>
+  <script is:inline src="/js/offline-board-page.mjs" type="module"></script>
+</Base>

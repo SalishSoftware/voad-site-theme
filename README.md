@@ -430,6 +430,31 @@ service worker (`public/sw.js`) keeps copies on the visitor's device; it is only
   It goes offline in Chrome and checks the bar, the banner's age, a saved page, the offline page, that Site tools and
   the members area are never kept, axe on the bar in light and dark mode, and the off switch.
 
+### Help requests board offline (0.42.0)
+
+`voad({ offline: { board: true } })` keeps a **read-only copy of the help requests board** on a member's own device, for
+someone in the field with no signal (design: `docs/offline-board.md`). Off by default, even with `offline` on; it needs
+the board (`MEMBERS` and `HELP_REQUESTS` in `wrangler.jsonc`), or the build warns and leaves it off.
+
+- **What stays on the device** (IndexedDB, not the service worker's caches), saved each time the board loads online: each
+  open or claimed request with its kind, summary, place, size, urgency, status, who claimed it and when, and its
+  **details**; for requests the member's organization claimed or reported, the agency's organization, phone and email.
+  **Never** a family's contact, any other request's agency, claim notes, who claimed by name or email, or handled and
+  withdrawn requests. One function decides this, `offlineCopy()` in `public/js/offline-board.mjs`, from what the Worker
+  already sent that person, field by field. The copy is filed under a hashed key from the Worker, not the email.
+- **Offline,** a members page gets the offline page, which links "Help requests: your last copy" at
+  `/offline/help-requests/`. That page holds no data itself (it is kept like the core pages) and draws the copy from the
+  device: the same tabs and county map, a grey bar saying how old it is, and no button that changes anything. There is
+  no queue of claims made offline. Back online, it links the live board and does not reload by itself.
+- **Deleted** after **7 days** (checked whenever it is opened), when the member signs out, when someone else's board loads
+  on the device, when the board refuses the person (signed out, or no longer allowed), and when the site turns the
+  option off (the service worker deletes it; the off switch does too). The incident's privacy level changes nothing:
+  families' contacts are left out at every level.
+- **Site tools > Help** says the same in plain words on a site with it on.
+- **Checks:** `test/help-requests.test.mjs` (the copy at every level, for every kind of person), `test/offline.test.mjs`
+  (the service worker's part) and `tools/offline-check.mjs`, which on a build with the option on also saves, opens and
+  deletes a copy of a fake board in Chrome, with axe on the copy page in light and dark mode.
+
 ## Light and dark mode, search everywhere (0.14.0)
 
 Every page follows the visitor's device setting (`prefers-color-scheme`); a sun/moon switch in the header overrides

@@ -2,6 +2,8 @@
 // and the sample page on new.voad.net run the very same rules. The Worker alone decides on a real site.
 
 import { CATEGORIES, categoryLabel } from './network.mjs';
+// The board's offline copy (docs/offline-board.md): what a member's device may keep. In public/ so the browser loads it as it is.
+export { offlineCopy, fresh as offlineCopyFresh, KEEP_DAYS as OFFLINE_KEEP_DAYS } from '../../public/js/offline-board.mjs';
 
 const KINDS = new Set(CATEGORIES.map((c) => c.id));
 const line = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);

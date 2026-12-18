@@ -343,3 +343,43 @@ test('the old NEEDS_NOTIFY_TO still works', async () => {
   await board('ana@example.com', { action: 'claim', id });
   assert.deepEqual(sent[0].to, ['try@example.com']);
 });
+// ---- the board's offline copy (docs/offline-board.md, public/js/offline-board.mjs) ----------------------------------
+test('the offline copy never keeps a family contact, a stranger\'s agency or claim notes, at every level', async () => {
+  const { offlineCopy } = await import('../src/lib/help-requests.mjs');
+  const [first, second] = (await board('ana@example.com')).data.requests;
+  await board('ana@example.com', { action: 'claim', id: first.id, note: 'Call after five' });
+  await board('chris@example.com', { action: 'handled', id: second.id });
+  for (const level of ['tight', 'standard', 'open']) {
+    assert.equal((await setLevel(level)).status, 200);
+    if (level === 'tight') await board('chris@example.com', { action: 'approve', id: first.id });
+    for (const who of ['chris@example.com', 'ana@example.com', 'abe@example.com', 'bo@example.com', 'eve@example.com', 'n1@example.com']) {
+      const live = (await board(who)).data, copy = offlineCopy(live), text = JSON.stringify(copy);
+      assert.ok(!contactIn(text), `${who} at ${level}: no family contact`);
+      const KEPT = ['id', 'incident', 'kind', 'kind_label', 'summary', 'area', 'county', 'households', 'people', 'urgent', 'status', 'claimed_org', 'claimed_at', 'created', 'details', 'mine', 'ours', 'agency'];
+      for (const n of copy.requests) assert.deepEqual(Object.keys(n).filter((k) => !KEPT.includes(k)), [], `${who} at ${level}: only the kept fields`);
+      for (const n of copy.requests) if (n.agency) assert.deepEqual(Object.keys(n.agency), ['org', 'phone', 'email']);
+      assert.ok(!/Call after five/.test(text), 'no claim note');
+      if (who === 'chris@example.com') assert.ok(contactIn(JSON.stringify(live)), 'the live board did show the coordinator the contact the copy leaves out');
+      assert.ok(!text.includes(who), `${who}: the copy does not name the person`);
+      assert.ok(copy.requests.every((n) => ['open', 'claimed'].includes(n.status)), 'handled requests are dropped');
+      assert.ok(copy.requests.some((n) => n.details === 'Near the school'), 'details are kept (John, 18 Dec 2026)');
+      for (const n of copy.requests) assert.equal(Boolean(n.agency), n.mine || n.ours, `${who} at ${level}: agency only for requests we claimed or reported`);
+      if (who === 'ana@example.com' || who === 'eve@example.com') assert.ok(agencyIn(text) && /County EOC/.test(text), `${who}: keeps the agency to call`);
+      if (who === 'bo@example.com' || who === 'chris@example.com') assert.ok(!agencyIn(text), `${who}: no agency on requests not ours`);
+      assert.match(live.me.key, /^[0-9a-f]{32}$/);
+    }
+  }
+  const a = (await board('ana@example.com')).data.me.key, b = (await board('abe@example.com')).data.me.key;
+  assert.notEqual(a, b, 'each person has their own key');
+  assert.equal(a, (await board('ana@example.com')).data.me.key, 'and it stays the same');
+});
+
+test('an offline copy lasts 7 days', async () => {
+  const { offlineCopy, offlineCopyFresh, OFFLINE_KEEP_DAYS } = await import('../src/lib/help-requests.mjs');
+  assert.equal(OFFLINE_KEEP_DAYS, 7);
+  const now = Date.parse('2026-12-18T12:00:00Z'), copy = offlineCopy({ requests: [] }, now - 6.9 * 86_400_000);
+  assert.ok(offlineCopyFresh(copy, now));
+  assert.ok(!offlineCopyFresh(offlineCopy({}, now - 7.01 * 86_400_000), now), 'past 7 days');
+  assert.ok(!offlineCopyFresh(offlineCopy({}, now + 3_600_000), now), 'a date ahead of the clock');
+  assert.ok(!offlineCopyFresh({ at: 'nonsense' }, now) && !offlineCopyFresh(null, now));
+});

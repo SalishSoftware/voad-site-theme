@@ -23,6 +23,7 @@ import { fixedPages, legalPages } from './tools/fixed-pages.mjs';
 import { readRoster, syncEditors } from './tools/roster.mjs';
 import { readForms, writeFormSettings } from './tools/forms.mjs';
 import { stateCode } from './src/lib/nws.mjs';
+import { KEEP_DAYS as BOARD_DAYS } from './public/js/offline-board.mjs';
 import { withSiteTours } from './src/lib/tour.mjs';
 import { CATEGORIES, REACH, INCIDENT_STATUS, INCIDENT_TYPES, editorOptions } from './src/lib/network.mjs';
 import { countiesOf } from './src/lib/red-cross.mjs';
@@ -87,15 +88,20 @@ function listFiles(dir, base = dir) {
  * @param {boolean|{pages?: string[]}} [o.offline] Offline copies (ROADMAP 1.29): a service worker keeps the public pages a visitor opened,
  *   plus the home page, incidents, local groups and contact page, for when the network is down. Members area and Site tools are never kept.
  *   { pages } adds more pages to keep from the start. Off by default; turning it off again ships /sw.js that removes itself and its copies.
+ *   { board: true } also keeps a read-only copy of the help requests board on a member's device for 7 days, without any family's
+ *   contact (docs/offline-board.md, README "Help requests board offline"). Off by default even with offline on; needs the board.
  * @param {'national'|'state'|'regional'} [o.level] Whose site this is: 'national' (National VOAD), 'state' (default), 'regional' (county VOADs, COADs,
  *   long-term recovery groups: lighter and simpler; 'local' also works). Env VOAD_LEVEL overrides it.
  */
+/** The page that shows the help requests board's offline copy (from the device's own storage; the page itself holds no data). */
+export const BOARD_PAGE = '/offline/help-requests/';
+
 /** Pages kept for offline use from the start, when they exist: home, incidents, local groups, contact (ROADMAP 1.29). */
 export const OFFLINE_CORE = ['/', '/incidents/', '/situational-awareness/', '/current-situation/', '/get-help/', '/coads/', '/local-groups/', '/local-voads/', '/contact-us/', '/contact/'];
 
 /** The core pages this build has (out: the built site's folder), plus the site's own extra ones. */
-export function offlineCore(out, offline) {
-  const extra = typeof offline === 'object' && Array.isArray(offline.pages) ? offline.pages : [];
+export function offlineCore(out, offline, board = false) {
+  const extra = [...(typeof offline === 'object' && Array.isArray(offline.pages) ? offline.pages : []), ...(board ? [BOARD_PAGE] : [])];
   const paths = [...new Set([...OFFLINE_CORE, ...extra].map((p) => `/${String(p).replace(/^\/+|\/+$/g, '')}/`.replace('//', '/')))];
   return paths.filter((p) => !/^\/(admin|members|internal|api)(\/|$)/.test(p) && existsSync(join(out, p, 'index.html')));
 }
@@ -147,6 +153,7 @@ export default function voad(o) {
   if (o.proposed && !(URL.canParse(o.proposed.url) && o.proposed.name)) throw new Error('voad(): proposed needs url and name');
   let legal = {};
   let offlinePages = ['/'];
+  let boardOffline = false; // voad({ offline: { board: true } }) on a site with the board; set once the site's folder is known
   let root, site, pages = {}, national = { pages: [] }, membersOn = false, openAdmin = false;
 
   const counties = () => countiesOf(stateCode(o.state, site));
@@ -156,7 +163,7 @@ export default function voad(o) {
     DASH: o.account ? `https://dash.cloudflare.com/${o.account}` : 'https://dash.cloudflare.com/?to=/:account',
     SITE_NAME: o.name,
     // public/sw.js: on or off (off removes itself from visitors' devices), and the pages kept from the start.
-    OFFLINE_CONFIG: JSON.stringify({ on: Boolean(o.offline), name: o.name, core: offlinePages, build: new Date().toISOString() }),
+    OFFLINE_CONFIG: JSON.stringify({ on: Boolean(o.offline), name: o.name, core: offlinePages, board: boardOffline, boardDays: BOARD_DAYS, build: new Date().toISOString() }),
     PWA_DISPLAY: o.offline ? 'standalone' : 'browser',
     BASE_URL: site,
     HOST: new URL(site).host,
@@ -171,6 +178,10 @@ export default function voad(o) {
     // Site tools > Members (0.26.0): only with the members area on.
     MEMBERS_ITEM: membersOn
       ? '<li><a href="/admin/members/"><b>Members</b><span class="lock">sign-in</span><span>Who can sign in to the members area and who its directory lists. Add, change or end people, or load a spreadsheet.</span></a></li>'
+      : '',
+    // Site tools > Help requests offline (0.42.0, docs/offline-board.md): only with offline: { board: true }. Says what stays on a member's device.
+    BOARD_OFFLINE_ITEM: boardOffline
+      ? `<li><a href="${BOARD_PAGE}"><b>Help requests offline</b><span>A member who opens the help requests board keeps a read-only copy on their own device for ${BOARD_DAYS} days, for the field with no signal: each open or claimed request with its details, and the agency's contact for requests their organization claimed or reported. Never a family's contact. Deleted when they sign out.</span></a></li>`
       : '',
     // Site tools > Your sign-in (1.34, passkeys): only with the emailed-code sign-in.
     SIGNIN_ITEM: o.editor === 'email'
@@ -259,6 +270,12 @@ export default function voad(o) {
         legal = legalPages(root, national.pages.filter((p) => !p.hidden).map((p) => p.path));
         for (const k of ['privacy', 'accessibility']) if (legal[k] === `/${k}/` && !legal.own.includes(k)) injectRoute({ pattern: `/${k}`, entrypoint: page(`${k}.astro`) });
         injectRoute({ pattern: '/search', entrypoint: page('search.astro') });
+        // The help requests board offline (docs/offline-board.md): only where the site asks for it and has the board.
+        if (o.offline?.board === true) {
+          boardOffline = membersOn && helpRequestsSwitch(root);
+          if (boardOffline) injectRoute({ pattern: BOARD_PAGE.replace(/\/$/, ''), entrypoint: page('offline-help-requests.astro') });
+          else logger.warn('offline.board is on, but this site has no help requests board (MEMBERS and HELP_REQUESTS in wrangler.jsonc): left off.');
+        }
         if (!existsSync(join(root, 'src/content/pages/get-help.md'))) injectRoute({ pattern: '/get-help', entrypoint: page('get-help.astro') });
         injectRoute({ pattern: '/robots.txt', entrypoint: page('robots.txt.ts') });
         // The state's network feed (ADR-0020): members, capabilities, incidents, for National and other states.
@@ -271,7 +288,7 @@ export default function voad(o) {
           trailingSlash: 'always',
           build: { format: 'directory' },
           // The members area (/members/, when on) and /internal/ are for signed-in members: not in the sitemap, not in search.
-          integrations: [sitemap({ filter: (page) => !(membersOn ? /^https?:\/\/[^/]+\/(members|internal)(\/|$)/ : /^https?:\/\/[^/]+\/internal(\/|$)/).test(page) && !unlistedPages(root).some((id) => page.endsWith(`/${id}/`)) })],
+          integrations: [sitemap({ filter: (page) => !page.includes(BOARD_PAGE) && !(membersOn ? /^https?:\/\/[^/]+\/(members|internal)(\/|$)/ : /^https?:\/\/[^/]+\/internal(\/|$)/).test(page) && !unlistedPages(root).some((id) => page.endsWith(`/${id}/`)) })],
           // Line breaks (Shift+Enter) and extra space (&nbsp;) as written in the editor.
           markdown: { processor: satteri({ mdastPlugins: [editorRules] }) },
           vite: {
@@ -280,7 +297,7 @@ export default function voad(o) {
             // Keep scripts in files so the Content-Security-Policy can stay script-src 'self'.
             build: { assetsInlineLimit: 0 },
             ssr: { noExternal: ['@voad/site-theme'] },
-            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_LIVE__: JSON.stringify(Boolean(o.live) || !preview), __VOAD_CREDIT__: JSON.stringify(o.credit !== false), __VOAD_PLATFORM__: JSON.stringify(o.platform !== false), __VOAD_PROPOSED__: JSON.stringify(o.proposed ?? null), __VOAD_LEGAL__: JSON.stringify({ privacy: legal.privacy, accessibility: legal.accessibility }), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name), __VOAD_STATE__: JSON.stringify(stateCode(o.state, site)), __VOAD_MEMBERS__: JSON.stringify(membersOn), __VOAD_WORKER__: JSON.stringify(runsWorker(root)), __VOAD_SIGNIN__: JSON.stringify(signInAddress(root, membersOn, o.editor)), __VOAD_HELP_REQUESTS__: JSON.stringify(helpRequestsSwitch(root)), __VOAD_OFFLINE__: JSON.stringify(Boolean(o.offline)),
+            define: { __VOAD_SKIN__: JSON.stringify(look.active ? look.skin : ''), __VOAD_LEVEL__: JSON.stringify(look.level), __VOAD_PREVIEW__: JSON.stringify(preview), __VOAD_LIVE__: JSON.stringify(Boolean(o.live) || !preview), __VOAD_CREDIT__: JSON.stringify(o.credit !== false), __VOAD_PLATFORM__: JSON.stringify(o.platform !== false), __VOAD_PROPOSED__: JSON.stringify(o.proposed ?? null), __VOAD_LEGAL__: JSON.stringify({ privacy: legal.privacy, accessibility: legal.accessibility }), __VOAD_ANALYTICS__: JSON.stringify(o.analytics ?? ''), __VOAD_TURNSTILE__: JSON.stringify(o.turnstile ?? ''), __VOAD_NAME__: JSON.stringify(o.name), __VOAD_STATE__: JSON.stringify(stateCode(o.state, site)), __VOAD_MEMBERS__: JSON.stringify(membersOn), __VOAD_WORKER__: JSON.stringify(runsWorker(root)), __VOAD_SIGNIN__: JSON.stringify(signInAddress(root, membersOn, o.editor)), __VOAD_HELP_REQUESTS__: JSON.stringify(helpRequestsSwitch(root)), __VOAD_OFFLINE__: JSON.stringify(Boolean(o.offline)), __VOAD_OFFLINE_BOARD__: JSON.stringify(boardOffline),
               __VOAD_NATIONAL__: JSON.stringify(national.source ? { ...national.meta, date: national.source.date, pages: national.pages } : null) },
           },
         });
@@ -318,7 +335,7 @@ export default function voad(o) {
         const nationalFiles = copyNationalFiles(root, out, national);
         if (nationalFiles) logger.info(`National pages: ${nationalFiles} files under /${national.meta.base}/files/`);
         // Theme public files, unless the site has its own copy (Astro already copied the site's).
-        if (o.offline) offlinePages = offlineCore(out, o.offline);
+        if (o.offline) offlinePages = offlineCore(out, o.offline, boardOffline);
         let copied = 0;
         for (const rel of listFiles(THEME_PUBLIC)) {
           const body = themeFile(rel);

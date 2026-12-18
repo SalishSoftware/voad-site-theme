@@ -11,7 +11,27 @@ const ORIGIN = 'https://example.org';
 const SOURCE = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
 
 /** A fresh worker. net(url, init) answers its fetches (throw = no network). */
-function worker({ on = true, core = ['/'], net }) {
+/** A stand-in for the browser's IndexedDB, with just what public/sw.js uses: the board copy's one store. */
+function fakeIdb(records = new Map()) {
+  const later = (fn) => setTimeout(fn, 0);
+  const state = { records, deleted: false };
+  const db = {
+    close() {},
+    transaction() {
+      const t = {}, store = { getAll: () => ({ result: [...records.values()] }), clear: () => { records.clear(); return {}; } };
+      t.objectStore = () => store;
+      later(() => t.oncomplete?.());
+      return t;
+    },
+  };
+  state.api = {
+    open: () => { const r = {}; later(() => { r.result = db; r.onsuccess?.(); }); return r; },
+    deleteDatabase: () => { const r = {}; later(() => { records.clear(); state.deleted = true; r.onsuccess?.(); }); return r; },
+  };
+  return state;
+}
+
+function worker({ on = true, core = ['/'], net, board = false, idb }) {
   const stores = new Map();
   const store = (name) => {
     if (!stores.has(name)) stores.set(name, new Map());
@@ -26,6 +46,7 @@ function worker({ on = true, core = ['/'], net }) {
   };
   const listeners = {}, events = { unregistered: false, navigated: [] };
   const self = {
+    indexedDB: idb?.api,
     location: new URL(`${ORIGIN}/sw.js`),
     addEventListener: (type, fn) => { listeners[type] = fn; },
     skipWaiting: async () => {},
@@ -34,8 +55,8 @@ function worker({ on = true, core = ['/'], net }) {
   };
   const caches = { open: async (n) => store(n), keys: async () => [...stores.keys()], delete: async (n) => stores.delete(n) };
   const fetch = async (req, init) => net(typeof req === 'string' ? new URL(req, ORIGIN).href : req.url, init);
-  const ctx = vm.createContext({ self, caches, fetch, URL, Request, Response, Headers, Promise, setTimeout, clearTimeout, Date, Number, JSON, Set, Map, console });
-  vm.runInContext(SOURCE.replace('%%OFFLINE_CONFIG%%', JSON.stringify({ on, name: 'Example VOAD', core })), ctx);
+  const ctx = vm.createContext({ self, indexedDB: idb?.api, caches, fetch, URL, Request, Response, Headers, Promise, setTimeout, clearTimeout, Date, Number, JSON, Set, Map, console });
+  vm.runInContext(SOURCE.replace('%%OFFLINE_CONFIG%%', JSON.stringify({ on, name: 'Example VOAD', core, board, boardDays: 7 })), ctx);
   // Run one event to the end, the way the browser waits on it.
   const fire = async (type, data = {}) => {
     const waits = [];
@@ -140,7 +161,55 @@ test('the core pages are the ones the build has, never members or Site tools', (
     }
     assert.deepEqual(offlineCore(out, true), ['/', '/incidents/', '/contact-us/']);
     assert.deepEqual(offlineCore(out, { pages: ['extra', '/members/'] }), ['/', '/incidents/', '/contact-us/', '/extra/']);
+    mkdirSync(join(out, 'offline', 'help-requests'), { recursive: true });
+    writeFileSync(join(out, 'offline', 'help-requests', 'index.html'), 'x');
+    assert.deepEqual(offlineCore(out, { board: true }), ['/', '/incidents/', '/contact-us/'], 'the board copy page only when the board copy is on');
+    assert.deepEqual(offlineCore(out, { board: true }, true), ['/', '/incidents/', '/contact-us/', '/offline/help-requests/']);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
+});
+
+// ---- the help requests board offline (voad({ offline: { board: true } }), docs/offline-board.md) -------------------
+const DAY = 86_400_000;
+const copyAt = (ms) => new Map([['k1', { v: 1, at: new Date(Date.now() - ms).toISOString(), requests: [] }]]);
+
+test('board copy on: offline, a members page gets the offline page linking the last copy; nothing of it is kept', async () => {
+  let online = true;
+  const idb = fakeIdb(copyAt(2 * 3_600_000));
+  const w = worker({ board: true, idb, net: (url) => { if (!online) throw new TypeError('offline'); return html(`Members ${new URL(url).pathname}`); } });
+  assert.equal(w.ctx.route(w.nav('/members/help-requests/')), w.ctx.memberPage);
+  assert.equal(w.ctx.route(new Request(`${ORIGIN}/members/help-requests/`)), undefined, 'only page loads, never the board\'s data');
+  assert.equal(w.ctx.route(w.nav('/api/members/help-requests')), undefined);
+  assert.match(await (await w.open('/members/help-requests/')).text(), /Members \/members\/help-requests\//, 'online: straight from the network');
+  online = false;
+  const r = await w.open('/members/help-requests/');
+  assert.equal(r.status, 503);
+  const body = await r.text();
+  assert.match(body, /The members area needs a connection/);
+  assert.match(body, /<a href="\/offline\/help-requests\/"><b>Help requests: your last copy<\/b><\/a>, saved /);
+  for (const [, m] of w.stores) for (const k of m.keys()) assert.ok(!k.includes('/members/'), `never kept: ${k}`);
+});
+
+test('board copy on: a copy past 7 days is deleted, and not linked', async () => {
+  const idb = fakeIdb(copyAt(8 * DAY));
+  const w = worker({ board: true, idb, net: () => { throw new TypeError('offline'); } });
+  const body = await (await w.open('/donate/')).text();
+  assert.doesNotMatch(body, /your last copy/);
+  assert.equal(idb.records.size, 0);
+});
+
+test('board copy off: members pages are left alone, and a copy left from before is deleted', async () => {
+  const idb = fakeIdb(copyAt(DAY));
+  const w = worker({ board: false, idb, net: () => html('x') });
+  assert.equal(w.ctx.route(w.nav('/members/help-requests/')), undefined);
+  await w.fire('activate');
+  assert.equal(idb.deleted, true);
+  assert.doesNotMatch(await (await worker({ board: false, idb: fakeIdb(copyAt(DAY)), net: () => { throw new TypeError('offline'); } }).open('/x/')).text(), /your last copy/);
+});
+
+test('turned off, the worker also deletes the board copy', async () => {
+  const idb = fakeIdb(copyAt(DAY));
+  await worker({ on: false, board: true, idb, net: () => html('x') }).fire('activate');
+  assert.equal(idb.deleted, true);
 });

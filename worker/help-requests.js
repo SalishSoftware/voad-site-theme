@@ -154,6 +154,12 @@ async function notify(request, env, siteName, me, n, action, note, waiting = fal
   });
 }
 
+/** Names whose copy of the board a device holds (public/js/offline-board.mjs), without the email itself. */
+async function personKey(email) {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`voad-board:${String(email ?? '').toLowerCase()}`)));
+  return [...bytes.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 /** /api/members/help-requests (GET the board, POST one action). who: the signed-in member; the caller has checked the session. */
 export async function memberHelpRequests(request, env, ctx, { siteName, who }) {
   const me = await boardPerson(env, who);
@@ -252,7 +258,7 @@ export async function memberHelpRequests(request, env, ctx, { siteName, who }) {
     return [id, { level, until: now ? row.until : '', ...(me.coordinator && now ? { why: row.why, who: row.who, at: row.at } : {}) }];
   }));
   return Response.json({
-    ok: true, mode: mode(env), me: { name: me.name, org: me.org, coordinator: me.coordinator }, incidents, privacy, levels: LEVELS, keep_days: KEEP_CONTACT_DAYS,
+    ok: true, mode: mode(env), me: { name: me.name, org: me.org, coordinator: me.coordinator, key: await personKey(me.email) }, incidents, privacy, levels: LEVELS, keep_days: KEEP_CONTACT_DAYS,
     requests: results.map((n) => forPerson(me, n, levelNow(set.get(n.incident)))),
   }, PRIVATE);
 }

@@ -1,7 +1,8 @@
-# Help requests board offline: design (not built)
+# Help requests board offline: design (built in 0.42.0)
 
 Design pass, 18 Dec 2026 (John: read-only last copy without family contacts, a clear offline notice, no queued
-claims). Builds on Offline copies (0.34.0, README "Offline copies"). Nothing here is built yet.
+claims). Builds on Offline copies (0.34.0, README "Offline copies"). Built in 0.42.0 (README "Help requests board
+offline"); the notes at the end say where the build differs from this design.
 
 ## The problem
 During an outage a member opens the board and gets a network error: the service worker never keeps anything under
@@ -47,8 +48,8 @@ Handled and withdrawn requests are dropped too: they are not needed in the field
 in plain words what stays on the device and for how long.
 
 ## Checks to build with it
-- Unit (test/help-requests.test.mjs): `offlineCopy` never returns `contact`, `details` or a stranger's `agency`, at every
-  level and for coordinators too (`details` is kept).
+- Unit (test/help-requests.test.mjs): `offlineCopy` never returns `contact` or a stranger's `agency`, at every level and
+  for coordinators too; `details` is kept (decision 3 below).
 - `tools/offline-check.mjs`: with `board: true`, load a fake board, go offline, the offline page links the copy, the copy
   page shows no family data and no buttons; sign-out removes it; a copy dated 8 days ago is deleted on open.
 - axe on the copy page, light and dark.
@@ -58,3 +59,12 @@ in plain words what stays on the device and for how long.
 2. A copy lasts 7 days: yes.
 3. **Keep `details`** (John overrode the recommendation to leave it out). So `details` moves to the Kept column above;
    the Site tools Help text must say the copy includes each request's details.
+
+## As built (0.42.0)
+- `offlineCopy()` lives in `public/js/offline-board.mjs` (the browser loads it as it is); `src/lib/help-requests.mjs`
+  re-exports it for the tests.
+- The board's answer had no email, so the Worker now sends `me.key`, a hash of the email; the copy is filed under it.
+- The agency's contact person's name is left out too: only the organization, phone and email are kept, as the table says.
+- "No longer a member": the copy goes when the board refuses the person (401 or 403).
+- With the option on, the service worker passes members page loads straight to the network (never kept), so that offline
+  they get the offline page instead of the browser's error.
