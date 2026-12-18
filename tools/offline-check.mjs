@@ -65,7 +65,10 @@ try {
   const kept = await page.evaluate(async () => { const out = {}; for (const n of await caches.keys()) out[n] = (await (await caches.open(n)).keys()).map((r) => new URL(r.url).pathname); return out; });
   const pages = kept['voad-pages-v1'] ?? [];
   console.log('kept pages:', pages.join(' '));
-  ok(pages.includes('/') && pages.includes('/about-us/') && pages.includes('/incidents/'), 'core pages and a visited page are kept');
+  // The site's own core list from its sw.js (sites differ: National has no /incidents/).
+  const core = JSON.parse(/"core":(\[[^\]]*\])/.exec(readFileSync(join(DIST, 'sw.js'), 'utf8'))?.[1] ?? '["/"]');
+  const missing = [...core, '/about-us/'].filter((p) => !pages.includes(p));
+  ok(!missing.length, `core pages and a visited page are kept${missing.length ? ` (missing: ${missing.join(' ')})` : ''}`);
   ok(!pages.some((p) => /^\/(admin|members|internal)/.test(p)), 'nothing under /admin or /members is kept');
   ok((kept['voad-live-v1'] ?? []).includes('/api/activation'), 'activation answer is kept');
   await shot(page, 'online-home.png');
