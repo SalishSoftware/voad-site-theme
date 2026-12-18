@@ -12,7 +12,7 @@ const body = await finishHtml(post.rendered?.html ?? '');
 const all = await newsPage();
 const description = post.data.excerpt ?? undefined;
 ---
-<Base title={post.data.title} lede={longDate(post.data.date)} description={description} edit={editLinks(post.filePath)}>
+<Base title={post.data.title} lede={longDate(post.data.date)} description={description} edit={editLinks(post.filePath)} unlisted={Boolean(post.data.unlisted)}>
   <div class="container prose">
     <Fragment set:html={body} />
     <p class="after-grid"><a href={all}>← All news</a></p>

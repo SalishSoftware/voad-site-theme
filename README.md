@@ -308,7 +308,7 @@ how to help it, how to reach it, and its logo. One Markdown file each, `src/cont
 Site tools > Member pages (`member_pages` in `src/collections.ts` and `public/admin/config.yml`). Each page is at
 `/<member list page>/<name>/` (`/organizations/<name>/` on a site without a member list page). A member in Lists > Members
 whose name matches links to its page; a page not in the list is added at the end. `example: true` marks a made-up sample:
-"Example:" in its title, a notice at the top, and a group of its own on the member list. `hidden: true` takes a page off.
+"Example:" in its title, a notice at the top, and a group of its own on the member list. `hidden: true` takes a page off; `unlisted: true` (0.36.0) keeps the page at its address but off the member list, the site search, the sitemap and search engines. News posts have the same two ticks: Hidden takes a post off the site, Unlisted publishes it at its address without listing it (to show someone first).
 Public information only: never contacts from the members area. Later (ROADMAP 2.3, 2.4) the page will be built from the
 organization's own record, so it keeps the page current itself.
 

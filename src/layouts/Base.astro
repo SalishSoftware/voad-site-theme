@@ -34,8 +34,10 @@ interface Props {
   area?: 'public' | 'internal';
   /** Where this page is edited (src/lib/edit-links.ts), for the signed-in editors' "Edit this page" button. */
   edit?: EditLink[];
+  /** Built at its own address but listed nowhere: out of the site search, the sitemap and search engines (noindex). */
+  unlisted?: boolean;
 }
-const { title, description, heading, lede, image, home = false, search = true, area, edit } = Astro.props;
+const { title, description, heading, lede, image, home = false, search = true, area, edit, unlisted = false } = Astro.props;
 const fullTitle = (title ? `${title} | ${site.title}` : site.title) + (__VOAD_PROPOSED__ ? ' (proposed design)' : '');
 const summary = description || site.description;
 const here = Astro.url.pathname;
@@ -72,7 +74,7 @@ const skinned = __VOAD_SKIN__ !== '';
 // /members/ is internal only on a site with the members area on ("MEMBERS": "on" in wrangler.jsonc); elsewhere it is the public member list.
 const internal = (area ?? ((__VOAD_MEMBERS__ ? /^\/(members|internal)(\/|$)/ : /^\/internal(\/|$)/).test(here) ? 'internal' : 'public')) === 'internal';
 // Members-only pages stay out of the site search (Pagefind only reads pages with data-pagefind-body).
-const inSearch = search && !internal;
+const inSearch = search && !internal && !unlisted;
 const skinAttrs = skinned ? { 'data-skin': __VOAD_SKIN__, 'data-level': __VOAD_LEVEL__, 'data-area': internal ? 'internal' : 'public' } : {};
 
 // The footer's sign-up form opens by itself on the pages where people look for it.
@@ -86,7 +88,7 @@ const signupOpen = /^\/(contact[a-z-]*|news)\/$/.test(here);
     <title>{fullTitle}</title>
     <meta name="description" content={summary} />
     <link rel="canonical" href={canonical} />
-    {__VOAD_PREVIEW__ && <meta name="robots" content="noindex, nofollow" />}
+    {(__VOAD_PREVIEW__ || unlisted) && <meta name="robots" content="noindex, nofollow" />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.title} />
     <meta property="og:title" content={fullTitle} />

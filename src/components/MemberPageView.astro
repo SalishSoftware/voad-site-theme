@@ -24,7 +24,7 @@ const email = /^[^@\s]+@[^@\s]+$/.test(d.email ?? '') ? d.email : '';
 const reach = Boolean(d.phone || email || website || d.address);
 const edit: EditLink[] = org.filePath ? [{ label: 'Edit this page', to: `/collections/member_pages/entries/${org.id}` }] : [];
 ---
-<Base title={title} lede={d.area ?? undefined} description={d.byline ?? `${d.name}, a member organization.`} edit={edit}>
+<Base title={title} lede={d.area ?? undefined} description={d.byline ?? `${d.name}, a member organization.`} edit={edit} unlisted={Boolean(d.unlisted)}>
   <div class="container prose member-page">
     {d.example && <p class="callout warn"><strong>This is a made-up example.</strong> It shows what a page for a member organization without its own website could look like. It is not a real organization, and its phone number and email address don't work.</p>}
     <div class="member-page-head">

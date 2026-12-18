@@ -24,7 +24,7 @@ function firstText(body: string, n = 180): string {
 }
 
 export async function getPosts() {
-  return (await getCollection('posts', (p) => !p.data.hidden))
+  return (await getCollection('posts', (p) => !p.data.hidden && !p.data.unlisted))
     .sort((a, b) => String(b.data.date ?? '').localeCompare(String(a.data.date ?? '')))
     .map((p) => ({ id: p.id, href: `/${p.id}/`, title: p.data.title, date: p.data.date ?? '', dateLabel: longDate(p.data.date), excerpt: p.data.excerpt || firstText(p.body ?? ''), post: p }));
 }

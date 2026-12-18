@@ -35,7 +35,8 @@ type Group = { heading?: string; members?: { name: string }[] };
 const listed = (show === 'members' ? members.groups ?? [] : show === 'local_groups' ? data('local-groups').groups ?? [] : []) as Group[];
 // Member pages (ROADMAP 2.15): a listed organization with its own page here links to it. Pages not in the list are
 // added: made-up samples in a group of their own, real ones at the end of the last group.
-const orgPages = show === 'members' || show === 'local_groups' ? await memberPages() : [];
+// Unlisted pages have their address but no link from the list.
+const orgPages = show === 'members' || show === 'local_groups' ? (await memberPages()).filter((p) => !p.data.unlisted) : [];
 const pageByName = new Map(orgPages.map((p) => [sameName(p.data.name), p]));
 const used = new Set<string>();
 const asMember = (p: (typeof orgPages)[number]) => ({ name: p.data.name, link: p.href, logo: p.data.logo, byline: p.data.byline, area: p.data.area, can: p.data.can });

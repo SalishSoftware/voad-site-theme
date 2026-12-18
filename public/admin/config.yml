@@ -216,6 +216,7 @@ collections:
       - { name: date, label: Date, widget: datetime, time_format: false, format: YYYY-MM-DD, hint: "Puts the posts in order, newest first." }
       - { name: excerpt, label: Summary, widget: text, required: false, hint: "One or two sentences for the news list. Leave empty to use the start of the text." }
       - { name: hidden, label: Hidden, widget: boolean, required: false, default: false, hint: "Takes the post off the site without deleting it." }
+      - { name: unlisted, label: Unlisted, widget: boolean, required: false, default: false, hint: "Published at its own address, but left off the news lists, the site search and search engines. Share the address to show it to someone first." }
       - { name: body, label: Text, widget: markdown }
 
   - name: member_pages
@@ -244,6 +245,7 @@ collections:
       - { name: website, label: Web page or social media page, widget: string, required: false, pattern: ['^(https?://\S+)?$', "A full web address starting with https://"] }
       - { name: address, label: Address or meeting place, widget: string, required: false }
       - { name: hidden, label: Hidden, widget: boolean, required: false, default: false, hint: "Takes the page off the site without deleting it." }
+      - { name: unlisted, label: Unlisted, widget: boolean, required: false, default: false, hint: "Published at its own address, but left off the member list, the site search and search engines." }
 
   - name: lists
     label: Lists

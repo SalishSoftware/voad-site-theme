@@ -97,6 +97,8 @@ const posts = defineCollection({
     date: looseText,
     excerpt: text,
     hidden: z.boolean().nullish(),
+    // Built at its own address but left off the news lists, the search and the sitemap.
+    unlisted: z.boolean().nullish(),
   }),
 });
 
@@ -118,6 +120,7 @@ const member_pages = defineCollection({
     website: text,
     address: text,
     hidden: z.boolean().nullish(),
+    unlisted: z.boolean().nullish(),
   }),
 });
 

@@ -270,7 +270,7 @@ export default function voad(o) {
           trailingSlash: 'always',
           build: { format: 'directory' },
           // The members area (/members/, when on) and /internal/ are for signed-in members: not in the sitemap, not in search.
-          integrations: [sitemap({ filter: (page) => !(membersOn ? /^https?:\/\/[^/]+\/(members|internal)(\/|$)/ : /^https?:\/\/[^/]+\/internal(\/|$)/).test(page) })],
+          integrations: [sitemap({ filter: (page) => !(membersOn ? /^https?:\/\/[^/]+\/(members|internal)(\/|$)/ : /^https?:\/\/[^/]+\/internal(\/|$)/).test(page) && !unlistedPages(root).some((id) => page.endsWith(`/${id}/`)) })],
           // Line breaks (Shift+Enter) and extra space (&nbsp;) as written in the editor.
           markdown: { processor: satteri({ mdastPlugins: [editorRules] }) },
           vite: {
@@ -378,4 +378,18 @@ export default function voad(o) {
       },
     },
   };
+}
+
+/** File names of news posts and member pages marked unlisted: built, but left out of the sitemap (as of the search and lists). */
+function unlistedPages(root) {
+  const out = [];
+  for (const dir of ['src/content/posts', 'src/content/member-pages']) {
+    const at = join(root, dir);
+    if (!existsSync(at)) continue;
+    for (const f of readdirSync(at).filter((n) => n.endsWith('.md'))) {
+      const head = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(join(at, f), 'utf8'))?.[1] ?? '';
+      if (/^unlisted:\s*true\s*$/m.test(head)) out.push(f.slice(0, -3));
+    }
+  }
+  return out;
 }

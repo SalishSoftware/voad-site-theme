@@ -29,7 +29,8 @@ export async function getStaticPaths() {
     taken.add(path);
     out.push({ params: { path }, props: { page, national: true } });
   }
-  for (const post of await getCollection('posts')) {
+  // A hidden post is off the site; an unlisted one has its page but sits in no list.
+  for (const post of (await getCollection('posts')).filter((p) => !p.data.hidden)) {
     if (taken.has(post.id)) throw new Error(`News post "${post.id}" has the same address as a page; rename one of them`);
     out.push({ params: { path: post.id }, props: { post } });
   }
