@@ -292,18 +292,28 @@
     return busy || Boolean(app.querySelector('.need-add[open], .need-editing')) || (app.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) ||
       Array.prototype.some.call(app.querySelectorAll('.need-claim input'), function (i) { return i.value; });
   }
+  // A load that hasn't answered in 20 seconds gives up (a phone on a weak signal could otherwise wait for ever).
   function load(always) {
-    return fetch(app.dataset.endpoint, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+    var stop = window.AbortController ? new AbortController() : null;
+    var timer = stop && setTimeout(function () { stop.abort(); }, 20000);
+    return fetch(app.dataset.endpoint, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: stop ? stop.signal : undefined })
       .then(function (r) { return r.json(); })
       .then(function (d) {
+        clearTimeout(timer);
         if (!d.ok) throw new Error(d.message);
         if (!always && board && JSON.stringify(d.needs) === JSON.stringify(board.needs)) return;
         board = d;
         draw();
-      });
+      }, function (e) { clearTimeout(timer); throw e; });
+  }
+  function first() {
+    load(true).catch(function () {
+      var again = button('Try again', 'btn-primary', function () { app.replaceChildren(el('p', { className: 'needs-status', role: 'status', text: 'Loading the needs board…' })); first(); });
+      app.replaceChildren(el('p', { className: 'needs-status', role: 'status', text: 'The needs board did not load. Check your connection, then try again.' }), again);
+    });
   }
   // For a page that changes who is looking (the sample page on new.voad.net).
   app.addEventListener('needs:reload', function () { view = ''; kindFilter = ''; editing = 0; shown = {}; say(''); load(true); });
-  load(true).catch(function () { app.replaceChildren(el('p', { className: 'needs-status', role: 'status', text: 'The needs board is not available just now. Please reload the page to try again.' })); });
+  first();
   setInterval(function () { if (!document.hidden && board && !typing()) load().catch(function () {}); }, 30000);
 })();
