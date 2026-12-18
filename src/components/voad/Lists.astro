@@ -8,6 +8,7 @@ import NewsList from './NewsList.astro';
 import EventList from './EventList.astro';
 import IncidentCard from './IncidentCard.astro';
 import CountyMap from './CountyMap.astro';
+import HelpRequestsMap from './HelpRequestsMap.astro';
 import { usStates } from '../../lib/county-map.mjs';
 import MemberList from './MemberList.astro';
 import MailchimpForm from '../MailchimpForm.astro';
@@ -141,6 +142,7 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
 {show === 'help_requests' && (
   <>
     <div id="help-requests-app" class="help-requests" data-endpoint="/api/members/help-requests"><p class="help-requests-status" role="status">Loading the help requests board…</p></div>
+    <HelpRequestsMap />
     <noscript><p>The help requests board needs JavaScript.</p></noscript>
     <script type="application/json" id="help-requests-kinds" set:html={JSON.stringify(CATEGORIES).replace(/</g, '\\u003c')}></script>
     <script is:inline src="/js/help-requests.js" defer></script>

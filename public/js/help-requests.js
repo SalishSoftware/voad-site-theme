@@ -5,7 +5,7 @@
   var app = document.getElementById('help-requests-app');
   if (!app) return;
   var KINDS = JSON.parse(document.getElementById('help-requests-kinds').textContent);
-  var board = null, view = '', kindFilter = '', busy = false;
+  var board = null, view = '', kindFilter = '', countyFilter = '', busy = false;
 
   function el(tag, props, kids) {
     var e = document.createElement(tag);
@@ -248,7 +248,117 @@
   var list = el('ul', { className: 'help-requests-list' });
   function drawList() {
     var rows = board.requests.filter(function (n) { return inView(n, view) && (!kindFilter || n.kind === kindFilter); });
-    list.replaceChildren.apply(list, rows.length ? rows.map(card) : [el('li', { className: 'muted', text: kindFilter ? 'None of this kind here.' : EMPTY[view] })]);
+    drawMap(rows);
+    if (countyFilter) rows = rows.filter(function (n) { return countyKey(n.county) === countyFilter; });
+    list.replaceChildren.apply(list, rows.length ? rows.map(card) : [el('li', { className: 'muted', text: countyFilter ? 'None in this county here.' : kindFilter ? 'None of this kind here.' : EMPTY[view] })]);
+  }
+
+  // The county map (components/voad/HelpRequestsMap.astro), when the site's state can be drawn. It counts the requests in the
+  // tab and kind being viewed; nothing finer than a county is shown, and zoom stops at 4 times the whole state.
+  var mapFig = document.getElementById('help-requests-map');
+  var mapBox = el('div', { className: 'cm-layout hr-map-layout' });
+  var mapText = el('div', { className: 'cm-text hr-map-text' });
+  function countyKey(s) {
+    return String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\s+(City and Borough|Borough|Census Area|Municipality|Municipio|Parish|County)$/i, '')
+      .toLowerCase().replace(/\bsaint\b/g, 'st').replace(/[^a-z0-9]/g, '');
+  }
+  function pickCounty(k) {
+    countyFilter = countyFilter === k ? '' : k;
+    say('');
+    drawList();
+    var c = picked();
+    if (c && zoom.k > 1) setZoom(zoom.k, c[0], c[1]);
+  }
+  // The middle of the county being shown, to zoom toward.
+  function picked() {
+    var p = countyFilter && mapFig && mapFig.querySelector('.hr-map-counties path[data-key="' + countyFilter + '"]');
+    return p ? [Number(p.dataset.x), Number(p.dataset.y)] : null;
+  }
+  function drawMap(rows) {
+    if (!mapFig) return;
+    var counts = {}, paths = mapFig.querySelectorAll('.hr-map-counties path'), names = {}, nums = mapFig.querySelector('.hr-map-nums'), off = [];
+    rows.forEach(function (n) { var k = countyKey(n.county); if (k) counts[k] = (counts[k] || 0) + 1; });
+    nums.replaceChildren();
+    paths.forEach(function (p) {
+      var k = p.dataset.key, c = counts[k] || 0;
+      names[k] = p.dataset.name;
+      p.setAttribute('class', 'cm-county' + (c ? ' hr-' + (c >= 5 ? 3 : c >= 2 ? 2 : 1) : '') + (k === countyFilter ? ' on' : ''));
+      p.querySelector('title').textContent = p.dataset.name + ': ' + (c === 1 ? '1 request' : c + ' requests');
+      if (c) {
+        var t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        t.setAttribute('class', 'cm-num');
+        t.setAttribute('x', p.dataset.x);
+        t.setAttribute('y', Number(p.dataset.y) + 7);
+        t.textContent = c;
+        nums.append(t);
+      }
+    });
+    scaleNums();
+    var keys = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || String(names[a] || a).localeCompare(names[b] || b); });
+    var ul = el('ul', { className: 'hr-map-list' });
+    keys.forEach(function (k) {
+      if (!names[k]) { off.push(k); return; }
+      var b = button(names[k] + ': ' + counts[k], 'btn-ghost-dark', function () { pickCounty(k); });
+      b.setAttribute('aria-pressed', String(k === countyFilter));
+      ul.append(el('li', {}, [b]));
+    });
+    var named = rows.filter(function (n) { return off.indexOf(countyKey(n.county)) >= 0; }).map(function (n) { return n.county; });
+    mapText.replaceChildren(
+      el('h3', { text: 'By county' }),
+      keys.length > off.length ? ul : el('p', { className: 'muted', text: 'No requests in this list.' }),
+      countyFilter && el('p', {}, [button('Show every county', 'btn-primary', function () { pickCounty(countyFilter); })]),
+      named.length ? el('p', { className: 'muted', text: 'Not on the map (county not recognized): ' + named.filter(function (c, i) { return named.indexOf(c) === i; }).join(', ') + '.' }) : null
+    );
+  }
+
+  // Zoom: buttons, and dragging once zoomed in. Never past 4 times, and never off the state.
+  var zoom = { k: 1, x: 0, y: 0, aim: null }, base = mapFig ? mapFig.dataset.view.split(' ').map(Number) : null, svg = mapFig && mapFig.querySelector('svg');
+  function scaleNums() {
+    if (!mapFig) return;
+    mapFig.querySelectorAll('.hr-map-nums text').forEach(function (t) { t.style.fontSize = Math.max(9, 20 / zoom.k) + 'px'; t.style.strokeWidth = 4 / zoom.k + 'px'; });
+  }
+  function setZoom(k, cx, cy) {
+    var w = base[2] / k, h = base[3] / k;
+    zoom.k = k;
+    // Where was asked for, kept apart from the view, which stops at the state's edge: zooming on toward a county by the
+    // border then stays on it.
+    zoom.aim = [Math.min(Math.max(cx, base[0]), base[0] + base[2]), Math.min(Math.max(cy, base[1]), base[1] + base[3])];
+    zoom.x = Math.min(Math.max(cx - w / 2, base[0]), base[0] + base[2] - w);
+    zoom.y = Math.min(Math.max(cy - h / 2, base[1]), base[1] + base[3] - h);
+    svg.setAttribute('viewBox', [zoom.x, zoom.y, w, h].join(' '));
+    mapFig.classList.toggle('zoomed', k > 1);
+    mapFig.querySelector('[data-zoom="in"]').disabled = k >= 4;
+    mapFig.querySelector('[data-zoom="out"]').disabled = mapFig.querySelector('[data-zoom="all"]').disabled = k <= 1;
+    scaleNums();
+  }
+  function centre() { return [zoom.x + base[2] / zoom.k / 2, zoom.y + base[3] / zoom.k / 2]; }
+  function aim() { return zoom.aim || centre(); }
+  if (mapFig) {
+    setZoom(1, base[0] + base[2] / 2, base[1] + base[3] / 2);
+    mapFig.querySelector('.hr-map-tools').addEventListener('click', function (e) {
+      var z = e.target.closest('[data-zoom]');
+      if (!z) return;
+      var c = (zoom.k <= 1 && picked()) || aim(), k = { in: Math.min(4, zoom.k * 1.6), out: Math.max(1, zoom.k / 1.6), all: 1 }[z.dataset.zoom];
+      setZoom(k, c[0], c[1]);
+    });
+    var drag = null;
+    svg.addEventListener('pointerdown', function (e) {
+      drag = { x: e.clientX, y: e.clientY, c: centre(), moved: false, target: e.target };
+    });
+    svg.addEventListener('pointermove', function (e) {
+      if (!drag || zoom.k <= 1) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+      if (!drag.moved) { drag.moved = true; svg.setPointerCapture(e.pointerId); }
+      var per = base[2] / zoom.k / svg.getBoundingClientRect().width;
+      setZoom(zoom.k, drag.c[0] - dx * per, drag.c[1] - dy * per);
+    });
+    svg.addEventListener('pointerup', function () {
+      var d = drag;
+      drag = null;
+      if (d && !d.moved && d.target.dataset && d.target.dataset.key) pickCounty(d.target.dataset.key);
+    });
+    svg.addEventListener('pointercancel', function () { drag = null; });
   }
   function draw() {
     var kids = [], reporter = board.requests.some(function (n) { return n.ours; });
@@ -266,6 +376,7 @@
       var total = board.requests.filter(function (n) { return inView(n, t[0]); }).length;
       var b = button(t[1] + ' (' + total + ')', '', function () {
         view = t[0];
+        countyFilter = '';
         tabs.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
         say('');
         drawList();
@@ -276,7 +387,9 @@
     var pick = el('select', { id: 'help-requests-kind', on: { change: function () { kindFilter = pick.value; drawList(); } } }, [el('option', { value: '', text: 'Every kind of help' })]);
     KINDS.filter(function (k) { return board.requests.some(function (n) { return n.kind === k.id; }); }).forEach(function (k) { pick.append(el('option', { value: k.id, text: k.label })); });
     pick.value = kindFilter;
-    kids.push(el('div', { className: 'help-requests-bar' }, [tabs, el('div', {}, [el('label', { htmlFor: 'help-requests-kind', className: 'visually-hidden', text: 'Kind of help' }), pick])]), message, list);
+    kids.push(el('div', { className: 'help-requests-bar' }, [tabs, el('div', {}, [el('label', { htmlFor: 'help-requests-kind', className: 'visually-hidden', text: 'Kind of help' }), pick])]));
+    if (mapFig && board.requests.length) { mapFig.hidden = false; mapBox.replaceChildren(mapFig, mapText); kids.push(mapBox); }
+    kids.push(message, list);
     if (board.mode === 'exercise' && board.me.coordinator) {
       kids.push(el('p', {}, [button('Start the exercise over', 'btn-ghost-dark', function () {
         if (confirm('Clear the board and load the sample requests again?')) send({ action: 'reset' }, function () { view = 'open'; kindFilter = ''; say('The board is back to the sample requests.'); });
@@ -313,7 +426,7 @@
     });
   }
   // For a page that changes who is looking (the sample page on new.voad.net).
-  app.addEventListener('help-requests:reload', function () { view = ''; kindFilter = ''; editing = 0; shown = {}; say(''); load(true); });
+  app.addEventListener('help-requests:reload', function () { view = ''; kindFilter = ''; countyFilter = ''; editing = 0; shown = {}; say(''); load(true); });
   first();
   setInterval(function () { if (!document.hidden && board && !typing()) load().catch(function () {}); }, 30000);
 })();

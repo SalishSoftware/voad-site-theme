@@ -598,6 +598,23 @@ main .wide-text > :first-child { margin-top: 0; }
 .help-request-contacts > summary, .help-request-family > summary { cursor: pointer; font-weight: 700; color: var(--blue); padding: .4rem 0; }
 .help-request-waiting { font-weight: 700; }
 .help-request-public { font-size: .95rem; border-top: 1px solid var(--line); padding-top: .5rem; }
+/* The board's county map (HelpRequestsMap.astro): orange steps like the incident map; the numbers carry the count too. */
+.hr-map-layout { margin: 0 0 1.2rem; }
+.hr-map { position: relative; }
+.hr-map > svg { touch-action: pan-y; cursor: pointer; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+.hr-map.zoomed > svg { touch-action: none; cursor: grab; }
+.hr-map-tools { display: flex; gap: .3rem; margin-bottom: .4rem; }
+.hr-map-tools .btn { min-width: 44px; min-height: 40px; padding: .3rem .8rem; }
+.cm-county.hr-1, .cm-swatch.hr-1 { fill: #fde3b4; background-color: #fde3b4; }
+.cm-county.hr-2, .cm-swatch.hr-2 { fill: #f8b64c; background-color: #f8b64c; }
+.cm-county.hr-3, .cm-swatch.hr-3 { fill: #e07b00; background-color: #e07b00; }
+.cm-county.hr-1, .cm-county.hr-2, .cm-county.hr-3 { stroke: var(--ink); stroke-width: 1.2; }
+.cm-county.on { stroke: #263376; stroke-width: 3.5; }
+.hr-map .cm-county:hover { stroke: var(--ink); stroke-width: 2.5; }
+.hr-map-nums { pointer-events: none; }
+.hr-map-list { list-style: none; padding: 0; margin: 0 0 .6rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+.hr-map-list .btn { padding: .35rem .8rem; }
+.hr-map-list .btn[aria-pressed="true"] { background: #263376; border-color: #263376; color: #fff; }
 .help-request-editing { grid-column: 1 / -1; }
 .help-request .btn-row { margin-top: .8rem; }
 .help-request .btn { padding: .55rem 1rem; }

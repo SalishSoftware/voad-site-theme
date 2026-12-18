@@ -1,0 +1,37 @@
+---
+// The help requests board's county map (John, 18 Dec 2026): the state's counties, drawn at build time like the incident map
+// (lib/county-map.mjs), and filled in by public/js/help-requests.js with how many requests each county has in the tab being
+// viewed. Nothing finer than a county: help requests keep no addresses on the map, and zoom stops at 4 times the state.
+// The script also lists the same counts as text buttons beside it, which filter the board as clicking a county does.
+import { countyMap } from '../../lib/county-map.mjs';
+import { STATES } from '../../lib/nws.mjs';
+
+const state = __VOAD_STATE__;
+const map = state ? countyMap(state, []) : null;
+const SUFFIX = /\s+(City and Borough|Borough|Census Area|Municipality|Municipio|Parish|County)$/i;
+// The same key public/js/help-requests.js makes from a request's county.
+const key = (s: string) => String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(SUFFIX, '').toLowerCase().replace(/\bsaint\b/g, 'st').replace(/[^a-z0-9]/g, '');
+---
+{map && (
+  <figure id="help-requests-map" class="cm-figure hr-map" data-view={map.viewBox} hidden>
+    <div class="hr-map-tools" role="group" aria-label="Map zoom">
+      <button type="button" class="btn btn-ghost-dark" data-zoom="in" aria-label="Zoom in">+</button>
+      <button type="button" class="btn btn-ghost-dark" data-zoom="out" aria-label="Zoom out" disabled>−</button>
+      <button type="button" class="btn btn-ghost-dark" data-zoom="all" disabled>Whole state</button>
+    </div>
+    <svg viewBox={map.viewBox} role="img" aria-label={`Map of ${STATES[state]} by county, shaded by how many help requests each has. The county list beside it gives the same counts.`}>
+      <g class="hr-map-counties">{map.counties.map((c) => (
+        <path class="cm-county" d={c.d} data-key={key(c.name)} data-name={c.name} data-x={c.cx} data-y={c.cy}><title>{c.name}</title></path>
+      ))}</g>
+      <g class="cm-overlay hr-map-nums"></g>
+    </svg>
+    <figcaption>
+      <ul class="cm-key">
+        <li><span class="cm-swatch hr-1"></span> 1 request</li>
+        <li><span class="cm-swatch hr-2"></span> 2 to 4</li>
+        <li><span class="cm-swatch hr-3"></span> 5 or more</li>
+      </ul>
+      <p class="muted">Click a county to show only its requests. Drag to move the map when zoomed in.</p>
+    </figcaption>
+  </figure>
+)}

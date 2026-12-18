@@ -66,7 +66,8 @@ export function forPerson(me, n, level) {
   const seesAgency = keeper || mine || wide;
   const seesFamily = keeper || (mine && approved) || (wide && Boolean(n.share_wide));
   return {
-    id: n.id, incident: n.incident, kind: n.kind, kind_label: categoryLabel(n.kind), summary: n.summary, area: place(n),
+    // county: for the board's county map. The public sees it on every request, so every member may.
+    id: n.id, incident: n.incident, kind: n.kind, kind_label: categoryLabel(n.kind), summary: n.summary, area: place(n), county: countyOf(n),
     households: n.households, people: n.people, urgent: Boolean(n.urgent), details: n.details ?? '', status: n.status,
     created: n.created, updated: n.updated, claimed_org: n.claimed_org ?? '', claimed_at: n.claimed_at ?? '', closed_at: n.closed_at ?? '', mine, ours,
     has_contact: Boolean(n.contact), waiting: n.status === 'claimed' && !approved && (mine || keeper),

@@ -64,7 +64,8 @@
     box.setAttribute('aria-describedby', 'tour-text');
     document.body.append(ring, box);
 
-    // Beside the target: below it, else above it, else at the bottom of the window.
+    // Beside the target: below it, else above it, else just below its bottom as far as the window allows (on a phone the
+    // target and the box can be taller than the screen; show() scrolls so that the box then starts below the target).
     function place() {
       const target = steps[at].target && document.querySelector(steps[at].target);
       const w = box.offsetWidth, h = box.offsetHeight, gap = 16;
@@ -75,7 +76,7 @@
         const r = target.getBoundingClientRect();
         Object.assign(ring.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px` });
         left = r.left;
-        top = r.bottom + gap + h < innerHeight ? r.bottom + gap : r.top - gap - h > 0 ? r.top - gap - h : innerHeight - h - 12;
+        top = r.bottom + gap + h < innerHeight ? r.bottom + gap : r.top - gap - h > 0 ? r.top - gap - h : Math.min(Math.max(r.bottom + gap, 12), innerHeight - h - 12);
       }
       box.style.left = `${Math.max(12, Math.min(left, innerWidth - w - 12))}px`;
       box.style.top = `${Math.max(12, top)}px`;
@@ -92,7 +93,13 @@
       next.textContent = last ? 'Finish' : i === 0 ? 'Start' : 'Next';
       const target = s.target && document.querySelector(s.target);
       // In the middle when the box fits below it there; otherwise at the top, to leave the box as much room as there is.
-      if (target) target.scrollIntoView({ block: innerHeight / 2 > target.offsetHeight / 2 + box.offsetHeight + 28 ? 'center' : 'start' });
+      if (target) {
+        target.scrollIntoView({ block: innerHeight / 2 > target.offsetHeight / 2 + box.offsetHeight + 28 ? 'center' : 'start' });
+        // Too tall for both on one screen: scroll on until the box fits under the target, so it never covers the target's
+        // button (John, 18 Dec 2026: us.voad.net/admin/ on a phone). The top of the target may then be off the screen.
+        const r = target.getBoundingClientRect(), need = r.bottom + 16 + box.offsetHeight + 12 - innerHeight;
+        if (need > 0 && r.top - 16 - box.offsetHeight < 0) scrollBy(0, Math.min(need, Math.max(0, r.bottom - 60)));
+      }
       place();
       title.focus({ preventScroll: true });
     }
