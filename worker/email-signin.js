@@ -4,7 +4,7 @@
 //    types their email address, gets a 6-digit code by email, and types it in. Only addresses in the EDITORS
 //    var get a code; everyone else sees the same "check your email" message, so the page never says who edits.
 // 2. A good code gives a signed session: a token for the editor (handed to Sveltia like a GitHub token) and a
-//    cookie for /admin. Both last SESSION_DAYS. Nothing is stored: codes and sessions are HMAC-signed with
+//    cookie for /admin. Both last 14 days, or the site's var EDITOR_SESSION_DAYS. Nothing is stored: codes and sessions are HMAC-signed with
 //    SESSION_SECRET, and wrong codes are slowed by the SIGNIN_LIMIT rate limiter.
 // 3. The editor's GitHub calls go to /api/github/* (config.yml api_root), where this Worker checks the session
 //    and forwards them to GitHub with a GitHub App installation token limited to this site's repo. Editors need
@@ -27,9 +27,14 @@ import { directoryPeople, memberByEmail } from './members.js';
 import { offerPasskey, passkeySignInRoutes, passkeysOn, record } from './passkeys.js';
 
 const SESSION_DAYS = 14;
+/** How long an editor stays signed in: the Worker var EDITOR_SESSION_DAYS (1 to 30), or 14 days. */
+export const editorDays = (env) => {
+  const days = Number(env.EDITOR_SESSION_DAYS);
+  return Number.isInteger(days) && days >= 1 && days <= 30 ? days : SESSION_DAYS;
+};
 // Longer for members, so fewer codes go out. It opens no editing, and removing a member ends it at once.
 const MEMBER_SESSION_DAYS = 30;
-const daysFor = (area) => (area === 'member' ? MEMBER_SESSION_DAYS : SESSION_DAYS);
+const daysFor = (env, area) => (area === 'member' ? MEMBER_SESSION_DAYS : editorDays(env));
 const CODE_MINUTES = 10;
 const enc = new TextEncoder();
 const b64u = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -77,7 +82,7 @@ const findMember = async (env, email) => {
 // Older v1 editor sessions (no method or time) stay good until they expire; they count as an emailed code, not fresh.
 async function makeSession(env, email, area = 'editor', { method = 'code', iat, exp } = {}) {
   const t = Math.floor(Date.now() / 1000);
-  const expires = exp ?? t + daysFor(area) * 86400;
+  const expires = exp ?? t + daysFor(env, area) * 86400;
   if (area === 'member') {
     const body = `${b64uText(email)}.${expires}`;
     return `m1.${body}.${await mac(env, `msession|${body}`)}`;
@@ -200,23 +205,23 @@ async function verifyCode(request, env, area = 'editor') {
   const offer = asEditor && (await offerPasskey(env, asEditor.email)) ? { passkey: 'offer' } : {};
   if (!member) return editorSignedIn(env, editor, 'code', offer);
   const token = await makeSession(env, editor.email, area);
-  const headers = new Headers({ 'Set-Cookie': sessionCookie(MEMBER_COOKIE, token, area) });
-  headers.append('Set-Cookie', hint('voad_member', daysFor(area) * 86400));
+  const headers = new Headers({ 'Set-Cookie': sessionCookie(env, MEMBER_COOKIE, token, area) });
+  headers.append('Set-Cookie', hint('voad_member', daysFor(env, area) * 86400));
   // One Sign in button for everyone: an editor who signs in there is signed in to Site tools too. The same emailed code
   // proves the same address either way.
   if (asEditor) {
-    headers.append('Set-Cookie', sessionCookie(SESSION_COOKIE, await makeSession(env, address, 'editor'), 'editor'));
-    headers.append('Set-Cookie', hint('voad_editor', daysFor('editor') * 86400));
+    headers.append('Set-Cookie', sessionCookie(env, SESSION_COOKIE, await makeSession(env, address, 'editor'), 'editor'));
+    headers.append('Set-Cookie', hint('voad_editor', daysFor(env, 'editor') * 86400));
   }
   // A member's token stays in the cookie (HttpOnly): the page has no use for it.
   return Response.json({ ok: true, name: editor.name, ...offer }, { headers });
 }
-const sessionCookie = (name, value, kind) => `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${daysFor(kind) * 86400}`;
+const sessionCookie = (env, name, value, kind) => `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${daysFor(env, kind) * 86400}`;
 /** The answer that signs an editor in (emailed code or passkey): the Site tools cookie, the page hint, and the editor's token. */
 export async function editorSignedIn(env, editor, method, extra = {}) {
   const token = await makeSession(env, editor.email, 'editor', { method });
-  const headers = new Headers({ 'Set-Cookie': sessionCookie(SESSION_COOKIE, token, 'editor') });
-  headers.append('Set-Cookie', hint('voad_editor', daysFor('editor') * 86400));
+  const headers = new Headers({ 'Set-Cookie': sessionCookie(env, SESSION_COOKIE, token, 'editor') });
+  headers.append('Set-Cookie', hint('voad_editor', daysFor(env, 'editor') * 86400));
   return Response.json({ ok: true, token, name: editor.name, ...extra }, { headers, status: 200 });
 }
 

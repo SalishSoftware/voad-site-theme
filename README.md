@@ -122,7 +122,7 @@ After changing the theme, run `npm install` in the site again (or copy the chang
 ## Emailed-code sign-in (`editor: 'email'`)
 
 Editors type their email address, get a 6-digit code, and are signed in to Site tools and the editor
-for 14 days; they need no GitHub account. Only addresses in the `EDITORS` list get a code (anyone else
+for 14 days (`EDITOR_SESSION_DAYS` in `vars` changes it, 1 to 30); they need no GitHub account. Only addresses in the `EDITORS` list get a code (anyone else
 sees the same "check your email" message). Codes and sessions are signed, not stored; wrong codes are
 rate-limited. The editor's GitHub calls go to `/api/github/*` on the site's Worker, which forwards them
 with a GitHub App token limited to the site's repo; each commit message ends "Edited by <name> <email>".

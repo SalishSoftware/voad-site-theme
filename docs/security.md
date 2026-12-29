@@ -45,7 +45,7 @@ A good code or passkey gives a cookie (`HttpOnly`, `Secure`, `SameSite=Lax`), si
 
 | Cookie | Lasts | Opens |
 |---|---|---|
-| `admin_session` (editors) | 14 days | Site tools, the editor, and the members area |
+| `admin_session` (editors) | 14 days, or the Worker var `EDITOR_SESSION_DAYS` (1 to 30; wavoad.org: 30) | Site tools, the editor, and the members area |
 | `member_session` (members) | 30 days | The members area only |
 
 The editor (Sveltia) gets the same editor session as a token for its calls to `/api/github/*`. Editor sessions (`v2`) record how the person signed in (`code` or `passkey`) and when. Older `v1` sessions still work until they expire, but they never count as a recent sign-in.

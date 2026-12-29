@@ -125,7 +125,7 @@
   }
   /* %%END_SKIN_ONLY%% */
   // Sign out: forget the editor's saved GitHub sign-in (its preferences and unsaved drafts stay),
-  // then the form's POST makes the Worker (worker/index.js, signOut) delete the 14-day page cookie.
+  // then the form's POST makes the Worker (worker/index.js, signOut) delete the page cookie.
   root.querySelector('form')?.addEventListener('submit', signOutHere);
 
   // Logo hover: grow to 10.5x, breathe between half and one and a half times that, glow and follow the

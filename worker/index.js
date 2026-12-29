@@ -2,7 +2,7 @@
 // site's own forms (worker/forms.js; sites may still post a sign-up form to Mailchimp), and the
 // latest events list from the site's calendar (worker/events.js) and the activation banner (worker/activation.js).
 
-import { emailRoutes, memberRoutes, memberSession, memberPath, cookieSession, statusToken, editorEntries } from './email-signin.js';
+import { emailRoutes, memberRoutes, memberSession, memberPath, cookieSession, statusToken, editorEntries, editorDays } from './email-signin.js';
 import { sendReport } from './roster-report.js';
 import { receiveForm, listAnswers } from './forms.js';
 import { serveEvents, serveEventsJson } from './events.js';
@@ -80,12 +80,11 @@ export default {
 
 // Everything under /admin (the tools page, the editor, its settings, and the project papers under
 // /admin/docs) is shown only to people who can edit the site's repo on GitHub. They sign in once with
-// the same GitHub app the editor uses; a signed cookie then lasts SESSION_DAYS.
+// the same GitHub app the editor uses; a signed cookie then lasts 14 days (or the var EDITOR_SESSION_DAYS).
 // Per site, from wrangler.jsonc vars: EDITOR_REPO ('your-org/xx-voad') and SITE_NAME.
 let EDITOR_REPO = '';
 let SITE_NAME = 'State VOAD';
 const SESSION_COOKIE = 'admin_session';
-const SESSION_DAYS = 14;
 // Readable by the public pages (/js/edit-page.js), so they can offer "Edit this page". It holds no name and opens nothing.
 const EDITOR_HINT = 'voad_editor';
 const hasHint = (request) => new RegExp(`(?:^|; )${EDITOR_HINT}=1(?:;|$)`).test(request.headers.get('Cookie') ?? '');
@@ -175,7 +174,7 @@ async function adminGate(request, env, ctx) {
     page.headers.set('Cache-Control', 'private, no-store');
     page.headers.set('X-Robots-Tag', 'noindex, nofollow');
     // Every kind of sign-in lands here, so this is the one place that turns the public pages' edit button on.
-    if (!hasHint(request)) page.headers.append('Set-Cookie', hintCookie(SESSION_DAYS * 86400));
+    if (!hasHint(request)) page.headers.append('Set-Cookie', hintCookie(editorDays(env) * 86400));
     return page;
   }
   if (viaAccess) return reply(request, 403, 'This page is only for people who look after the site. Ask the VOAD site webmaster (webmaster@voad.net) if you need access.');
@@ -448,10 +447,10 @@ async function pageLoginFinish(request, env, token, next) {
   if (!canEdit || !login || !/^[A-Za-z0-9-]+$/.test(login)) {
     return reply(request, 403, 'This page is only for people who edit the site. Ask the VOAD site webmaster (webmaster@voad.net) if you need access.');
   }
-  const expires = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
+  const expires = Math.floor(Date.now() / 1000) + editorDays(env) * 86400;
   const value = `${login}.${expires}.${await sign(env, `${login}.${expires}`)}`;
   const headers = new Headers({ Location: next });
-  headers.append('Set-Cookie', `${SESSION_COOKIE}=${value}; Path=/admin; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`);
+  headers.append('Set-Cookie', `${SESSION_COOKIE}=${value}; Path=/admin; HttpOnly; Secure; SameSite=Lax; Max-Age=${editorDays(env) * 86400}`);
   headers.append('Set-Cookie', `${STATE_COOKIE}=; Path=/api; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
   return new Response(null, { status: 302, headers });
 }

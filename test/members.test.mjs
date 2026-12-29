@@ -44,6 +44,18 @@ const admin = (body, more) => call(LIST, { as: 'web@example.com', kind: 'editor'
 const save = (person) => admin({ action: 'save', person });
 const find = (r, name) => r.data.people.find((p) => p.name === name);
 
+test('an editor stays in for 14 days, or for the site\u2019s EDITOR_SESSION_DAYS (1 to 30)', async () => {
+  for (const [set, days] of [[undefined, 14], ['30', 30], ['90', 14], ['soon', 14]]) {
+    env.EDITOR_SESSION_DAYS = set;
+    const { data } = await call('/api/auth/email', { body: { email: 'web@example.com' } });
+    const code = /\d{6}/.exec(sent.at(-1).subject)[0];
+    const ok = await call('/api/auth/verify', { body: { email: 'web@example.com', code, challenge: data.challenge } });
+    const cookies = ok.headers.getSetCookie();
+    for (const name of ['admin_session', 'voad_editor']) assert.ok(cookies.some((c) => c.startsWith(`${name}=`) && c.endsWith(`Max-Age=${days * 86400}`)), `${name} ${set}`);
+    const left = Number(ok.data.token.split('.')[2]) - Date.now() / 1000; // the signed end date, not only the cookie's
+    assert.ok(Math.abs(left - days * 86400) < 60, `token ${set}`);
+  }
+});
 test('a listed member signs in with a code and stays in for 30 days; others are told the same and sent nothing', async () => {
   const ask = (email) => call('/api/members/email', { body: { email } });
   const good = await ask('ANA@example.com');
