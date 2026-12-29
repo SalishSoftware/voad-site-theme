@@ -83,6 +83,7 @@ The quarterly access report (cron, `worker/roster-report.js`) separately emails 
 | Data | Where | Who can see it |
 |---|---|---|
 | Pages, settings, the editor list | The site's GitHub repo | Its collaborators; the public site shows the pages |
+| Emergency contacts | The site's D1 database (`FORMS_DB`) on Cloudflare | Signed-in members; the public only for entries an editor marked public, without the after-hours line, person, cell phone or notes (`worker/contacts.js`) |
 | Members (names, contacts), the help requests board, form answers, passkeys (public halves), the sign-in record | The site's D1 database (`FORMS_DB`) on Cloudflare | Editors on Site tools; admins for passkeys and the record |
 | Secrets (`SESSION_SECRET`, the GitHub App key, `TURNSTILE_SECRET`) | Worker secrets on Cloudflare, never in a repo | Nobody can read them back, not even in the dashboard |
 | Backups of repos and databases | `D:\archives\_VOAD-backups` (weekly, with a restore test) | The webmaster |

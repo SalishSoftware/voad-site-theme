@@ -17,6 +17,8 @@ const LISTS: Record<string, EditLink> = {
   capabilities: { label: 'Edit the capabilities', to: entry('lists', 'capabilities') },
   incidents: { label: 'Edit the incidents', to: entry('lists', 'incidents') },
   member_directory: { label: 'Edit the members area people', href: '/admin/members/' },
+  contact_directory: { label: 'Edit the emergency contacts', href: '/admin/contacts/' },
+  public_contacts: { label: 'Edit the emergency contacts', href: '/admin/contacts/' },
   member_documents: { label: 'Edit the members area documents', to: entry('lists', 'member_documents') },
   updates: { label: 'Edit the FYSA updates', to: '/collections/updates' },
   news: { label: 'Edit the news posts', to: '/collections/posts' },

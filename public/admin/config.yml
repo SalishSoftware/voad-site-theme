@@ -171,6 +171,8 @@ collections:
           - { label: Events across the states (combined calendar), value: network_events }
           - { label: Exercise center (practice incidents from src/data/exercises.json), value: exercise }
           - { label: Members only - directory of organizations and people (needs the /members/ area), value: member_directory }
+          - { label: Members only - emergency contacts (needs the /members/ area), value: contact_directory }
+          - { label: Emergency contacts marked public (needs the /members/ area switched on), value: public_contacts }
           - { label: Members only - documents (needs the /members/ area), value: member_documents }
           - { label: Members only - help requests board (needs the /members/ area and the HELP_REQUESTS setting), value: help_requests }
           - { label: Contact form, value: contact_form }

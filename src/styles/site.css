@@ -570,6 +570,16 @@ main .wide-text > :first-child { margin-top: 0; }
 .member-contacts .contact { display: flex; flex-wrap: wrap; gap: .2rem .8rem; margin-top: .3rem; font-size: .95rem; overflow-wrap: anywhere; }
 .dir-org .can { display: block; color: var(--muted); font-weight: 400; font-size: .85rem; }
 
+/* Emergency contacts (0.44.0): public/js/contacts.js fills the list. */
+.contacts [hidden] { display: none !important; }
+.contacts { margin-bottom: 2.5rem; }
+.contacts input[type=search] { width: 100%; max-width: 28rem; font: inherit; padding: .55rem .7rem; border: 2px solid var(--line); border-radius: 6px; margin-bottom: 1rem; }
+.contacts ul { list-style: none; margin: 0 0 2rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }
+.contacts li { margin: 0; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
+.contacts li > * { display: block; margin: 0 0 .25rem; }
+.contacts .muted { color: var(--muted); font-size: .9rem; }
+.contacts .tag { display: inline-block; padding: 0 .5rem; border: 1px solid var(--line); border-radius: 10px; font-size: .82rem; color: var(--muted); }
+
 /* Help requests (0.24.0, renamed 0.38.0): /members/help-requests/ (public/js/help-requests.js) and the open help requests on the incidents page (help-requests-public.js). */
 .help-requests { margin-bottom: 2.5rem; }
 .help-requests .muted { color: var(--muted); }

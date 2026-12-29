@@ -65,5 +65,5 @@
       ...people.map((p) => [p.name, p.org, p.role, p.email, p.phone, p.until, p.listed ? 'Yes' : 'No', p.status === 'ended' ? 'Ended' : 'Active'])];
     return '\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n');
   }
-  root.memberSheet = { read, write };
+  root.memberSheet = { read, write, cells, date }; // cells and date: also for Emergency contacts (admin/contacts/contacts-sheet.js)
 })(globalThis);

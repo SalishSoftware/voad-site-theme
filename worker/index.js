@@ -9,6 +9,7 @@ import { serveEvents, serveEventsJson } from './events.js';
 import { checkSites, siteStatusReport } from './site-status.js';
 import { publicActivation, adminActivation } from './activation.js';
 import { adminMembers, membersOn } from './members.js';
+import { adminContacts, publicContacts } from './contacts.js';
 import { lookOn, openToLook, visitorStatus, SIGN_IN } from './look.js';
 import { adminVersions } from './versions.js';
 import { helpRequestsOn, publicHelpRequests, memberHelpRequests } from './help-requests.js';
@@ -44,6 +45,10 @@ export default {
     // Members area (0.16.0): only when the site has the var "MEMBERS": "on". Gated here, never by page script. When the
     // database can't be read, nobody gets in.
     if (membersOn(env)) {
+      // Emergency contacts marked public (worker/contacts.js).
+      if (pathname === '/api/contacts') {
+        return lockDown(await publicContacts(request, env).catch((e) => { console.error('Contacts', e); return Response.json({ ok: false, message: 'The contacts are not available just now. Please try again.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } }); }));
+      }
       if (pathname.startsWith('/api/members/')) {
         const answer = await memberRoutes(request, env, { siteName: SITE_NAME }).catch((e) => { console.error('Members', e); return membersDown(request); });
         if (answer) return answer.headers.get('Content-Type')?.includes('text/html') ? answer : lockDown(answer);
@@ -152,6 +157,13 @@ async function adminGate(request, env, ctx) {
       return lockDown(await adminMembers(request, env, who).catch((e) => {
         console.error('Members', e);
         return Response.json({ ok: false, message: 'The members list could not be reached. Please try again.' }, { status: 503 });
+      }));
+    }
+    if (membersOn(env) && new URL(request.url).pathname === '/admin/contacts.json') {
+      const who = signedIn?.email ?? request.headers.get('Cf-Access-Authenticated-User-Email') ?? (typeof signedIn === 'string' ? signedIn : '');
+      return lockDown(await adminContacts(request, env, who).catch((e) => {
+        console.error('Contacts', e);
+        return Response.json({ ok: false, message: 'The contacts could not be reached. Please try again.' }, { status: 503 });
       }));
     }
     if (new URL(request.url).pathname === '/admin/passkeys.json') {

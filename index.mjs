@@ -178,6 +178,7 @@ export default function voad(o) {
     // Site tools > Members (0.26.0): only with the members area on.
     MEMBERS_ITEM: membersOn
       ? '<li><a href="/admin/members/"><b>Members</b><span class="lock">sign-in</span><span>Who can sign in to the members area and who its directory lists. Add, change or end people, or load a spreadsheet.</span></a></li>'
+        + '<li><a href="/admin/contacts/"><b>Emergency contacts</b><span class="lock">sign-in</span><span>State agencies, county emergency management offices and disaster organizations. Members see them all; you choose which the public sees.</span></a></li>'
       : '',
     // Site tools > Help requests offline (0.42.0, docs/offline-board.md): only with offline: { board: true }. Says what stays on a member's device.
     BOARD_OFFLINE_ITEM: boardOffline
@@ -375,8 +376,8 @@ export default function voad(o) {
           writeFileSync(join(out, 'admin/site-status-list.json'), JSON.stringify({ sites }));
           logger.info(`State sites: ${sites.filter((s) => s.url).length} addresses for the status check (admin/site-status-list.json)`);
         } else rmSync(join(out, 'admin/site-status'), { recursive: true, force: true });
-        // Site tools > Members: only with the members area on.
-        if (!membersOn) rmSync(join(out, 'admin/members'), { recursive: true, force: true });
+        // Site tools > Members and Emergency contacts: only with the members area on.
+        if (!membersOn) for (const p of ['admin/members', 'admin/contacts']) rmSync(join(out, p), { recursive: true, force: true });
         // Site tools > Your sign-in: only with the emailed-code sign-in.
         if (o.editor !== 'email') rmSync(join(out, 'admin/passkeys'), { recursive: true, force: true });
         if (o.editor === 'demo') logger.info(`Editor demo (saving off), seeded with ${writeEditorDemo({ root, out, name: o.name, open: openAdmin })} content files`);

@@ -24,6 +24,7 @@
 // Editor sessions (v2) say how and when the person signed in, so adding a passkey can ask for a fresh sign-in.
 
 import { directoryPeople, memberByEmail } from './members.js';
+import { memberContacts } from './contacts.js';
 import { offerPasskey, passkeySignInRoutes, passkeysOn, record } from './passkeys.js';
 
 const SESSION_DAYS = 14;
@@ -541,11 +542,12 @@ export async function memberRoutes(request, env, { siteName }) {
     for (const name of ['voad_member', 'voad_editor']) headers.append('Set-Cookie', hint(name, 0));
     return new Response(null, { status: 303, headers });
   }
-  if (pathname === '/api/members/me' || pathname === '/api/members/people') {
+  if (['/api/members/me', '/api/members/people', '/api/members/contacts'].includes(pathname)) {
     const who = await memberSession(request, env);
     if (!who) return Response.json({ ok: false, message: 'Sign in to see this.' }, { status: 401 });
     if (pathname === '/api/members/me') return Response.json({ ok: true, name: who.name, email: who.email, role: who.role, via: who.via });
     if (who.board_only) return Response.json({ ok: false, message: 'Your sign-in is for the help requests board only.' }, { status: 403 });
+    if (pathname === '/api/members/contacts') return Response.json({ ok: true, contacts: await memberContacts(env) });
     return Response.json({ ok: true, people: await directoryPeople(env) });
   }
   return null;

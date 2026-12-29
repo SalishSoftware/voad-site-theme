@@ -129,6 +129,13 @@ const dirGroups = show === 'member_directory' ? (() => {
   const others = caps.filter((c) => !used.has(norm(c.org))).map((c) => ({ name: c.org, link: '', can: c.categories.map(categoryLabel) }));
   return others.length ? [...groups, { heading: 'Other organizations with listed capabilities', orgs: others }] : groups;
 })() : [];
+// Emergency contacts (worker/contacts.js): the entries come from the Worker, all of them to signed-in members, or only the public ones.
+// The members' page adds the organizations from Lists > Members and Lists > Local groups, so nobody keeps those twice.
+const contactsPage = show === 'contact_directory' || show === 'public_contacts';
+const contactOrgs = show === 'contact_directory'
+  ? [{ file: members, local: false }, { file: data('local-groups'), local: true }].flatMap(({ file, local }) => ((file.groups ?? []) as { heading?: string; members?: { name: string; link?: string | null; area?: string; byline?: string }[] }[])
+      .filter((g) => g.members?.length).map((g) => ({ heading: local ? `Local groups${g.heading ? `: ${g.heading}` : ''}` : g.heading || 'Member organizations', orgs: g.members! })))
+  : [];
 const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` : c);
 ---
 {groups.length > 0 && <MemberList groups={groups} />}
@@ -173,6 +180,32 @@ const contactLink = (c: string) => (/^[^@\s]+@[^@\s]+$/.test(c) ? `mailto:${c}` 
         </ul>
       </>
     ))}
+  </>
+)}
+
+{contactsPage && (
+  <>
+    <section class="contacts" id="contacts" data-endpoint={show === 'contact_directory' ? '/api/members/contacts' : '/api/contacts'}>
+      <label class="visually-hidden" for="contacts-filter">Filter contacts</label>
+      <input id="contacts-filter" type="search" placeholder="Filter by name, county or what they do" autocomplete="off" hidden />
+      <p class="contacts-status" role="status">Loading contacts…</p>
+      <div class="contacts-list"></div>
+      <noscript><p>The contact list needs JavaScript.</p></noscript>
+    </section>
+    {contactOrgs.map((g) => (
+      <>
+        <h2>{g.heading}</h2>
+        <ul class="member-grid dir-orgs">
+          {g.orgs.map((o) => (
+            <li class="dir-org">
+              <span>{o.link ? <a href={o.link} {...tab(o.link)}>{o.name}{opensNewTab(o.link) && <span class="visually-hidden"> (opens in a new tab)</span>}</a> : o.name}
+              {(o.area || o.byline) && <small class="can">{[o.area, o.byline].filter(Boolean).join('. ')}</small>}</span>
+            </li>
+          ))}
+        </ul>
+      </>
+    ))}
+    <script is:inline src="/js/contacts.js" defer></script>
   </>
 )}
 
