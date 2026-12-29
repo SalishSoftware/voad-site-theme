@@ -38,7 +38,7 @@ export const INCIDENT_STATUS = [
   { id: 'closed', label: 'Closed' },
 ];
 
-export const INCIDENT_TYPES = ['Flood', 'Hurricane', 'Tornado', 'Wildfire', 'Winter storm', 'Earthquake', 'Severe storm', 'Heat', 'Landslide', 'Tsunami', 'Drought', 'Other'];
+export const INCIDENT_TYPES = ['Flood', 'Hurricane', 'Tornado', 'Wildfire', 'Winter storm', 'Earthquake', 'Severe storm', 'Heat', 'Landslide', 'Tsunami', 'Drought', 'Hazardous materials', 'Other'];
 
 const label = (list, id) => list.find((x) => x.id === id)?.label ?? id;
 export const categoryLabel = (id) => label(CATEGORIES, id);
