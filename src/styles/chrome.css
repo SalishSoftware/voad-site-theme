@@ -125,7 +125,9 @@ details[open] > .m-chev::after { transform: translateY(2px) rotate(-135deg); }
 :root[data-theme="dark"] .mh .brand .logo-dark { display: block; background: none; padding: 0; }
 
 /* On its own page an incident's card has no heading, so the tags need room below them. */
-.incident .incident-tags + .incident-area { margin-top: .75rem; }
+/* The heading there is hidden, for screen readers, and sits between the two. */
+.incident .visually-hidden + .incident-area { margin-top: .75rem; }
+.incident .incident-needs ul + p { margin-top: .6rem; }
 /* Active incidents on the home page, and the "Find help" page */
 .incident-strips { display: grid; gap: .75rem; padding-top: 1.25rem; }
 .incident-strip { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; padding: .9rem 1rem; border: 2px solid #c62828; border-radius: var(--radius); }
