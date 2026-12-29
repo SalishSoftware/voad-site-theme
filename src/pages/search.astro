@@ -3,13 +3,29 @@
 // /js/search.js queries it in the browser, so nothing is sent to another service.
 import Base from '../layouts/Base.astro';
 import site from '../lib/site';
+// How each works: public/js/search-query.js
+const tips = [
+  ['shelter food', 'Pages with both words. AND does the same: shelter AND food'],
+  ['shelter OR housing', 'Pages with either word'],
+  ['"Red Cross"', 'These exact words, in this order'],
+  ['volunteer NOT training', 'Leaves out pages with the word after NOT'],
+  ['(flood OR fire) shelter', 'Parentheses group words: shelter, with either flood or fire'],
+];
 ---
 <Base title="Search" description={`Search the ${site.title} website.`} search={false}>
   <div class="container prose">
     <form class="search-form" action="/search/" method="get" role="search">
       <label for="q">Search {site.title}'s pages and documents</label>
       <div class="search-row"><input id="q" name="q" type="search" autocomplete="off" spellcheck="false" /><button class="btn btn-primary" type="submit">Search</button></div>
+      <p class="search-hint">Type a word or two. You can also use OR, NOT, "exact words" and ( ).</p>
     </form>
+    <details class="search-tips">
+      <summary>Search tips</summary>
+      <dl>
+        {tips.map(([q, what]) => <><dt><a href={`/search/?q=${encodeURIComponent(q)}`}>{q}</a></dt><dd>{what}</dd></>)}
+      </dl>
+      <p>Type AND, OR and NOT in capitals. Choose an example to try it. Search covers public pages and the text of PDF documents, not the members area.</p>
+    </details>
     <p class="search-status" role="status" aria-live="polite"></p>
     <ol class="search-results"></ol>
     <noscript><p>Search needs JavaScript. The menu at the top lists every page.</p></noscript>

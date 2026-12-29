@@ -294,6 +294,14 @@ details.event-details summary { cursor: pointer; color: var(--blue); }
 .search-row { display: flex; gap: .5rem; max-width: 640px; }
 .search-row input { flex: 1; min-width: 0; font: inherit; padding: .6rem .8rem; border: 2px solid #7480a6; border-radius: 8px; }
 .search-row input:focus-visible { border-color: var(--blue); }
+.search-hint { margin: .6rem 0 0; color: var(--muted); font-size: .95rem; }
+.search-tips { margin: .6rem 0 0; max-width: 640px; }
+.search-tips summary { display: inline-block; list-style: none; cursor: pointer; font-weight: 700; color: var(--blue); border: 2px solid currentColor; border-radius: 8px; padding: .3rem .8rem; }
+.search-tips summary::-webkit-details-marker { display: none; }
+.search-tips dl { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1.2rem; margin: 1rem 0; }
+.search-tips dt { font-weight: 700; }
+.search-tips dd { margin: 0; }
+@media (max-width: 600px) { .search-tips dl { grid-template-columns: 1fr; gap: .1rem; } .search-tips dd { margin-bottom: .7rem; } }
 .search-status { color: var(--muted); margin: 1rem 0 .5rem; }
 .search-results { list-style: none; padding: 0; margin: 0; max-width: 820px; }
 .search-results li { padding: 1rem 0; border-bottom: 1px solid var(--line); }
@@ -559,12 +567,8 @@ main .wide-text > :first-child { margin-top: 0; }
   .ex-requests tr { border-bottom: 2px solid var(--line); padding: .4rem 0; }
   .ex-requests td::before { content: attr(data-label); display: block; font-size: .8rem; font-weight: 700; color: var(--muted); }
 }
-/* Members area (0.16.0): the signed-in strip, the members-only directory. */
-.member-bar { background: var(--tint); border-bottom: 1px solid var(--line); font-size: .92rem; }
-.member-bar .container { display: flex; justify-content: flex-end; align-items: center; gap: .8rem; padding-top: .3rem; padding-bottom: .3rem; }
-.member-bar form { margin: 0; }
-.member-bar button { font: inherit; font-weight: 700; background: none; border: 0; padding: 0; color: var(--blue); text-decoration: underline; cursor: pointer; }
-.member-bar[hidden], .member-people [hidden] { display: none !important; }
+/* Members area (0.16.0): the members-only directory. */
+.member-people [hidden] { display: none !important; }
 .member-people { margin-bottom: 2.5rem; }
 .member-people input[type=search] { width: 100%; max-width: 28rem; font: inherit; padding: .55rem .7rem; border: 2px solid var(--line); border-radius: 6px; margin-bottom: 1rem; }
 .member-contacts .contact { display: flex; flex-wrap: wrap; gap: .2rem .8rem; margin-top: .3rem; font-size: .95rem; overflow-wrap: anywhere; }

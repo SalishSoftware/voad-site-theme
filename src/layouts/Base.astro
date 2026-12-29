@@ -116,7 +116,6 @@ const signupOpen = /^\/(contact[a-z-]*|news)\/$/.test(here);
     <a class="skip-link" href="#main">Skip to content</a>
     {__VOAD_PROPOSED__ && <ProposedBar note={alert} />}
     {skinned && internal && <div class="members-band" role="note"><div class="container">Members only <span>This page is for members, not the public.</span></div></div>}
-    {internal && <div id="member-bar" class="member-bar" hidden><div class="container"><span id="member-who"></span></div></div>}
     <div id="activation-banner" role="region" aria-label="Disaster status" hidden></div>
     {alert && !__VOAD_PROPOSED__ && <div class="alert-bar" role="region" aria-label="Notice"><div class="container"><div class="alert-text" set:html={alert} /><button type="button" class="alert-close" aria-label="Close this notice" hidden>×</button></div></div>}
     <header class:list={['site-header', 'mh', { long }]}>

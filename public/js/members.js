@@ -1,21 +1,7 @@
 // Members area (0.16.0). Runs on /members/ pages (the Worker has already checked the sign-in before sending the page):
-//  - shows who is signed in, with a Sign out button, in the strip under the top of the page;
-//  - on the directory page, fetches the people (names, roles, emails, phones) from the Worker, which answers members only.
-// Nothing here decides who may see what; if the Worker says no, nothing is shown.
+// On the directory page, fetches the people (names, roles, emails, phones) from the Worker, which answers members only.
+// Who is signed in, and Sign out, are in the account button (account.js). Nothing here decides who may see what; if the Worker says no, nothing is shown.
 (function () {
-  var bar = document.getElementById('member-bar');
-  var who = document.getElementById('member-who');
-  fetch('/api/members/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (me) {
-      if (!me || !bar) return;
-      who.textContent = 'Signed in as ' + me.name;
-      // An editor's session is ended from Site tools, not here.
-      if (me.via === 'editor') document.getElementById('member-out').hidden = true;
-      bar.hidden = false;
-    })
-    .catch(function () {});
-
   var box = document.getElementById('member-people');
   if (!box) return;
   var list = box.querySelector('ul');

@@ -78,11 +78,10 @@
       "summary": "Signing in, documents, member pages and the contacts list.",
       "page": "/members/",
       "needs": "members",
-      "wait": "#member-bar:not([hidden])",
+      "wait": ".mh-acct",
       "steps": [
         { "title": "Signing in", "text": ["There is no password. Enter the email address the site has for you, and it sends you a code. Type the code in.", "If the code doesn't come, ask your coordinator to check that your address is on the list."] },
-        { "target": "#member-bar", "title": "You are signed in", "text": "This bar shows who is signed in, with a Sign out button. Use Sign out on a shared computer." },
-        { "target": ".mh-acct", "optional": true, "title": "Your account menu", "text": ["The round button at the top right opens the menu: the members area, the help requests board, and Sign out.", "People who edit the site also see Site tools, where they can add a passkey to sign in with one tap."] },
+        { "target": ".mh-acct", "title": "You are signed in", "text": ["The round button at the top right has your initials. It opens a menu with your name, the members area, the help requests board, and Sign out. Use Sign out on a shared computer.", "People who edit the site also see Site tools, where they can add a passkey to sign in with one tap."] },
         { "target": ".doc-list", "title": "Documents", "text": "Members-only documents are listed on the Documents page. Choose one to open or download it. They are not public." },
         { "target": ".org-list", "optional": true, "title": "Member pages", "text": "Each member organization can have its own page: what it does, where it serves and how to reach it. Choose a card to open it." },
         { "target": "#member-people", "title": "Contacts", "text": ["The directory lists people with their email and phone. Type in the filter to find a name, organization or role.", "Only signed-in members see this. Please use it for VOAD business only."] }
