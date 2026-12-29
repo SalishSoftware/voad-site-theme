@@ -84,7 +84,8 @@
     li.flag img { display: block; width: 36px; height: 24px; object-fit: cover; border: 1px solid var(--line); transition: transform .3s ease; transform-origin: 0 0; }
     li.flag a:hover img, li.flag a:focus-visible img { transform: scale(2.2); box-shadow: 0 6px 18px rgb(0 0 0 / .25); }
     @media (prefers-reduced-motion: reduce) { li.flag img { transition: none; } }
-    canvas.sprout { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2; }
+    /* Shown as a popover, so it is in the browser's top layer: in front of everything on the page, whatever its z-index. */
+    canvas.sprout { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; background: none; overflow: visible; pointer-events: none; z-index: 2; }
     @media (prefers-reduced-motion: reduce) { li.brand img, li.brand img.big { transition: none; translate: none; rotate: none; scale: none; } }
     /* Colors and font from /admin/admin.css (the editor's look), which every admin page loads. */
     nav { --bg: var(--a-panel-2, #f2f2f3); --fg: var(--a-strong, #0c0d0d); --muted: var(--a-muted, #6d7278);
@@ -137,7 +138,9 @@
     canvas.className = 'sprout';
     canvas.width = innerWidth * dpr;
     canvas.height = innerHeight * dpr;
+    canvas.popover = 'manual';
     root.append(canvas);
+    canvas.showPopover?.();
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
     // Sized from the logo, kept between 70 and 160 px tall, and inside the window.
@@ -166,7 +169,7 @@
     const frame = (now) => {
       const t = now - start;
       ctx.clearRect(0, 0, innerWidth, innerHeight);
-      ctx.globalAlpha = Math.min(1, (SPROUT_MS - t) / 500); // fades out over the last half second
+      ctx.globalAlpha = Math.max(0, Math.min(1, (SPROUT_MS - t) / 120)); // solid until the end: a slow fade let the words show through, as if it were behind them
       // A small mound of soil.
       ctx.fillStyle = '#7b5a3c';
       ctx.beginPath();
